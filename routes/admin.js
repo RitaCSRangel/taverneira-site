@@ -19,7 +19,6 @@ router.get('/dashboard', (req, res) => {
   });
 });
 
-// NOVO: Extrato global (últimas transações de todos os jogadores)
 router.get('/transactions', (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 20, 100);
   const todas = [];
@@ -30,7 +29,6 @@ router.get('/transactions', (req, res) => {
     });
   });
   
-  // Ordena da mais recente para a mais antiga
   todas.sort((a, b) => new Date(b.data) - new Date(a.data));
   res.json(todas.slice(0, limit));
 });
@@ -60,21 +58,10 @@ router.post('/faltas', (req, res) => {
   res.json({ ok: true, faltas: j.faltas });
 });
 
-router.post('/dar-item', (req, res) => {
-  const { userId, itemId } = req.body;
-  const j = db.getJogador(userId);
-  const item = db.getItemPorId(itemId);
-  if (!j) return res.status(404).json({ error: 'Jogador não encontrado.' });
-  if (!item) return res.status(404).json({ error: 'Item não encontrado.' });
-  j.adicionarItem(item, `presente de ${req.user.username}`);
-  db.save();
-  res.json({ ok: true });
-});
-
 router.get('/itens', (req, res) => res.json(db.getTodosItens()));
 
 router.post('/itens', (req, res) => {
-  const { tipo, nome, preco, tipoItem, descricao, restricoes, peso, tag, mes } = req.body;
+  const { tipo, nome, preco, tipoItem, descricao, restricoes, peso, tag, mes, limite } = req.body;
   if (!nome || !preco) return res.status(400).json({ error: 'Nome e preço são obrigatórios.' });
   if (!['permanentes', 'mes', 'especiais'].includes(tipo)) return res.status(400).json({ error: 'Tipo inválido.' });
   
@@ -83,14 +70,19 @@ router.post('/itens', (req, res) => {
     tipo: tipoItem || 'geral',
     descricao: descricao || '', restricoes: restricoes || null,
     peso: peso || 'normal', tag: tag || null,
-    mes: tipo === 'mes' ? Number(mes) : null
+    mes: tipo === 'mes' ? Number(mes) : null,
+    limite: limite ? Number(limite) : null
   };
   db.addItem(item, tipo);
   res.json({ ok: true, item });
 });
 
 router.put('/itens/:id', (req, res) => {
-  const updated = db.updateItem(req.params.id, req.body);
+  const updates = req.body;
+  if (updates.limite !== undefined) updates.limite = updates.limite ? Number(updates.limite) : null;
+  if (updates.preco !== undefined) updates.preco = Number(updates.preco);
+
+  const updated = db.updateItem(req.params.id, updates);
   if (!updated) return res.status(404).json({ error: 'Item não encontrado.' });
   res.json({ ok: true, item: updated });
 });

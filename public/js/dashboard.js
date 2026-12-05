@@ -124,7 +124,18 @@ async function usarItem(nome) {
 async function loadLoja() {
   const { permanentes, mes, especiais } = await api('/loja');
   
-  const render = (arr, el) => el.innerHTML = arr.map(item => `
+  const render = (arr, el) => el.innerHTML = arr.map(item => {
+    // Verifica se o limite foi atingido
+    const isLimit = item.limiteAtingido;
+    
+    // Define a classe e o texto do botão
+    const btnClass = isLimit 
+      ? 'bg-stone-700 text-stone-500 cursor-not-allowed border-stone-600' 
+      : 'bg-amber-700 hover:bg-amber-600 text-white border-amber-500/30';
+    const btnText = isLimit ? 'Limite Atingido' : 'Comprar';
+    const onClick = isLimit ? '' : `onclick="comprar(${item.id})"`;
+
+    return `
     <div class="bg-stone-800 rounded-xl shadow-lg border border-stone-700 flex flex-col h-[320px] transition hover:border-amber-600/50">
       <div class="p-5 flex-1 flex flex-col overflow-hidden">
         <div class="flex justify-between items-start gap-2 mb-2">
@@ -134,14 +145,18 @@ async function loadLoja() {
         <div class="flex flex-wrap gap-1 mb-3">
           ${item.peso === 'leve' ? '<span class="text-[10px] uppercase font-bold text-blue-400 bg-blue-950/50 px-2 py-0.5 rounded border border-blue-900">Leve</span>' : ''}
           ${item.peso === 'pesado' ? '<span class="text-[10px] uppercase font-bold text-orange-400 bg-orange-950/50 px-2 py-0.5 rounded border border-orange-900">Pesado</span>' : ''}
+          ${item.limite ? `<span class="text-[10px] uppercase font-bold text-stone-400 bg-stone-900 px-2 py-0.5 rounded border border-stone-700">Limite: ${item.limite}</span>` : ''}
         </div>
         <p class="text-sm text-stone-300 flex-1 overflow-y-auto scroll-fino pr-2">${item.descricao || 'Sem descrição.'}</p>
         ${item.restricoes ? `<div class="mt-3 bg-red-950/40 text-red-300 text-xs p-2 rounded border border-red-900/50"><strong>⚠ Restrição:</strong> ${item.restricoes}</div>` : ''}
       </div>
       <div class="p-4 border-t border-stone-700 bg-stone-900/50 rounded-b-xl">
-        <button class="w-full bg-amber-700 hover:bg-amber-600 text-white font-bold py-2 px-4 rounded-lg transition border border-amber-500/30" onclick="comprar(${item.id})">Comprar</button>
+        <button class="w-full font-bold py-2 px-4 rounded-lg transition border ${btnClass}" ${onClick} ${isLimit ? 'disabled' : ''}>
+          ${btnText}
+        </button>
       </div>
-    </div>`).join('') || '<p class="text-stone-500 italic">Nenhum item à venda.</p>';
+    </div>`;
+  }).join('') || '<p class="text-stone-500 italic">Nenhum item à venda.</p>';
   
   render(permanentes, document.getElementById('loja-permanentes'));
   render(especiais || [], document.getElementById('loja-especiais'));

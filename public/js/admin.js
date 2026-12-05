@@ -11,7 +11,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.querySelectorAll('[data-tab-view]').forEach(v => v.classList.add('hidden'));
       document.querySelector(`[data-tab-view="${btn.dataset.tab}"]`).classList.remove('hidden');
       
-      // Atualiza estilo das abas
       document.querySelectorAll('.tab-btn').forEach(b => {
         b.className = 'tab-btn px-4 py-2 rounded-t-lg font-bold text-stone-400 hover:text-stone-200 transition border-b-2 border-transparent';
       });
@@ -105,6 +104,7 @@ async function carregarItens() {
       <td class="p-4 font-bold text-stone-200">${i.nome}</td>
       <td class="p-4 text-center font-bold text-amber-500">${i.preco} RP</td>
       <td class="p-4 text-center text-stone-400 uppercase text-xs">${i.peso || 'normal'}</td>
+      <td class="p-4 text-center text-stone-300 font-bold">${i.limite ? i.limite : '-'}</td>
       <td class="p-4 text-center text-stone-300">${i._cat}</td>
       <td class="p-4 text-center text-stone-400">${i._cat === 'Do Mês' ? (MESES[i.mes] || 'Todos') : '-'}</td>
       <td class="p-4 text-center space-x-1">
@@ -116,7 +116,7 @@ async function carregarItens() {
 
 function novoItem() {
   document.getElementById('modal-title').textContent = 'Forjar Novo Item';
-  ['f-id','f-nome','f-preco','f-desc','f-restr'].forEach(id => document.getElementById(id).value = '');
+  ['f-id','f-nome','f-preco','f-limite','f-desc','f-restr'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('f-tipo').value = 'permanentes';
   document.getElementById('f-mes').value = new Date().getMonth() + 1;
   toggleMesField();
@@ -131,6 +131,7 @@ function editarItem(id) {
   document.getElementById('f-id').value = item.id;
   document.getElementById('f-nome').value = item.nome;
   document.getElementById('f-preco').value = item.preco;
+  document.getElementById('f-limite').value = item.limite || '';
   
   if (item._cat === 'Especial') document.getElementById('f-tipo').value = 'especiais';
   else if (item._cat === 'Do Mês') document.getElementById('f-tipo').value = 'mes';
@@ -149,9 +150,12 @@ async function salvarItem() {
   const id = document.getElementById('f-id').value;
   const tipo = document.getElementById('f-tipo').value;
   const mes = tipo === 'mes' ? Number(document.getElementById('f-mes').value) : null;
+  const limiteInput = document.getElementById('f-limite').value;
+  
   const payload = {
     nome: document.getElementById('f-nome').value,
     preco: Number(document.getElementById('f-preco').value),
+    limite: limiteInput ? Number(limiteInput) : null,
     tipo,
     mes,
     peso: document.getElementById('f-peso').value,
