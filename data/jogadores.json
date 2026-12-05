@@ -17,5 +17,1442 @@
       }
     ],
     "historicoItens": []
+  },
+  "a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d": {
+    "id": "a1b2c3d4-e5f6-4a5b-8c9d-0e1f2a3b4c5d",
+    "username": "Starleena",
+    "passwordHash": "$2a$10$X.neiVNlu6gsm/IZo18s6eETteKnKHHJ7KgKPOMPD2pIc4EH/WMgi",
+    "isAdmin": false,
+    "bolsinha": 10,
+    "faltas": 0,
+    "mochila": [
+      {
+        "item": {
+          "id": 1772264875560,
+          "nome": "Tá Banido Da Mesa",
+          "preco": 4,
+          "tipo": "mes",
+          "descricao": "Pelo resto do combate inimigos ignoram sua presença. Você ainda pode agir e afetá-los normalmente.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 11
+        },
+        "data_compra": "2026-02-28T20:56:35.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264971509,
+          "nome": "Tá Roubando [Limite: 3]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Recupera um uso de um recurso gasto (magia, item de uso diário e etc). Em mesas de vampiro pode ser utilizado para recuperar fome ao falhar em um rouse check.",
+          "restricoes": "Pode ter 3 na mochila",
+          "peso": "normal",
+          "tag": null,
+          "limite": 3,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:07:40.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264971509,
+          "nome": "Tá Roubando [Limite: 3]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Recupera um uso de um recurso gasto (magia, item de uso diário e etc). Em mesas de vampiro pode ser utilizado para recuperar fome ao falhar em um rouse check.",
+          "restricoes": "Pode ter 3 na mochila",
+          "peso": "normal",
+          "tag": null,
+          "limite": 3,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:07:55.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264971509,
+          "nome": "Tá Roubando [Limite: 3]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Recupera um uso de um recurso gasto (magia, item de uso diário e etc). Em mesas de vampiro pode ser utilizado para recuperar fome ao falhar em um rouse check.",
+          "restricoes": "Pode ter 3 na mochila",
+          "peso": "normal",
+          "tag": null,
+          "limite": 3,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:08:10.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262926780,
+          "nome": "Cupitter",
+          "preco": 4,
+          "tipo": "mes",
+          "descricao": "Seduz um NPC a escolha do jogador.",
+          "restricoes": "Não pode ser usado para talaricagens.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-02-28T21:09:19.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264929677,
+          "nome": "Profissão: Mercenário",
+          "preco": 3,
+          "tipo": "mes",
+          "descricao": "Quando for rolar um teste, pode escolher suceder nele.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:10:47.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264119993,
+          "nome": "Ficha Kevin [Leve]",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Quando cair a 0, pode gastar essa ficha essa para ao invés disso ficar com 100% da vida.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 8
+        },
+        "data_compra": "2026-02-28T21:36:18.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264018892,
+          "nome": "Culpa do Arek",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Muda o alvo de uma habilidade, ataque ou magia para um aliado.",
+          "restricoes": "Caso esse aliado seja outro jogador, ele deve aceitar ser o alvo dessa habilidade ou ela não funciona.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 7
+        },
+        "data_compra": "2026-02-28T21:36:40.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262605022,
+          "nome": "Sorte do Arek [Leve]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Refaz um luck roll e pega o melhor dos dois resultados.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 1
+        },
+        "data_compra": "2026-02-28T21:37:33.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262528363,
+          "nome": "Presente de Aniversário [Especial]",
+          "preco": 0,
+          "tipo": "permanente",
+          "descricao": "Faz um pedido para o Narrador ou replica os efeitos de um item que custe 3 ou menos de RP e não seja pesado.",
+          "restricoes": "Esse item só pode ser comprado no aniversário do Jogador.",
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": null
+        },
+        "data_compra": "2026-02-28T21:38:13.000Z",
+        "origem": "starleena"
+      }
+    ],
+    "historicoRPs": [
+      {
+        "data": "2026-03-21T20:12:00.000Z",
+        "tipo": "add",
+        "valor": 10,
+        "descricao": "eu sou o mestre",
+        "saldo": 10
+      }
+    ],
+    "historicoItens": [
+      {
+        "data": "2026-02-28T04:57:50.000Z",
+        "acao": "presente",
+        "item": "Bora Jogar Vampiro Mesmo",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T22:57:50.000Z",
+        "acao": "uso",
+        "item": "Tá Roubando [Limite: 3]"
+      }
+    ]
+  },
+  "b2c3d4e5-f6a7-4b5c-9d0e-1f2a3b4c5d6e": {
+    "id": "b2c3d4e5-f6a7-4b5c-9d0e-1f2a3b4c5d6e",
+    "username": "Alemão",
+    "passwordHash": "$2a$10$X.neiVNlu6gsm/IZo18s6eETteKnKHHJ7KgKPOMPD2pIc4EH/WMgi",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [
+      {
+        "item": {
+          "id": 1772262634078,
+          "nome": "Não Tinha Nada",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Remove todos os efeitos negativos.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 1
+        },
+        "data_compra": "2026-03-21T23:57:05.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264119993,
+          "nome": "Ficha Kevin [Leve]",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Quando cair a 0, pode gastar essa ficha essa para ao invés disso ficar com 100% da vida.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 8
+        },
+        "data_compra": "2026-03-28T00:37:56.000Z",
+        "origem": "alemao5541"
+      }
+    ],
+    "historicoRPs": [],
+    "historicoItens": [
+      {
+        "data": "2026-03-21T23:57:05.000Z",
+        "acao": "presente",
+        "item": "Não Tinha Nada",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-28T00:37:56.000Z",
+        "acao": "presente",
+        "item": "Ficha Kevin [Leve]",
+        "adicionado_por": "alemao5541"
+      },
+      {
+        "data": "2026-03-28T00:38:44.000Z",
+        "acao": "presente",
+        "item": "Virei Combeiro",
+        "adicionado_por": "alemao5541"
+      },
+      {
+        "data": "2026-03-28T00:38:57.000Z",
+        "acao": "uso",
+        "item": "Virei Combeiro"
+      }
+    ]
+  },
+  "c3d4e5f6-a7b8-4c5d-0e1f-2a3b4c5d6e7f": {
+    "id": "c3d4e5f6-a7b8-4c5d-0e1f-2a3b4c5d6e7f",
+    "username": "Ana Gabis",
+    "passwordHash": "$2a$10$X.neiVNlu6gsm/IZo18s6eETteKnKHHJ7KgKPOMPD2pIc4EH/WMgi",
+    "isAdmin": false,
+    "bolsinha": 1,
+    "faltas": 0,
+    "mochila": [
+      {
+        "item": {
+          "id": 1772264276757,
+          "nome": "Reincarnate",
+          "preco": 3,
+          "tipo": "mes",
+          "descricao": "Conjura a magia Reincarnate em um personagem jogador.",
+          "restricoes": "Só pode ser utilizado em jogos onde essa magia existe.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 9
+        },
+        "data_compra": "2026-02-28T21:39:10.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264119993,
+          "nome": "Ficha Kevin [Leve]",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Quando cair a 0, pode gastar essa ficha essa para ao invés disso ficar com 100% da vida.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 8
+        },
+        "data_compra": "2026-02-28T21:43:50.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264429000,
+          "nome": "Cartão Black [Leve]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Ganha 3 RP. No próximo mês remove 2 RP. O JP ganha 1 gostosa.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 9
+        },
+        "data_compra": "2026-02-28T21:48:52.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772337152142,
+          "nome": "Revive [Especial]",
+          "preco": 0,
+          "tipo": "permanente",
+          "descricao": "Item de reviver antigo.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": null
+        },
+        "data_compra": "2026-03-21T23:19:39.000Z",
+        "origem": "starleena"
+      }
+    ],
+    "historicoRPs": [
+      {
+        "data": "2026-03-28T00:31:48.000Z",
+        "tipo": "remove",
+        "valor": 3,
+        "descricao": "gastei 3 glogloglo",
+        "saldo": 1
+      }
+    ],
+    "historicoItens": [
+      {
+        "data": "2026-02-28T21:39:10.000Z",
+        "acao": "presente",
+        "item": "Reincarnate",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:43:50.000Z",
+        "acao": "presente",
+        "item": "Ficha Kevin [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:48:52.000Z",
+        "acao": "presente",
+        "item": "Cartão Black [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:19:39.000Z",
+        "acao": "presente",
+        "item": "Revive [Especial]",
+        "adicionado_por": "starleena"
+      }
+    ]
+  },
+  "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a": {
+    "id": "d4e5f6a7-b8c9-4d0e-1f2a-3b4c5d6e7f8a",
+    "username": "JP V.",
+    "passwordHash": "$2a$10$X.neiVNlu6gsm/IZo18s6eETteKnKHHJ7KgKPOMPD2pIc4EH/WMgi",
+    "isAdmin": false,
+    "bolsinha": 20,
+    "faltas": 0,
+    "mochila": [
+      {
+        "item": {
+          "id": 1772264875560,
+          "nome": "Tá Banido Da Mesa",
+          "preco": 4,
+          "tipo": "mes",
+          "descricao": "Pelo resto do combate inimigos ignoram sua presença. Você ainda pode agir e afetá-los normalmente.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 11
+        },
+        "data_compra": "2026-02-28T20:56:35.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264971509,
+          "nome": "Tá Roubando [Limite: 3]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Recupera um uso de um recurso gasto (magia, item de uso diário e etc). Em mesas de vampiro pode ser utilizado para recuperar fome ao falhar em um rouse check.",
+          "restricoes": "Pode ter 3 na mochila",
+          "peso": "normal",
+          "tag": null,
+          "limite": 3,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:03:49.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264971509,
+          "nome": "Tá Roubando [Limite: 3]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Recupera um uso de um recurso gasto (magia, item de uso diário e etc). Em mesas de vampiro pode ser utilizado para recuperar fome ao falhar em um rouse check.",
+          "restricoes": "Pode ter 3 na mochila",
+          "peso": "normal",
+          "tag": null,
+          "limite": 3,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:07:40.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264971509,
+          "nome": "Tá Roubando [Limite: 3]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Recupera um uso de um recurso gasto (magia, item de uso diário e etc). Em mesas de vampiro pode ser utilizado para recuperar fome ao falhar em um rouse check.",
+          "restricoes": "Pode ter 3 na mochila",
+          "peso": "normal",
+          "tag": null,
+          "limite": 3,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:07:55.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264971509,
+          "nome": "Tá Roubando [Limite: 3]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Recupera um uso de um recurso gasto (magia, item de uso diário e etc). Em mesas de vampiro pode ser utilizado para recuperar fome ao falhar em um rouse check.",
+          "restricoes": "Pode ter 3 na mochila",
+          "peso": "normal",
+          "tag": null,
+          "limite": 3,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:08:10.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262926780,
+          "nome": "Cupitter",
+          "preco": 4,
+          "tipo": "mes",
+          "descricao": "Seduz um NPC a escolha do jogador.",
+          "restricoes": "Não pode ser usado para talaricagens.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-02-28T21:09:19.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264929677,
+          "nome": "Profissão: Mercenário",
+          "preco": 3,
+          "tipo": "mes",
+          "descricao": "Quando for rolar um teste, pode escolher suceder nele.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 12
+        },
+        "data_compra": "2026-02-28T21:10:47.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264119993,
+          "nome": "Ficha Kevin [Leve]",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Quando cair a 0, pode gastar essa ficha essa para ao invés disso ficar com 100% da vida.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 8
+        },
+        "data_compra": "2026-02-28T21:36:18.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264018892,
+          "nome": "Culpa do Arek",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Muda o alvo de uma habilidade, ataque ou magia para um aliado.",
+          "restricoes": "Caso esse aliado seja outro jogador, ele deve aceitar ser o alvo dessa habilidade ou ela não funciona.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 7
+        },
+        "data_compra": "2026-02-28T21:36:40.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262605022,
+          "nome": "Sorte do Arek [Leve]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Refaz um luck roll e pega o melhor dos dois resultados.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 1
+        },
+        "data_compra": "2026-02-28T21:37:33.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262528363,
+          "nome": "Presente de Aniversário [Especial]",
+          "preco": 0,
+          "tipo": "permanente",
+          "descricao": "Faz um pedido para o Narrador ou replica os efeitos de um item que custe 3 ou menos de RP e não seja pesado.",
+          "restricoes": "Esse item só pode ser comprado no aniversário do Jogador.",
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": null
+        },
+        "data_compra": "2026-02-28T21:38:13.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262974213,
+          "nome": "Gló Gló Gló [Limite: ∞]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Ganha um sucesso.",
+          "restricoes": "Só pode ser utilizado se o sistema utlizar Dice Pool.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-03-27T22:17:49.000Z",
+        "origem": ".notjp"
+      },
+      {
+        "item": {
+          "id": 1772262974213,
+          "nome": "Gló Gló Gló [Limite: ∞]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Ganha um sucesso.",
+          "restricoes": "Só pode ser utilizado se o sistema utlizar Dice Pool.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-03-27T22:21:29.000Z",
+        "origem": ".notjp"
+      },
+      {
+        "item": {
+          "id": 1772262974213,
+          "nome": "Gló Gló Gló [Limite: ∞]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Ganha um sucesso.",
+          "restricoes": "Só pode ser utilizado se o sistema utlizar Dice Pool.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-03-27T22:22:38.000Z",
+        "origem": ".notjp"
+      },
+      {
+        "item": {
+          "id": 1772262974213,
+          "nome": "Gló Gló Gló [Limite: ∞]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Ganha um sucesso.",
+          "restricoes": "Só pode ser utilizado se o sistema utlizar Dice Pool.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-03-27T22:24:10.000Z",
+        "origem": ".notjp"
+      },
+      {
+        "item": {
+          "id": 1772262974213,
+          "nome": "Gló Gló Gló [Limite: ∞]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Ganha um sucesso.",
+          "restricoes": "Só pode ser utilizado se o sistema utlizar Dice Pool.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-03-27T22:24:30.000Z",
+        "origem": ".notjp"
+      }
+    ],
+    "historicoRPs": [
+      {
+        "data": "2026-03-22T00:14:13.000Z",
+        "tipo": "add",
+        "valor": 4,
+        "descricao": "acumulados",
+        "saldo": 23
+      },
+      {
+        "data": "2026-03-27T22:25:03.000Z",
+        "tipo": "remove",
+        "valor": 5,
+        "descricao": "comprei 5 gló gló glós",
+        "saldo": 18
+      },
+      {
+        "data": "2026-04-03T20:59:08.000Z",
+        "tipo": "add",
+        "valor": 2,
+        "descricao": "Rp do Mês",
+        "saldo": 20
+      }
+    ],
+    "historicoItens": [
+      {
+        "data": "2026-02-28T20:56:35.000Z",
+        "acao": "presente",
+        "item": "Tá Banido Da Mesa",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:03:49.000Z",
+        "acao": "presente",
+        "item": "Tá Roubando [Limite: 3]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:07:40.000Z",
+        "acao": "presente",
+        "item": "Tá Roubando [Limite: 3]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:07:55.000Z",
+        "acao": "presente",
+        "item": "Tá Roubando [Limite: 3]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:08:10.000Z",
+        "acao": "presente",
+        "item": "Tá Roubando [Limite: 3]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:09:19.000Z",
+        "acao": "presente",
+        "item": "Cupitter",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:10:47.000Z",
+        "acao": "presente",
+        "item": "Profissão: Mercenário",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:36:18.000Z",
+        "acao": "presente",
+        "item": "Ficha Kevin [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:36:40.000Z",
+        "acao": "presente",
+        "item": "Culpa do Arek",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:37:33.000Z",
+        "acao": "presente",
+        "item": "Sorte do Arek [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-02-28T21:38:13.000Z",
+        "acao": "presente",
+        "item": "Presente de Aniversário [Especial]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-27T22:17:49.000Z",
+        "acao": "presente",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": ".notjp"
+      },
+      {
+        "data": "2026-03-27T22:21:29.000Z",
+        "acao": "presente",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": ".notjp"
+      },
+      {
+        "data": "2026-03-27T22:22:38.000Z",
+        "acao": "presente",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": ".notjp"
+      },
+      {
+        "data": "2026-03-27T22:24:10.000Z",
+        "acao": "presente",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": ".notjp"
+      },
+      {
+        "data": "2026-03-27T22:24:30.000Z",
+        "acao": "presente",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": ".notjp"
+      }
+    ]
+  },
+  "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b": {
+    "id": "e5f6a7b8-c9d0-4e1f-2a3b-4c5d6e7f8a9b",
+    "username": "Rafael E.",
+    "passwordHash": "$2a$10$X.neiVNlu6gsm/IZo18s6eETteKnKHHJ7KgKPOMPD2pIc4EH/WMgi",
+    "isAdmin": false,
+    "bolsinha": 17,
+    "faltas": 0,
+    "mochila": [
+      {
+        "item": {
+          "id": 1772263734610,
+          "nome": "Alho num lugar especial [Pesado]",
+          "preco": 6,
+          "tipo": "mes",
+          "descricao": "Derruba um inimigo inconsciente.",
+          "restricoes": null,
+          "peso": "pesado",
+          "tag": null,
+          "limite": null,
+          "mes": 5
+        },
+        "data_compra": "2026-03-21T23:25:42.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262889081,
+          "nome": "Skate do Chorão [Pesado]",
+          "preco": 9,
+          "tipo": "mes",
+          "descricao": "Desfaz ou modifica uma cena ou ação feita pelo mestre ou jogador.",
+          "restricoes": null,
+          "peso": "pesado",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-03-21T23:26:49.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772263979690,
+          "nome": "Escadinha [Limite: 3]",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Aumenta o grau de sucesso de uma rolagem em 1. (Falha Crítica se torna falha, falha se torna sucesso, sucesso se torna sucesso crítico).",
+          "restricoes": "Pode ter no máximo 3 na mochila.",
+          "peso": "normal",
+          "tag": null,
+          "limite": 3,
+          "mes": 7
+        },
+        "data_compra": "2026-03-21T23:28:58.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264276757,
+          "nome": "Reincarnate",
+          "preco": 3,
+          "tipo": "mes",
+          "descricao": "Conjura a magia Reincarnate em um personagem jogador.",
+          "restricoes": "Só pode ser utilizado em jogos onde essa magia existe.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 9
+        },
+        "data_compra": "2026-03-21T23:29:30.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264875560,
+          "nome": "Tá Banido Da Mesa",
+          "preco": 4,
+          "tipo": "mes",
+          "descricao": "Pelo resto do combate inimigos ignoram sua presença. Você ainda pode agir e afetá-los normalmente.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 11
+        },
+        "data_compra": "2026-03-21T23:31:14.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772263541935,
+          "nome": "Cultura Woke [Leve]",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Modifica o gênero, ancestralidade ou sexualidade de um npc.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 4
+        },
+        "data_compra": "2026-03-21T23:31:48.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772263572240,
+          "nome": "Reflexão [Leve]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Uma ideia ruim pode suceder em algum teste, independente das circunstancias.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 4
+        },
+        "data_compra": "2026-03-21T23:32:07.000Z",
+        "origem": "starleena"
+      }
+    ],
+    "historicoRPs": [],
+    "historicoItens": [
+      {
+        "data": "2026-03-21T23:25:42.000Z",
+        "acao": "presente",
+        "item": "Alho num lugar especial [Pesado]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:26:49.000Z",
+        "acao": "presente",
+        "item": "Skate do Chorão [Pesado]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:28:58.000Z",
+        "acao": "presente",
+        "item": "Escadinha [Limite: 3]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:29:30.000Z",
+        "acao": "presente",
+        "item": "Reincarnate",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:31:14.000Z",
+        "acao": "presente",
+        "item": "Tá Banido Da Mesa",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:31:48.000Z",
+        "acao": "presente",
+        "item": "Cultura Woke [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:32:07.000Z",
+        "acao": "presente",
+        "item": "Reflexão [Leve]",
+        "adicionado_por": "starleena"
+      }
+    ]
+  },
+  "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c": {
+    "id": "f6a7b8c9-d0e1-4f2a-3b4c-5d6e7f8a9b0c",
+    "username": "dkdlg",
+    "passwordHash": "$2a$10$X.neiVNlu6gsm/IZo18s6eETteKnKHHJ7KgKPOMPD2pIc4EH/WMgi",
+    "isAdmin": false,
+    "bolsinha": 7,
+    "faltas": 0,
+    "mochila": [
+      {
+        "item": {
+          "id": 1772263734610,
+          "nome": "Alho num lugar especial [Pesado]",
+          "preco": 6,
+          "tipo": "mes",
+          "descricao": "Derruba um inimigo inconsciente.",
+          "restricoes": null,
+          "peso": "pesado",
+          "tag": null,
+          "limite": null,
+          "mes": 5
+        },
+        "data_compra": "2026-03-21T23:34:41.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264119993,
+          "nome": "Ficha Kevin [Leve]",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Quando cair a 0, pode gastar essa ficha essa para ao invés disso ficar com 100% da vida.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 8
+        },
+        "data_compra": "2026-03-21T23:36:58.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772263541935,
+          "nome": "Cultura Woke [Leve]",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Modifica o gênero, ancestralidade ou sexualidade de um npc.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 4
+        },
+        "data_compra": "2026-03-21T23:37:59.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264429000,
+          "nome": "Cartão Black [Leve]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Ganha 3 RP. No próximo mês remove 2 RP. O JP ganha 1 gostosa.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 9
+        },
+        "data_compra": "2026-03-21T23:38:54.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264824755,
+          "nome": "Estocada Leve [Limite: 2]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Nega o dano que você ou um aliado receberia de um ataque ou feitiço.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": 2,
+          "mes": 11
+        },
+        "data_compra": "2026-03-21T23:44:01.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264824755,
+          "nome": "Estocada Leve [Limite: 2]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Nega o dano que você ou um aliado receberia de um ataque ou feitiço.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": 2,
+          "mes": 11
+        },
+        "data_compra": "2026-03-21T23:46:28.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264824755,
+          "nome": "Estocada Leve [Limite: 2]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Nega o dano que você ou um aliado receberia de um ataque ou feitiço.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": 2,
+          "mes": 11
+        },
+        "data_compra": "2026-03-21T23:48:07.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264824755,
+          "nome": "Estocada Leve [Limite: 2]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Nega o dano que você ou um aliado receberia de um ataque ou feitiço.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": 2,
+          "mes": 11
+        },
+        "data_compra": "2026-03-21T23:48:35.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772264308377,
+          "nome": "Rebolar pros Cria",
+          "preco": 6,
+          "tipo": "mes",
+          "descricao": "Convence um NPC de quase qualquer coisa, sem nenhum tipo de teste.",
+          "restricoes": "Não pode ser usado para convencer o NPC a se matar ou colocar a própria vida diretamente em risco.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 9
+        },
+        "data_compra": "2026-03-21T23:53:50.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262528363,
+          "nome": "Presente de Aniversário [Especial]",
+          "preco": 0,
+          "tipo": "permanente",
+          "descricao": "Faz um pedido para o Narrador ou replica os efeitos de um item que custe 3 ou menos de RP e não seja pesado.",
+          "restricoes": "Esse item só pode ser comprado no aniversário do Jogador.",
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": null
+        },
+        "data_compra": "2026-03-21T23:55:00.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262528363,
+          "nome": "Presente de Aniversário [Especial]",
+          "preco": 0,
+          "tipo": "permanente",
+          "descricao": "Faz um pedido para o Narrador ou replica os efeitos de um item que custe 3 ou menos de RP e não seja pesado.",
+          "restricoes": "Esse item só pode ser comprado no aniversário do Jogador.",
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": null
+        },
+        "data_compra": "2026-03-21T23:55:14.000Z",
+        "origem": "starleena"
+      }
+    ],
+    "historicoRPs": [
+      {
+        "data": "2026-03-27T22:15:15.000Z",
+        "tipo": "remove",
+        "valor": 2,
+        "descricao": "gastei",
+        "saldo": 7
+      }
+    ],
+    "historicoItens": [
+      {
+        "data": "2026-03-21T23:34:41.000Z",
+        "acao": "presente",
+        "item": "Alho num lugar especial [Pesado]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:35:40.000Z",
+        "acao": "presente",
+        "item": "Reflexão [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:36:34.000Z",
+        "acao": "presente",
+        "item": "Ficha Kevin [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:36:58.000Z",
+        "acao": "presente",
+        "item": "Ficha Kevin [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:37:46.000Z",
+        "acao": "presente",
+        "item": "Reflexão [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:37:59.000Z",
+        "acao": "presente",
+        "item": "Cultura Woke [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:38:54.000Z",
+        "acao": "presente",
+        "item": "Cartão Black [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:43:23.000Z",
+        "acao": "presente",
+        "item": "Fim da Ira dos Justos [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:44:01.000Z",
+        "acao": "presente",
+        "item": "Estocada Leve [Limite: 2]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:46:28.000Z",
+        "acao": "presente",
+        "item": "Estocada Leve [Limite: 2]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:48:07.000Z",
+        "acao": "presente",
+        "item": "Estocada Leve [Limite: 2]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:48:35.000Z",
+        "acao": "presente",
+        "item": "Estocada Leve [Limite: 2]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:53:50.000Z",
+        "acao": "presente",
+        "item": "Rebolar pros Cria",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:55:00.000Z",
+        "acao": "presente",
+        "item": "Presente de Aniversário [Especial]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:55:14.000Z",
+        "acao": "presente",
+        "item": "Presente de Aniversário [Especial]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-21T23:57:54.000Z",
+        "acao": "presente",
+        "item": "Ficha Kevin [Leve]",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-22T00:10:19.000Z",
+        "acao": "presente",
+        "item": "Virei Combeiro",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-27T22:13:26.000Z",
+        "acao": "uso",
+        "item": "Reflexão [Leve]"
+      },
+      {
+        "data": "2026-03-27T22:13:32.000Z",
+        "acao": "uso",
+        "item": "Reflexão [Leve]"
+      },
+      {
+        "data": "2026-03-27T22:13:47.000Z",
+        "acao": "uso",
+        "item": "Virei Combeiro"
+      },
+      {
+        "data": "2026-03-27T22:13:53.000Z",
+        "acao": "uso",
+        "item": "Ficha Kevin [Leve]"
+      },
+      {
+        "data": "2026-03-27T22:14:03.000Z",
+        "acao": "uso",
+        "item": "Fim da Ira dos Justos [Leve]"
+      }
+    ]
+  },
+  "a7b8c9d0-e1f2-4a3b-4c5d-6e7f8a9b0c1d": {
+    "id": "a7b8c9d0-e1f2-4a3b-4c5d-6e7f8a9b0c1d",
+    "username": "Lucas S",
+    "passwordHash": "$2a$10$X.neiVNlu6gsm/IZo18s6eETteKnKHHJ7KgKPOMPD2pIc4EH/WMgi",
+    "isAdmin": false,
+    "bolsinha": 3,
+    "faltas": 0,
+    "mochila": [
+      {
+        "item": {
+          "id": 1772262658775,
+          "nome": "Eu Não Reclamo Pelas Costas",
+          "preco": 4,
+          "tipo": "mes",
+          "descricao": "Torna um personagem amigável.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 1
+        },
+        "data_compra": "2026-03-22T00:17:36.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772262634078,
+          "nome": "Não Tinha Nada",
+          "preco": 2,
+          "tipo": "mes",
+          "descricao": "Remove todos os efeitos negativos.",
+          "restricoes": null,
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 1
+        },
+        "data_compra": "2026-03-22T00:18:29.000Z",
+        "origem": "starleena"
+      },
+      {
+        "item": {
+          "id": 1772263572240,
+          "nome": "Reflexão [Leve]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Uma ideia ruim pode suceder em algum teste, independente das circunstancias.",
+          "restricoes": null,
+          "peso": "leve",
+          "tag": null,
+          "limite": null,
+          "mes": 4
+        },
+        "data_compra": "2026-03-22T00:23:06.000Z",
+        "origem": "starleena"
+      }
+    ],
+    "historicoRPs": [],
+    "historicoItens": [
+      {
+        "data": "2026-03-22T00:17:36.000Z",
+        "acao": "presente",
+        "item": "Eu Não Reclamo Pelas Costas",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-22T00:18:29.000Z",
+        "acao": "presente",
+        "item": "Não Tinha Nada",
+        "adicionado_por": "starleena"
+      },
+      {
+        "data": "2026-03-22T00:23:06.000Z",
+        "acao": "presente",
+        "item": "Reflexão [Leve]",
+        "adicionado_por": "starleena"
+      }
+    ]
+  },
+  "b8c9d0e1-f2a3-4b4c-5d6e-7f8a9b0c1d2e": {
+    "id": "b8c9d0e1-f2a3-4b4c-5d6e-7f8a9b0c1d2e",
+    "username": "-3(-2x+3x)+2(2,5x)=noite",
+    "passwordHash": "$2a$10$X.neiVNlu6gsm/IZo18s6eETteKnKHHJ7KgKPOMPD2pIc4EH/WMgi",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [
+      {
+        "item": {
+          "id": 1772262974213,
+          "nome": "Gló Gló Gló [Limite: ∞]",
+          "preco": 1,
+          "tipo": "mes",
+          "descricao": "Ganha um sucesso.",
+          "restricoes": "Só pode ser utilizado se o sistema utlizar Dice Pool.",
+          "peso": "normal",
+          "tag": null,
+          "limite": null,
+          "mes": 3
+        },
+        "data_compra": "2026-03-27T22:12:29.000Z",
+        "origem": "compra própria"
+      }
+    ],
+    "historicoRPs": [
+      {
+        "data": "2026-03-27T22:10:02.000Z",
+        "tipo": "add",
+        "valor": 3,
+        "descricao": "aniversario",
+        "saldo": 3
+      },
+      {
+        "data": "2026-03-27T22:10:23.000Z",
+        "tipo": "add",
+        "valor": 1,
+        "descricao": "antigo",
+        "saldo": 4
+      },
+      {
+        "data": "2026-03-27T22:11:48.000Z",
+        "tipo": "remove",
+        "valor": 1,
+        "descricao": "Remocao",
+        "saldo": 3
+      },
+      {
+        "data": "2026-03-27T22:12:01.000Z",
+        "tipo": "remove",
+        "valor": 1,
+        "descricao": "Remocao",
+        "saldo": 2
+      },
+      {
+        "data": "2026-03-27T22:12:17.000Z",
+        "tipo": "remove",
+        "valor": 1,
+        "descricao": "Remocao",
+        "saldo": 1
+      },
+      {
+        "data": "2026-03-27T22:12:29.000Z",
+        "tipo": "remove",
+        "valor": 1,
+        "descricao": "Remocao",
+        "saldo": 0
+      }
+    ],
+    "historicoItens": [
+      {
+        "data": "2026-03-27T22:11:48.000Z",
+        "acao": "compra",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": "compra própria"
+      },
+      {
+        "data": "2026-03-27T22:12:01.000Z",
+        "acao": "compra",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": "compra própria"
+      },
+      {
+        "data": "2026-03-27T22:12:17.000Z",
+        "acao": "compra",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": "compra própria"
+      },
+      {
+        "data": "2026-03-27T22:12:29.000Z",
+        "acao": "compra",
+        "item": "Gló Gló Gló [Limite: ∞]",
+        "adicionado_por": "compra própria"
+      },
+      {
+        "data": "2026-03-28T00:58:41.000Z",
+        "acao": "uso",
+        "item": "Gló Gló Gló [Limite: ∞]"
+      },
+      {
+        "data": "2026-03-28T00:59:03.000Z",
+        "acao": "uso",
+        "item": "Gló Gló Gló [Limite: ∞]"
+      },
+      {
+        "data": "2026-03-28T01:00:33.000Z",
+        "acao": "uso",
+        "item": "Gló Gló Gló [Limite: ∞]"
+      }
+    ]
   }
 }
