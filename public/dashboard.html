@@ -6,10 +6,11 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body class="bg-slate-100 min-h-screen">
+<body class="min-h-screen">
   <div id="app" class="flex min-h-screen">
-    <aside class="w-64 bg-slate-900 text-white p-6 flex flex-col gap-2 sticky top-0 h-screen">
-      <h1 class="text-2xl font-bold mb-6 text-purple-300">Rito Gomes</h1>
+    <!-- Sidebar mais escura -->
+    <aside class="w-64 bg-stone-950 text-stone-200 p-6 flex flex-col gap-2 sticky top-0 h-screen border-r border-stone-800">
+      <h1 class="text-3xl font-serif font-bold mb-8 text-amber-500 drop-shadow">Rito Gomes</h1>
       <nav class="flex flex-col gap-1">
         <button data-page="home"       class="nav-btn">Início</button>
         <button data-page="mochila"    class="nav-btn">Mochila</button>
@@ -18,95 +19,103 @@
         <!-- <button data-page="minigames"  class="nav-btn">Minigames</button> -->
       </nav>
       <div class="mt-auto">
-        <a id="admin-link" class="hidden nav-btn text-yellow-300" href="/admin.html">Admin</a>
-        <button id="logout" class="nav-btn text-red-300">Sair</button>
+        <a id="admin-link" class="hidden nav-btn text-amber-500" href="/admin.html">Painel do Mestre</a>
+        <button id="logout" class="nav-btn text-red-400 hover:bg-red-900/20">Sair</button>
       </div>
     </aside>
 
-    <main class="flex-1 p-8 overflow-auto">
+    <main class="flex-1 p-8 overflow-auto bg-stone-900">
       <section data-view="home" class="view">
-        <h2 class="text-3xl font-bold mb-6">Olá, <span id="username"></span>!</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <div class="card">
-            <p class="text-sm text-slate-500">Saldo</p>
-            <p class="text-3xl font-bold text-purple-700"><span id="saldo">0</span> RP</p>
+        <h2 class="text-3xl font-serif font-bold text-stone-100 mb-6">Eai, <span id="username" class="text-amber-500"></span>.</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+          <div class="card border-t-4 border-t-amber-600">
+            <p class="text-sm text-stone-400 uppercase tracking-wider">Saldo</p>
+            <p class="text-4xl font-bold text-amber-500"><span id="saldo">0</span> RP</p>
           </div>
-          <div class="card">
-            <p class="text-sm text-slate-500">Itens</p>
-            <p class="text-3xl font-bold" id="total-itens">0</p>
+          <div class="card border-t-4 border-t-stone-500">
+            <p class="text-sm text-stone-400 uppercase tracking-wider">Itens</p>
+            <p class="text-4xl font-bold text-stone-200" id="total-itens">0</p>
           </div>
-          <div class="card">
-            <p class="text-sm text-slate-500">Faltas</p>
-            <p class="text-3xl font-bold text-red-600" id="faltas">0</p>
+          <div class="card border-t-4 border-t-red-700">
+            <p class="text-sm text-stone-400 uppercase tracking-wider">Faltas</p>
+            <p class="text-4xl font-bold text-red-500" id="faltas">0</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-8">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <div class="card flex flex-col justify-center items-center text-center space-y-3">
-            <h3 class="font-semibold text-green-700">Ganhou RPs?</h3>
-            <p class="text-xs text-slate-500">Registre os RPs que você ganhou na sessão.</p>
-            <button class="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-2 px-4 rounded-lg transition" onclick="gerenciarRP('add')">+ Adicionar RP</button>
+            <h3 class="font-serif font-bold text-xl text-emerald-500">Ganhou RPs?</h3>
+            <p class="text-sm text-stone-400">Registre a recompensa da sua última sessão.</p>
+            <button class="btn-success w-full mt-2" onclick="gerenciarRP('add')">+ Adicionar RP</button>
           </div>
           <div class="card flex flex-col justify-center items-center text-center space-y-3">
-            <h3 class="font-semibold text-red-700">Gastou RPs?</h3>
-            <p class="text-xs text-slate-500">Registre os RPs que você gastou fora da loja.</p>
-            <button class="w-full bg-red-600 hover:bg-red-700 text-white font-semibold py-2 px-4 rounded-lg transition" onclick="gerenciarRP('remove')">- Remover RP</button>
+            <h3 class="font-serif font-bold text-xl text-red-500">Gastou RPs?</h3>
+            <p class="text-sm text-stone-400">Registre os RPs que você perdeu ou gastou fora da loja.</p>
+            <button class="btn-danger w-full mt-2" onclick="gerenciarRP('remove')">- Remover RP</button>
           </div>
         </div>
 
         <div class="card">
-          <h3 class="font-semibold mb-3">Últimas transações</h3>
-          <div id="ultimas" class="text-sm text-slate-600 space-y-2"></div>
+          <h3 class="font-serif font-bold text-lg text-stone-200 mb-4 border-b border-stone-700 pb-2">Últimas transações</h3>
+          <div id="ultimas" class="text-sm text-stone-300 space-y-2"></div>
         </div>
       </section>
 
       <section data-view="mochila" class="view hidden">
-        <h2 class="text-3xl font-bold mb-6">Mochila</h2>
-        <p class="mb-4 text-slate-600">Espaços: <span id="espacos" class="font-bold"></span></p>
-        <div id="mochila-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <h2 class="text-3xl font-serif font-bold text-stone-100 mb-6">Mochila</h2>
+        <p class="mb-6 text-stone-400">Espaços ocupados: <span id="espacos" class="font-bold text-amber-500"></span></p>
+        <div id="mochila-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
       </section>
 
       <section data-view="loja" class="view hidden">
-        <h2 class="text-3xl font-bold mb-6">Loja</h2>
-        <h3 class="text-xl font-semibold mt-6 mb-3">✨ Itens Permanentes</h3>
-        <div id="loja-permanentes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        <h3 class="text-xl font-semibold mt-8 mb-3">💎 Itens Especiais</h3>
-        <div id="loja-especiais" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
-        <h3 class="text-xl font-semibold mt-8 mb-3">🌟 Itens do Mês</h3>
-        <div id="loja-mes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <h2 class="text-3xl font-serif font-bold text-stone-100 mb-6">Loja</h2>
+        <h3 class="text-xl font-serif font-bold text-amber-600 mt-8 mb-4 border-b border-stone-800 pb-2">Itens Permanentes</h3>
+        <div id="loja-permanentes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        
+        <h3 class="text-xl font-serif font-bold text-amber-600 mt-8 mb-4 border-b border-stone-800 pb-2">Itens Especiais</h3>
+        <div id="loja-especiais" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+        
+        <h3 class="text-xl font-serif font-bold text-amber-600 mt-8 mb-4 border-b border-stone-800 pb-2">Itens do Mês</h3>
+        <div id="loja-mes" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
       </section>
 
       <section data-view="historico" class="view hidden">
-        <h2 class="text-3xl font-bold mb-6">Histórico</h2>
+        <h2 class="text-3xl font-serif font-bold text-stone-100 mb-6">Histórico</h2>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div class="card"><h3 class="font-semibold mb-3">RPs</h3><div id="hist-rp" class="text-sm space-y-2"></div></div>
-          <div class="card"><h3 class="font-semibold mb-3">Itens</h3><div id="hist-itens" class="text-sm space-y-2"></div></div>
+          <div class="card border-t-2 border-t-amber-600">
+            <h3 class="font-serif font-bold text-lg text-amber-500 mb-4">RPs</h3>
+            <div id="hist-rp" class="text-sm space-y-3"></div>
+          </div>
+          <div class="card border-t-2 border-t-stone-500">
+            <h3 class="font-serif font-bold text-lg text-stone-200 mb-4">Itens</h3>
+            <div id="hist-itens" class="text-sm space-y-3"></div>
+          </div>
         </div>
       </section>
 
       <section data-view="minigames" class="view hidden">
-        <h2 class="text-3xl font-bold mb-6">Minigames</h2>
-        <div id="minigames-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        <h2 class="text-3xl font-serif font-bold text-stone-100 mb-6">Minigames</h2>
+        <div id="minigames-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
       </section>
     </main>
   </div>
 
-  <!-- NOVO MODAL DE RP -->
-  <div id="modal-rp" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl p-6 w-full max-w-sm">
-      <h2 id="modal-rp-title" class="text-xl font-bold mb-4">Gerenciar RP</h2>
-      <div class="space-y-3">
-        <input id="rp-valor" type="number" min="1" class="w-full border rounded px-3 py-2" placeholder="Quantidade de RP">
-        <input id="rp-motivo" class="w-full border rounded px-3 py-2" placeholder="Motivo (ex: Sessão de sábado)">
+  <!-- Modal de RP -->
+  <div id="modal-rp" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
+    <div class="bg-stone-800 rounded-xl p-6 w-full max-w-sm border border-stone-700 shadow-2xl">
+      <h2 id="modal-rp-title" class="text-2xl font-serif font-bold text-stone-100 mb-6">Gerenciar RP</h2>
+      <div class="space-y-4">
+        <input id="rp-valor" type="number" min="1" class="w-full rounded-lg px-4 py-3" placeholder="Quantidade de RP">
+        <input id="rp-motivo" class="w-full rounded-lg px-4 py-3" placeholder="Motivo (ex: Sessão de sábado)">
       </div>
-      <div class="flex justify-end gap-2 mt-6">
+      <div class="flex justify-end gap-3 mt-8">
         <button class="btn-ghost" onclick="fecharModalRP()">Cancelar</button>
         <button id="btn-salvar-rp" class="btn-primary" onclick="salvarRP()">Salvar</button>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="fixed bottom-6 right-6 px-6 py-3 rounded-lg text-white shadow-lg hidden z-50"></div>
+  <div id="toast" class="fixed bottom-6 right-6 px-6 py-3 rounded-lg text-white shadow-2xl hidden z-50 border border-white/20 font-bold"></div>
 
   <script src="/js/api.js"></script>
   <script src="/js/dashboard.js"></script>

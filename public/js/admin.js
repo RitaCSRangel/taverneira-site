@@ -10,8 +10,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     btn.onclick = () => {
       document.querySelectorAll('[data-tab-view]').forEach(v => v.classList.add('hidden'));
       document.querySelector(`[data-tab-view="${btn.dataset.tab}"]`).classList.remove('hidden');
-      document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('btn-primary'); b.classList.add('btn-ghost'); });
-      btn.classList.add('btn-primary'); btn.classList.remove('btn-ghost');
+      
+      // Atualiza estilo das abas
+      document.querySelectorAll('.tab-btn').forEach(b => {
+        b.className = 'tab-btn px-4 py-2 rounded-t-lg font-bold text-stone-400 hover:text-stone-200 transition border-b-2 border-transparent';
+      });
+      btn.className = 'tab-btn px-4 py-2 rounded-t-lg font-bold text-amber-500 bg-stone-800 border-b-2 border-amber-500';
+
       if (btn.dataset.tab === 'transacoes') carregarTransacoes();
     };
   });
@@ -27,44 +32,43 @@ async function carregarDashboard() {
   document.getElementById('res-itens').textContent = d.resumo.totalItens;
 
   document.getElementById('tabela-jogadores').innerHTML = d.jogadores.map(j => `
-    <tr class="border-b hover:bg-slate-50">
-      <td class="p-2">${j.username}</td>
-      <td class="p-2 text-center font-bold">${j.bolsinha}</td>
-      <td class="p-2 text-center">${j.totalItens}</td>
-      <td class="p-2 text-center">${j.faltas}</td>
-      <td class="p-2 text-center">
-        <button class="text-xs px-2 py-1 bg-green-100 rounded mr-1" onclick="ajustarRP('${j.id}', 'add')">+ RP</button>
-        <button class="text-xs px-2 py-1 bg-red-100 rounded mr-1" onclick="ajustarRP('${j.id}', 'remove')">− RP</button>
-        <button class="text-xs px-2 py-1 bg-amber-100 rounded mr-1" onclick="marcarFalta('${j.id}', 1)">+ Falta</button>
-        <button class="text-xs px-2 py-1 bg-slate-100 rounded" onclick="marcarFalta('${j.id}', -1)">− Falta</button>
+    <tr class="hover:bg-stone-700/50 transition">
+      <td class="p-4 font-bold text-stone-200">${j.username}</td>
+      <td class="p-4 text-center font-bold text-amber-500">${j.bolsinha}</td>
+      <td class="p-4 text-center text-stone-400">${j.totalItens}</td>
+      <td class="p-4 text-center text-red-400 font-bold">${j.faltas}</td>
+      <td class="p-4 text-center space-x-1">
+        <button class="text-xs px-2 py-1 bg-emerald-900/50 text-emerald-400 border border-emerald-800 rounded hover:bg-emerald-800" onclick="ajustarRP('${j.id}', 'add')">+ RP</button>
+        <button class="text-xs px-2 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="ajustarRP('${j.id}', 'remove')">− RP</button>
+        <button class="text-xs px-2 py-1 bg-amber-900/50 text-amber-400 border border-amber-800 rounded hover:bg-amber-800" onclick="marcarFalta('${j.id}', 1)">+ Falta</button>
+        <button class="text-xs px-2 py-1 bg-stone-700 text-stone-300 border border-stone-600 rounded hover:bg-stone-600" onclick="marcarFalta('${j.id}', -1)">− Falta</button>
       </td>
     </tr>`).join('');
 }
 
-// NOVO: Carrega o extrato global
 async function carregarTransacoes() {
   const t = await fetch('/admin/transactions?limit=30').then(r => r.json());
   document.getElementById('tabela-transacoes').innerHTML = t.map(tx => `
-    <tr class="border-b hover:bg-slate-50">
-      <td class="p-2 text-slate-500 whitespace-nowrap">${new Date(tx.data).toLocaleString('pt-BR')}</td>
-      <td class="p-2 font-semibold">${tx.username}</td>
-      <td class="p-2">
-        <span class="text-xs px-2 py-1 rounded uppercase ${tx.tipo === 'add' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}">
+    <tr class="hover:bg-stone-700/50 transition">
+      <td class="p-4 text-stone-400 whitespace-nowrap">${new Date(tx.data).toLocaleString('pt-BR')}</td>
+      <td class="p-4 font-bold text-stone-200">${tx.username}</td>
+      <td class="p-4">
+        <span class="text-[10px] px-2 py-1 rounded font-bold uppercase tracking-wider border ${tx.tipo === 'add' ? 'bg-emerald-900/30 text-emerald-400 border-emerald-800' : 'bg-red-900/30 text-red-400 border-red-800'}">
           ${tx.tipo === 'add' ? 'Adição' : 'Remoção'}
         </span>
       </td>
-      <td class="p-2 text-slate-600 max-w-xs truncate" title="${tx.descricao}">${tx.descricao}</td>
-      <td class="p-2 text-center font-bold ${tx.tipo === 'add' ? 'text-green-600' : 'text-red-600'}">
+      <td class="p-4 text-stone-400 max-w-xs truncate" title="${tx.descricao}">${tx.descricao}</td>
+      <td class="p-4 text-right font-bold ${tx.tipo === 'add' ? 'text-emerald-400' : 'text-red-400'}">
         ${tx.tipo === 'add' ? '+' : '-'}${tx.valor} RP
       </td>
-      <td class="p-2 text-center text-slate-500">${tx.saldo} RP</td>
-    </tr>`).join('') || '<tr><td colspan="6" class="p-4 text-center text-slate-400">Nenhuma transação registrada.</td></tr>';
+      <td class="p-4 text-right text-stone-500">${tx.saldo} RP</td>
+    </tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center text-stone-500 italic">O livro caixa está vazio.</td></tr>';
 }
 
 async function ajustarRP(userId, tipo) {
   const valor = prompt(`Quantidade de RP para ${tipo === 'add' ? 'adicionar' : 'remover'}:`);
   if (!valor) return;
-  const motivo = prompt('Motivo:') || 'Ajuste admin';
+  const motivo = prompt('Motivo:') || 'Ajuste do Mestre';
   await fetch('/admin/rp', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ userId, valor, motivo, tipo })
@@ -97,21 +101,21 @@ async function carregarItens() {
   ];
 
   document.getElementById('tabela-itens').innerHTML = itensCache.map(i => `
-    <tr class="border-b hover:bg-slate-50">
-      <td class="p-2">${i.nome}</td>
-      <td class="p-2 text-center">${i.preco} RP</td>
-      <td class="p-2 text-center">${i.peso || 'normal'}</td>
-      <td class="p-2 text-center">${i._cat}</td>
-      <td class="p-2 text-center">${i._cat === 'Do Mês' ? (MESES[i.mes] || 'Todos') : '-'}</td>
-      <td class="p-2 text-center">
-        <button class="text-xs px-2 py-1 bg-slate-100 rounded mr-1" onclick="editarItem(${i.id})">✏️</button>
-        <button class="text-xs px-2 py-1 bg-red-100 rounded" onclick="deletarItem(${i.id})">🗑️</button>
+    <tr class="hover:bg-stone-700/50 transition">
+      <td class="p-4 font-bold text-stone-200">${i.nome}</td>
+      <td class="p-4 text-center font-bold text-amber-500">${i.preco} RP</td>
+      <td class="p-4 text-center text-stone-400 uppercase text-xs">${i.peso || 'normal'}</td>
+      <td class="p-4 text-center text-stone-300">${i._cat}</td>
+      <td class="p-4 text-center text-stone-400">${i._cat === 'Do Mês' ? (MESES[i.mes] || 'Todos') : '-'}</td>
+      <td class="p-4 text-center space-x-1">
+        <button class="text-xs px-2 py-1 bg-stone-700 text-stone-300 border border-stone-600 rounded hover:bg-stone-600" onclick="editarItem(${i.id})">✏️</button>
+        <button class="text-xs px-2 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="deletarItem(${i.id})">🗑️</button>
       </td>
     </tr>`).join('');
 }
 
 function novoItem() {
-  document.getElementById('modal-title').textContent = 'Novo Item';
+  document.getElementById('modal-title').textContent = 'Forjar Novo Item';
   ['f-id','f-nome','f-preco','f-desc','f-restr'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('f-tipo').value = 'permanentes';
   document.getElementById('f-mes').value = new Date().getMonth() + 1;

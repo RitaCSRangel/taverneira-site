@@ -6,100 +6,101 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/style.css">
 </head>
-<body class="bg-slate-100 min-h-screen">
-  <header class="bg-slate-900 text-white p-4 flex justify-between items-center">
-    <h1 class="text-xl font-bold text-yellow-300">Painel Administrativo</h1>
-    <a href="/dashboard.html" class="text-sm underline">← Voltar ao dashboard</a>
+<body class="min-h-screen bg-stone-900 text-stone-200">
+  <header class="bg-stone-950 border-b border-stone-800 p-4 flex justify-between items-center sticky top-0 z-10">
+    <h1 class="text-2xl font-serif font-bold text-amber-500 drop-shadow">Painel do Mestre</h1>
+    <a href="/dashboard.html" class="text-sm text-stone-400 hover:text-amber-500 transition">← Voltar para a Taverna</a>
   </header>
 
   <main class="p-8 max-w-6xl mx-auto">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-      <div class="card"><p class="text-sm text-slate-500">Jogadores</p><p class="text-3xl font-bold" id="res-jog">—</p></div>
-      <div class="card"><p class="text-sm text-slate-500">Total de RPs em circulação</p><p class="text-3xl font-bold text-purple-700" id="res-rp">—</p></div>
-      <div class="card"><p class="text-sm text-slate-500">Total de itens</p><p class="text-3xl font-bold" id="res-itens">—</p></div>
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div class="card border-l-4 border-l-amber-600">
+        <p class="text-sm text-stone-400 uppercase tracking-wider">Aventureiros</p>
+        <p class="text-4xl font-bold text-stone-100" id="res-jog">—</p>
+      </div>
+      <div class="card border-l-4 border-l-emerald-600">
+        <p class="text-sm text-stone-400 uppercase tracking-wider">RPs em circulação</p>
+        <p class="text-4xl font-bold text-emerald-500" id="res-rp">—</p>
+      </div>
+      <div class="card border-l-4 border-l-stone-500">
+        <p class="text-sm text-stone-400 uppercase tracking-wider">Total de itens</p>
+        <p class="text-4xl font-bold text-stone-100" id="res-itens">—</p>
+      </div>
     </div>
 
-    <div class="flex gap-2 mb-6">
-      <button class="tab-btn btn-primary" data-tab="jogadores">Jogadores</button>
-      <button class="tab-btn btn-ghost"   data-tab="itens">Itens</button>
-      <button class="tab-btn btn-ghost"   data-tab="transacoes">Transações</button>
+    <div class="flex gap-2 mb-6 border-b border-stone-800 pb-2">
+      <button class="tab-btn px-4 py-2 rounded-t-lg font-bold text-amber-500 bg-stone-800 border-b-2 border-amber-500" data-tab="jogadores">Aventureiros</button>
+      <button class="tab-btn px-4 py-2 rounded-t-lg font-bold text-stone-400 hover:text-stone-200 transition" data-tab="itens">Inventário Global</button>
+      <button class="tab-btn px-4 py-2 rounded-t-lg font-bold text-stone-400 hover:text-stone-200 transition" data-tab="transacoes">Livro Caixa</button>
     </div>
 
     <section data-tab-view="jogadores">
-      <div class="card overflow-auto">
-        <table class="w-full text-sm">
-          <thead class="text-slate-500 border-b">
-            <tr><th class="text-left p-2">Jogador</th><th class="p-2">RP</th><th class="p-2">Itens</th><th class="p-2">Faltas</th><th class="p-2">Ações</th></tr>
+      <div class="card overflow-auto p-0">
+        <table class="w-full text-sm text-left">
+          <thead class="text-stone-400 border-b border-stone-700 bg-stone-950/50">
+            <tr><th class="p-4">Aventureiro</th><th class="p-4 text-center">RP</th><th class="p-4 text-center">Itens</th><th class="p-4 text-center">Faltas</th><th class="p-4 text-center">Ações</th></tr>
           </thead>
-          <tbody id="tabela-jogadores"></tbody>
+          <tbody id="tabela-jogadores" class="divide-y divide-stone-800"></tbody>
         </table>
       </div>
     </section>
 
     <section data-tab-view="itens" class="hidden">
-      <button class="btn-primary mb-4" onclick="novoItem()">+ Novo Item</button>
-      <div class="card overflow-auto">
-        <table class="w-full text-sm">
-          <thead class="text-slate-500 border-b">
-            <tr><th class="text-left p-2">Nome</th><th class="p-2">Preço</th><th class="p-2">Peso</th><th class="p-2">Categoria</th><th class="p-2">Mês</th><th class="p-2">Ações</th></tr>
+      <button class="btn-primary mb-4" onclick="novoItem()">+ Forjar Novo Item</button>
+      <div class="card overflow-auto p-0">
+        <table class="w-full text-sm text-left">
+          <thead class="text-stone-400 border-b border-stone-700 bg-stone-950/50">
+            <tr><th class="p-4">Nome</th><th class="p-4 text-center">Preço</th><th class="p-4 text-center">Peso</th><th class="p-4 text-center">Categoria</th><th class="p-4 text-center">Mês</th><th class="p-4 text-center">Ações</th></tr>
           </thead>
-          <tbody id="tabela-itens"></tbody>
+          <tbody id="tabela-itens" class="divide-y divide-stone-800"></tbody>
         </table>
       </div>
     </section>
 
     <section data-tab-view="transacoes" class="hidden">
-      <div class="card overflow-auto">
-        <table class="w-full text-sm">
-          <thead class="text-slate-500 border-b">
-            <tr><th class="text-left p-2">Data</th><th class="text-left p-2">Jogador</th><th class="text-left p-2">Tipo</th><th class="text-left p-2">Descrição</th><th class="p-2">Valor</th><th class="p-2">Saldo Final</th></tr>
+      <div class="card overflow-auto p-0">
+        <table class="w-full text-sm text-left">
+          <thead class="text-stone-400 border-b border-stone-700 bg-stone-950/50">
+            <tr><th class="p-4">Data</th><th class="p-4">Aventureiro</th><th class="p-4">Tipo</th><th class="p-4">Descrição</th><th class="p-4 text-right">Valor</th><th class="p-4 text-right">Saldo Final</th></tr>
           </thead>
-          <tbody id="tabela-transacoes"></tbody>
+          <tbody id="tabela-transacoes" class="divide-y divide-stone-800"></tbody>
         </table>
       </div>
     </section>
   </main>
 
-  <div id="modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
-    <div class="bg-white rounded-xl p-6 w-full max-w-md">
-      <h2 id="modal-title" class="text-xl font-bold mb-4">Item</h2>
-      <div class="space-y-3">
+  <div id="modal" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
+    <div class="bg-stone-800 rounded-xl p-6 w-full max-w-md border border-stone-700 shadow-2xl">
+      <h2 id="modal-title" class="text-2xl font-serif font-bold text-stone-100 mb-6">Forjar Item</h2>
+      <div class="space-y-4">
         <input id="f-id" type="hidden">
-        <input id="f-nome" class="w-full border rounded px-3 py-2" placeholder="Nome">
-        <input id="f-preco" type="number" class="w-full border rounded px-3 py-2" placeholder="Preço (RP)">
+        <input id="f-nome" class="w-full rounded-lg px-4 py-2" placeholder="Nome do Item">
+        <input id="f-preco" type="number" class="w-full rounded-lg px-4 py-2" placeholder="Preço (RP)">
         
-        <select id="f-tipo" class="w-full border rounded px-3 py-2" onchange="toggleMesField()">
+        <select id="f-tipo" class="w-full rounded-lg px-4 py-2" onchange="toggleMesField()">
           <option value="permanentes">Permanente</option>
           <option value="especiais">Especial</option>
           <option value="mes">Do Mês</option>
         </select>
         
-        <select id="f-mes" class="w-full border rounded px-3 py-2 hidden">
-          <option value="1">Janeiro</option>
-          <option value="2">Fevereiro</option>
-          <option value="3">Março</option>
-          <option value="4">Abril</option>
-          <option value="5">Maio</option>
-          <option value="6">Junho</option>
-          <option value="7">Julho</option>
-          <option value="8">Agosto</option>
-          <option value="9">Setembro</option>
-          <option value="10">Outubro</option>
-          <option value="11">Novembro</option>
-          <option value="12">Dezembro</option>
+        <select id="f-mes" class="w-full rounded-lg px-4 py-2 hidden">
+          <option value="1">Janeiro</option><option value="2">Fevereiro</option><option value="3">Março</option>
+          <option value="4">Abril</option><option value="5">Maio</option><option value="6">Junho</option>
+          <option value="7">Julho</option><option value="8">Agosto</option><option value="9">Setembro</option>
+          <option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option>
         </select>
         
-        <select id="f-peso" class="w-full border rounded px-3 py-2">
+        <select id="f-peso" class="w-full rounded-lg px-4 py-2">
           <option value="normal">Normal</option>
           <option value="pesado">Pesado</option>
           <option value="leve">Leve / Especial</option>
         </select>
-        <input id="f-desc" class="w-full border rounded px-3 py-2" placeholder="Descrição">
-        <input id="f-restr" class="w-full border rounded px-3 py-2" placeholder="Restrições (opcional)">
+        <textarea id="f-desc" class="w-full rounded-lg px-4 py-2 h-24 resize-none" placeholder="Descrição"></textarea>
+        <input id="f-restr" class="w-full rounded-lg px-4 py-2" placeholder="Restrições (opcional)">
       </div>
-      <div class="flex justify-end gap-2 mt-6">
+      <div class="flex justify-end gap-3 mt-8">
         <button class="btn-ghost" onclick="document.getElementById('modal').classList.add('hidden')">Cancelar</button>
-        <button class="btn-primary" onclick="salvarItem()">Salvar</button>
+        <button class="btn-primary" onclick="salvarItem()">Salvar no Livro</button>
       </div>
     </div>
   </div>
