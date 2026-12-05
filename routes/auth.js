@@ -9,10 +9,7 @@ router.post('/register', async (req, res) => {
   const { username, password } = req.body || {};
   if (!username || !password)
     return res.status(400).json({ error: 'Preencha usuário e senha.' });
-  if (username.length < 3 || username.length > 24)
-    return res.status(400).json({ error: 'Usuário deve ter entre 3 e 24 caracteres.' });
-  if (password.length < 6)
-    return res.status(400).json({ error: 'Senha de no mínimo 6 caracteres.' });
+  
   if (db.getJogadorPorNome(username))
     return res.status(409).json({ error: 'Este usuário já existe.' });
 

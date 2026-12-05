@@ -1,4 +1,5 @@
 const express = require('express');
+const bcrypt = require('bcryptjs');
 const { requireAdmin } = require('../middleware/auth');
 const { db } = require('../utils/db');
 
@@ -17,6 +18,16 @@ router.get('/dashboard', (req, res) => {
     jogadores,
     resumo: { totalJogadores: jogadores.length, totalRP, totalItens }
   });
+});
+
+router.post('/players', async (req, res) => {
+  const { username, password, isAdmin } = req.body;
+  if (!username || !password) return res.status(400).json({ error: 'Usuário e senha são obrigatórios.' });
+  if (db.getJogadorPorNome(username)) return res.status(409).json({ error: 'Este usuário já existe.' });
+
+  const hash = await bcrypt.hash(password, 10);
+  db.criarJogador(username, hash, !!isAdmin);
+  res.json({ ok: true });
 });
 
 router.get('/transactions', (req, res) => {

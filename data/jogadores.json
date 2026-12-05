@@ -17,5 +17,82 @@
       }
     ],
     "historicoItens": []
+  },
+  "49c5f4fa-70aa-4090-b711-55c0151c2627": {
+    "id": "49c5f4fa-70aa-4090-b711-55c0151c2627",
+    "username": "JP",
+    "passwordHash": "$2a$10$zXvlW.m4m61XcYsnOAIud.Ofatx6n6oi475bMCswlfUT1vIouHgdq",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [],
+    "historicoRPs": [],
+    "historicoItens": []
+  },
+  "9a9fa7b1-8014-4f07-8179-d35d770f3efd": {
+    "id": "9a9fa7b1-8014-4f07-8179-d35d770f3efd",
+    "username": "Aninha",
+    "passwordHash": "$2a$10$6YnFV3I3jVPr6BFyIlr7quSizUe/pLYiC9X.t9omcNyLh7Qc3ICPC",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [],
+    "historicoRPs": [],
+    "historicoItens": []
+  },
+  "0ff4e3cc-3a40-411d-8e31-46248e506956": {
+    "id": "0ff4e3cc-3a40-411d-8e31-46248e506956",
+    "username": "Albine",
+    "passwordHash": "$2a$10$HExoZufmFM7tTENoIwC0G.Cd0XUJqTZpG5dBI2T4vRXjMJSoffe2W",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [],
+    "historicoRPs": [],
+    "historicoItens": []
+  },
+  "2420733e-c59a-4935-abfc-39410b2114a0": {
+    "id": "2420733e-c59a-4935-abfc-39410b2114a0",
+    "username": "Luisinho",
+    "passwordHash": "$2a$10$iuP5t1ziRvh2gE9P3QGtTuGepCgTCPc6yr7pDmX8xyW69wwEOlbPu",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [],
+    "historicoRPs": [],
+    "historicoItens": []
+  },
+  "24df00df-dbb0-4722-8bdd-ac164552fe06": {
+    "id": "24df00df-dbb0-4722-8bdd-ac164552fe06",
+    "username": "Lucas",
+    "passwordHash": "$2a$10$2RB4ZSaIV6DE7N6C9UBiZOFCYzqxZd.anXmf30iHu1X3o7ySa1uOi",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [],
+    "historicoRPs": [],
+    "historicoItens": []
+  },
+  "1d1e1bd3-3d66-415d-80b7-2f49ab13070d": {
+    "id": "1d1e1bd3-3d66-415d-80b7-2f49ab13070d",
+    "username": "Timon",
+    "passwordHash": "$2a$10$bzTh0WldopbG43jXPfqjvOHPKm/PUPCJ6UjK0oS5Il//N1vZpodtu",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [],
+    "historicoRPs": [],
+    "historicoItens": []
+  },
+  "540fd288-00c2-4c7a-994f-1442502d2147": {
+    "id": "540fd288-00c2-4c7a-994f-1442502d2147",
+    "username": "Farrel",
+    "passwordHash": "$2a$10$nVA9IKGan/79QBrvq0YqF.KaZn5qXkFxP8V/9xmlX0IA7HL2EpjiC",
+    "isAdmin": false,
+    "bolsinha": 0,
+    "faltas": 0,
+    "mochila": [],
+    "historicoRPs": [],
+    "historicoItens": []
   }
 }

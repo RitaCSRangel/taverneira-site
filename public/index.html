@@ -8,12 +8,11 @@
 </head>
 <body class="min-h-screen flex items-center justify-center p-4 bg-[url('/bg-taverna.jpg')] bg-cover bg-center bg-fixed relative">
   
-  <!-- Overlay escuro sobre a imagem para dar o efeito faded -->
   <div class="absolute inset-0 bg-stone-950/80 bg-gradient-to-r from-stone-950 via-stone-950/70 to-stone-950"></div>
 
   <div class="relative z-10 bg-stone-900/90 backdrop-blur-md border border-stone-700 rounded-2xl p-8 w-full max-w-md shadow-[0_0_50px_rgba(0,0,0,0.8)]">
     <h1 class="text-4xl font-serif font-bold text-amber-500 text-center drop-shadow-md">Rito Gomes</h1>
-    <p class="text-stone-400 text-center mb-8 text-sm uppercase tracking-widest">Lojinha versão 2.0, o retorno.</p>
+    <p class="text-stone-400 text-center mb-8 text-sm uppercase tracking-widest">A Taverna de RPs</p>
 
     <div class="flex mb-6 bg-stone-950 rounded-lg p-1 border border-stone-800">
       <button id="tab-login"    class="flex-1 py-2 rounded-md text-stone-100 font-semibold bg-stone-800 shadow-sm border border-stone-700">Entrar</button>
@@ -26,14 +25,14 @@
       <input name="password" type="password" placeholder="Senha" autocomplete="current-password"
         class="w-full bg-stone-950 rounded-lg px-4 py-3 text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-600 border border-stone-700">
       <button type="submit" class="w-full bg-amber-700 hover:bg-amber-600 text-white font-bold py-3 rounded-lg transition border border-amber-500/50 shadow-lg shadow-amber-900/20">
-        Entrar
+        Entrar na Taverna
       </button>
     </form>
 
     <form id="form-register" class="space-y-4 hidden">
-      <input name="username" placeholder="Usuário (3-24 caracteres)" autocomplete="username"
+      <input name="username" placeholder="Usuário" autocomplete="username"
         class="w-full bg-stone-950 rounded-lg px-4 py-3 text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-600 border border-stone-700">
-      <input name="password" type="password" placeholder="Senha (mín. 6)" autocomplete="new-password"
+      <input name="password" type="password" placeholder="Senha" autocomplete="new-password"
         class="w-full bg-stone-950 rounded-lg px-4 py-3 text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-600 border border-stone-700">
       <input name="password2" type="password" placeholder="Confirmar senha" autocomplete="new-password"
         class="w-full bg-stone-950 rounded-lg px-4 py-3 text-stone-100 focus:outline-none focus:ring-1 focus:ring-amber-600 border border-stone-700">
@@ -57,7 +56,6 @@
       $('form-login').classList.toggle('hidden', !isLogin);
       $('form-register').classList.toggle('hidden', isLogin);
       
-      // Estilos da aba ativa
       if (isLogin) {
         $('tab-login').className = 'flex-1 py-2 rounded-md text-stone-100 font-semibold bg-stone-800 shadow-sm border border-stone-700';
         $('tab-register').className = 'flex-1 py-2 rounded-md text-stone-400 hover:text-stone-200 font-semibold transition';
