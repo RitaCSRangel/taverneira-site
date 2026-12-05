@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin — Rito Gomes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body class="bg-slate-100 min-h-screen">
+  <header class="bg-slate-900 text-white p-4 flex justify-between items-center">
+    <h1 class="text-xl font-bold text-yellow-300">Painel Administrativo</h1>
+    <a href="/dashboard.html" class="text-sm underline">← Voltar ao dashboard</a>
+  </header>
+
+  <main class="p-8 max-w-6xl mx-auto">
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+      <div class="card"><p class="text-sm text-slate-500">Jogadores</p><p class="text-3xl font-bold" id="res-jog">—</p></div>
+      <div class="card"><p class="text-sm text-slate-500">Total de RPs em circulação</p><p class="text-3xl font-bold text-purple-700" id="res-rp">—</p></div>
+      <div class="card"><p class="text-sm text-slate-500">Total de itens</p><p class="text-3xl font-bold" id="res-itens">—</p></div>
+    </div>
+
+    <div class="flex gap-2 mb-6">
+      <button class="tab-btn btn-primary" data-tab="jogadores">Jogadores</button>
+      <button class="tab-btn btn-ghost"   data-tab="itens">Itens</button>
+      <button class="tab-btn btn-ghost"   data-tab="transacoes">Transações</button>
+    </div>
+
+    <section data-tab-view="jogadores">
+      <div class="card overflow-auto">
+        <table class="w-full text-sm">
+          <thead class="text-slate-500 border-b">
+            <tr><th class="text-left p-2">Jogador</th><th class="p-2">RP</th><th class="p-2">Itens</th><th class="p-2">Faltas</th><th class="p-2">Ações</th></tr>
+          </thead>
+          <tbody id="tabela-jogadores"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-tab-view="itens" class="hidden">
+      <button class="btn-primary mb-4" onclick="novoItem()">+ Novo Item</button>
+      <div class="card overflow-auto">
+        <table class="w-full text-sm">
+          <thead class="text-slate-500 border-b">
+            <tr><th class="text-left p-2">Nome</th><th class="p-2">Preço</th><th class="p-2">Peso</th><th class="p-2">Categoria</th><th class="p-2">Mês</th><th class="p-2">Ações</th></tr>
+          </thead>
+          <tbody id="tabela-itens"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section data-tab-view="transacoes" class="hidden">
+      <div class="card overflow-auto">
+        <table class="w-full text-sm">
+          <thead class="text-slate-500 border-b">
+            <tr><th class="text-left p-2">Data</th><th class="text-left p-2">Jogador</th><th class="text-left p-2">Tipo</th><th class="text-left p-2">Descrição</th><th class="p-2">Valor</th><th class="p-2">Saldo Final</th></tr>
+          </thead>
+          <tbody id="tabela-transacoes"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <div id="modal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-xl p-6 w-full max-w-md">
+      <h2 id="modal-title" class="text-xl font-bold mb-4">Item</h2>
+      <div class="space-y-3">
+        <input id="f-id" type="hidden">
+        <input id="f-nome" class="w-full border rounded px-3 py-2" placeholder="Nome">
+        <input id="f-preco" type="number" class="w-full border rounded px-3 py-2" placeholder="Preço (RP)">
+        
+        <select id="f-tipo" class="w-full border rounded px-3 py-2" onchange="toggleMesField()">
+          <option value="permanentes">Permanente</option>
+          <option value="especiais">Especial</option>
+          <option value="mes">Do Mês</option>
+        </select>
+        
+        <select id="f-mes" class="w-full border rounded px-3 py-2 hidden">
+          <option value="1">Janeiro</option>
+          <option value="2">Fevereiro</option>
+          <option value="3">Março</option>
+          <option value="4">Abril</option>
+          <option value="5">Maio</option>
+          <option value="6">Junho</option>
+          <option value="7">Julho</option>
+          <option value="8">Agosto</option>
+          <option value="9">Setembro</option>
+          <option value="10">Outubro</option>
+          <option value="11">Novembro</option>
+          <option value="12">Dezembro</option>
+        </select>
+        
+        <select id="f-peso" class="w-full border rounded px-3 py-2">
+          <option value="normal">Normal</option>
+          <option value="pesado">Pesado</option>
+          <option value="leve">Leve / Especial</option>
+        </select>
+        <input id="f-desc" class="w-full border rounded px-3 py-2" placeholder="Descrição">
+        <input id="f-restr" class="w-full border rounded px-3 py-2" placeholder="Restrições (opcional)">
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button class="btn-ghost" onclick="document.getElementById('modal').classList.add('hidden')">Cancelar</button>
+        <button class="btn-primary" onclick="salvarItem()">Salvar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/admin.js"></script>
+</body>
+</html>
