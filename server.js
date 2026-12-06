@@ -12,9 +12,14 @@ app.use(session({
   secret: config.sessionSecret,
   resave: false,
   saveUninitialized: false,
-  // Alterado de 7 dias para 30 dias (1000ms * 60s * 60min * 24h * 30dias)
+  // Cookie de 30 dias
   cookie: { httpOnly: true, maxAge: 1000 * 60 * 60 * 24 * 30 } 
 }));
+
+// Rota de Health Check exigida pelo fly.toml
+app.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok' });
+});
 
 app.use('/auth',  require('./routes/auth'));
 app.use('/api',   require('./routes/api'));
@@ -25,5 +30,6 @@ app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html
 
 (async () => {
   await db.load();
-  app.listen(config.port, () => console.log('🌐 http://localhost:' + config.port));
+  // O Fly.io exige que o servidor escute em 0.0.0.0
+  app.listen(config.port, '0.0.0.0', () => console.log('🌐 Rodando na porta ' + config.port));
 })();
