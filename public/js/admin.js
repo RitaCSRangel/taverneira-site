@@ -32,17 +32,91 @@ async function carregarDashboard() {
 
   document.getElementById('tabela-jogadores').innerHTML = d.jogadores.map(j => `
     <tr class="hover:bg-stone-700/50 transition">
-      <td class="p-4 font-bold text-stone-200">${j.username}</td>
+      <td class="p-4 font-bold text-stone-200">
+        ${j.username} ${j.isAdmin ? '<span class="text-[10px] ml-1 bg-amber-900 text-amber-300 px-1.5 py-0.5 rounded border border-amber-700 uppercase">GM</span>' : ''}
+      </td>
       <td class="p-4 text-center font-bold text-amber-500">${j.bolsinha}</td>
       <td class="p-4 text-center text-stone-400">${j.totalItens}</td>
       <td class="p-4 text-center text-red-400 font-bold">${j.faltas}</td>
-      <td class="p-4 text-center space-x-1">
+      <td class="p-4 text-center space-x-1 whitespace-nowrap">
         <button class="text-xs px-2 py-1 bg-emerald-900/50 text-emerald-400 border border-emerald-800 rounded hover:bg-emerald-800" onclick="ajustarRP('${j.id}', 'add')">+ RP</button>
         <button class="text-xs px-2 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="ajustarRP('${j.id}', 'remove')">− RP</button>
         <button class="text-xs px-2 py-1 bg-amber-900/50 text-amber-400 border border-amber-800 rounded hover:bg-amber-800" onclick="marcarFalta('${j.id}', 1)">+ Falta</button>
         <button class="text-xs px-2 py-1 bg-stone-700 text-stone-300 border border-stone-600 rounded hover:bg-stone-600" onclick="marcarFalta('${j.id}', -1)">− Falta</button>
+        
+        <!-- Botão de tornar/remover Admin -->
+        <button class="text-xs px-2 py-1 ${j.isAdmin ? 'bg-amber-600 text-white border-amber-500' : 'bg-stone-800 text-stone-400 border-stone-600 hover:bg-stone-700'} border rounded ml-2 transition" onclick="toggleAdmin('${j.id}', ${!j.isAdmin})" title="${j.isAdmin ? 'Remover Admin' : 'Tornar Admin'}">👑</button>
+        
+        <!-- Botão de Excluir -->
+        <button class="text-xs px-2 py-1 bg-red-900 text-red-300 border border-red-700 rounded hover:bg-red-700 transition" onclick="deletarJogador('${j.id}', '${j.username}')" title="Excluir Jogador">🗑️</button>
       </td>
     </tr>`).join('');
+}
+
+// NOVO: Alternar permissão de Admin
+async function toggleAdmin(userId, isAdmin) {
+  const res = await fetch(`/admin/players/${userId}/admin`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ isAdmin })
+  });
+  
+  if (!res.ok) {
+    const data = await res.json();
+    return toast(data.error || 'Erro ao alterar permissão', 'error');
+  }
+  
+  toast('Permissão atualizada!', 'success');
+  carregarDashboard();
+}
+
+// NOVO: Excluir Jogador
+async function deletarJogador(userId, username) {
+  if (!confirm(`Tem CERTEZA que deseja excluir o aventureiro "${username}"?\n\nIsso apagará permanentemente todos os RPs, itens e históricos dele.`)) {
+    return;
+  }
+
+  const res = await fetch(`/admin/players/${userId}`, { method: 'DELETE' });
+  
+  if (!res.ok) {
+    const data = await res.json();
+    return toast(data.error || 'Erro ao excluir jogador', 'error');
+  }
+
+  toast('Aventureiro excluído com sucesso.', 'success');
+  carregarDashboard();
+}
+
+function novoJogador() {
+  document.getElementById('j-nome').value = '';
+  document.getElementById('j-senha').value = '';
+  document.getElementById('j-admin').checked = false;
+  document.getElementById('modal-jogador').classList.remove('hidden');
+  document.getElementById('modal-jogador').classList.add('flex');
+}
+
+async function salvarJogador() {
+  const username = document.getElementById('j-nome').value;
+  const password = document.getElementById('j-senha').value;
+  const isAdmin = document.getElementById('j-admin').checked;
+
+  if (!username || !password) return toast('Preencha nome e senha.', 'error');
+
+  const res = await fetch('/admin/players', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, isAdmin })
+  });
+
+  if (!res.ok) {
+    const data = await res.json();
+    return toast(data.error || 'Erro ao criar jogador', 'error');
+  }
+
+  document.getElementById('modal-jogador').classList.add('hidden');
+  document.getElementById('modal-jogador').classList.remove('flex');
+  toast('Ficha criada com sucesso!', 'success');
+  carregarDashboard();
 }
 
 async function carregarTransacoes() {

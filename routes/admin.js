@@ -6,9 +6,15 @@ const { db } = require('../utils/db');
 const router = express.Router();
 router.use(requireAdmin);
 
+// Helper: converte bool com segurança (aceita true/"true"/1 e false/"false"/0)
+function toBool(v) {
+  return v === true || v === 'true' || v === 1 || v === '1';
+}
+
 router.get('/dashboard', (req, res) => {
   const jogadores = Object.values(db.jogadores).map(j => ({
-    id: j.id, username: j.username, bolsinha: j.bolsinha, faltas: j.faltas,
+    id: j.id, username: j.username, isAdmin: j.isAdmin,
+    bolsinha: j.bolsinha, faltas: j.faltas,
     totalItens: j.mochila.length,
     ultimaAtividade: j.historicoRPs[j.historicoRPs.length - 1]?.data || null
   }));
@@ -26,20 +32,44 @@ router.post('/players', async (req, res) => {
   if (db.getJogadorPorNome(username)) return res.status(409).json({ error: 'Este usuário já existe.' });
 
   const hash = await bcrypt.hash(password, 10);
-  db.criarJogador(username, hash, !!isAdmin);
+  db.criarJogador(username, hash, toBool(isAdmin));
+  res.json({ ok: true });
+});
+
+router.post('/players/:id/admin', (req, res) => {
+  const j = db.getJogador(req.params.id);
+  if (!j) return res.status(404).json({ error: 'Jogador não encontrado.' });
+  j.isAdmin = toBool(req.body.isAdmin);
+  db.save();
+  res.json({ ok: true, id: j.id, username: j.username, isAdmin: j.isAdmin });
+});
+
+router.delete('/players/:id', (req, res) => {
+  const idParaExcluir = req.params.id;
+  
+  if (idParaExcluir === req.user.id) {
+    return res.status(400).json({ error: 'Você não pode excluir a sua própria conta de Mestre.' });
+  }
+
+  if (!db.jogadores[idParaExcluir]) {
+    return res.status(404).json({ error: 'Jogador não encontrado.' });
+  }
+
+  delete db.jogadores[idParaExcluir];
+  db.save();
   res.json({ ok: true });
 });
 
 router.get('/transactions', (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 20, 100);
   const todas = [];
-  
+
   Object.values(db.jogadores).forEach(j => {
     j.historicoRPs.forEach(t => {
       todas.push({ ...t, username: j.username, userId: j.id });
     });
   });
-  
+
   todas.sort((a, b) => new Date(b.data) - new Date(a.data));
   res.json(todas.slice(0, limit));
 });
@@ -73,9 +103,15 @@ router.get('/itens', (req, res) => res.json(db.getTodosItens()));
 
 router.post('/itens', (req, res) => {
   const { tipo, nome, preco, tipoItem, descricao, restricoes, peso, tag, mes, limite } = req.body;
-  if (!nome || !preco) return res.status(400).json({ error: 'Nome e preço são obrigatórios.' });
-  if (!['permanentes', 'mes', 'especiais'].includes(tipo)) return res.status(400).json({ error: 'Tipo inválido.' });
   
+  // CORREÇÃO AQUI: Verifica se o preço foi enviado, em vez de checar se é 0.
+  // O "isNaN" garante que se mandarem texto sem ser número, a gente bloqueia.
+  if (!nome || preco === undefined || preco === null || preco === '' || isNaN(Number(preco))) {
+    return res.status(400).json({ error: 'Nome e preço válido são obrigatórios.' });
+  }
+  
+  if (!['permanentes', 'mes', 'especiais'].includes(tipo)) return res.status(400).json({ error: 'Tipo inválido.' });
+
   const item = {
     nome, preco: Number(preco),
     tipo: tipoItem || 'geral',

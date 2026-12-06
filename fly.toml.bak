@@ -1,0 +1,32 @@
+# fly.toml app configuration file generated for taverneira-site on 2026-12-05T04:49:02Z
+#
+# See https://docs.fly.io/reference/configuration for information about how to use this file.
+#
+
+app = 'taverneira-site'
+primary_region = 'gru'
+
+[build]
+
+[http_service]
+  internal_port = 3000
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 0
+  processes = ["app"]
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "15s"
+    method = "GET"
+    timeout = "5s"
+    path = "/health"
+
+[env]
+  DATA_DIR = "/data"
+  NODE_ENV = "production"
+
+[[mounts]]
+  source = "dados_app"
+  destination = "/data"
