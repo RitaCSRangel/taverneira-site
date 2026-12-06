@@ -1,4 +1,7 @@
 const MESES = ['', 'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
+let itensCache = [];
+let jogadorMochilaAtual = null;
+let todosItensLista = [];
 
 document.addEventListener('DOMContentLoaded', async () => {
   const res = await fetch('/api/me');
@@ -17,6 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       btn.className = 'tab-btn px-4 py-2 rounded-t-lg font-bold text-amber-500 bg-stone-800 border-b-2 border-amber-500';
 
       if (btn.dataset.tab === 'transacoes') carregarTransacoes();
+      if (btn.dataset.tab === 'itens') carregarItens();
     };
   });
 
@@ -44,81 +48,99 @@ async function carregarDashboard() {
         <button class="text-xs px-2 py-1 bg-amber-900/50 text-amber-400 border border-amber-800 rounded hover:bg-amber-800" onclick="marcarFalta('${j.id}', 1)">+ Falta</button>
         <button class="text-xs px-2 py-1 bg-stone-700 text-stone-300 border border-stone-600 rounded hover:bg-stone-600" onclick="marcarFalta('${j.id}', -1)">− Falta</button>
         
-        <!-- Botão de tornar/remover Admin -->
-        <button class="text-xs px-2 py-1 ${j.isAdmin ? 'bg-amber-600 text-white border-amber-500' : 'bg-stone-800 text-stone-400 border-stone-600 hover:bg-stone-700'} border rounded ml-2 transition" onclick="toggleAdmin('${j.id}', ${!j.isAdmin})" title="${j.isAdmin ? 'Remover Admin' : 'Tornar Admin'}">👑</button>
-        
-        <!-- Botão de Excluir -->
+        <button class="text-xs px-2 py-1 bg-stone-700 text-stone-300 border border-stone-600 rounded hover:bg-stone-500 ml-2 transition" onclick="abrirMochila('${j.id}', '${j.username}')" title="Mochila">🎒</button>
+        <button class="text-xs px-2 py-1 ${j.isAdmin ? 'bg-amber-600 text-white border-amber-500' : 'bg-stone-800 text-stone-400 border-stone-600 hover:bg-stone-700'} border rounded transition" onclick="toggleAdmin('${j.id}', ${!j.isAdmin})" title="${j.isAdmin ? 'Remover Admin' : 'Tornar Admin'}">👑</button>
         <button class="text-xs px-2 py-1 bg-red-900 text-red-300 border border-red-700 rounded hover:bg-red-700 transition" onclick="deletarJogador('${j.id}', '${j.username}')" title="Excluir Jogador">🗑️</button>
       </td>
     </tr>`).join('');
 }
 
-// NOVO: Alternar permissão de Admin
-async function toggleAdmin(userId, isAdmin) {
-  const res = await fetch(`/admin/players/${userId}/admin`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ isAdmin })
-  });
+// --- GERENCIAR MOCHILA ---
+async function abrirMochila(userId, username) {
+  jogadorMochilaAtual = userId;
+  document.getElementById('mochila-title').textContent = `Mochila de ${username}`;
   
-  if (!res.ok) {
-    const data = await res.json();
-    return toast(data.error || 'Erro ao alterar permissão', 'error');
-  }
+  const data = await fetch(`/admin/players/${userId}/inventory`).then(r => r.json());
   
-  toast('Permissão atualizada!', 'success');
-  carregarDashboard();
+  // Popula o select de adicionar item
+  todosItensLista = [
+    ...(data.itensDisponiveis.permanentes || []).map(i => ({...i, _cat: 'Perm'})),
+    ...(data.itensDisponiveis.especiais || []).map(i => ({...i, _cat: 'Esp'})),
+    ...(data.itensDisponiveis.mes || []).map(i => ({...i, _cat: 'Mês'}))
+  ];
+  
+  document.getElementById('add-item-select').innerHTML = '<option value="">Selecione um item para adicionar...</option>' + 
+    todosItensLista.map(i => `<option value="${i.id}">${i.nome} (${i.preco} RP)</option>`).join('');
+
+  renderizarMochilaAdmin(data.mochila);
+  
+  document.getElementById('modal-mochila').classList.remove('hidden');
+  document.getElementById('modal-mochila').classList.add('flex');
 }
 
-// NOVO: Excluir Jogador
-async function deletarJogador(userId, username) {
-  if (!confirm(`Tem CERTEZA que deseja excluir o aventureiro "${username}"?\n\nIsso apagará permanentemente todos os RPs, itens e históricos dele.`)) {
+function renderizarMochilaAdmin(mochila) {
+  if (mochila.length === 0) {
+    document.getElementById('mochila-lista').innerHTML = '<p class="text-stone-500 italic text-center py-4">Mochila vazia.</p>';
     return;
   }
 
-  const res = await fetch(`/admin/players/${userId}`, { method: 'DELETE' });
-  
-  if (!res.ok) {
-    const data = await res.json();
-    return toast(data.error || 'Erro ao excluir jogador', 'error');
-  }
-
-  toast('Aventureiro excluído com sucesso.', 'success');
-  carregarDashboard();
-}
-
-function novoJogador() {
-  document.getElementById('j-nome').value = '';
-  document.getElementById('j-senha').value = '';
-  document.getElementById('j-admin').checked = false;
-  document.getElementById('modal-jogador').classList.remove('hidden');
-  document.getElementById('modal-jogador').classList.add('flex');
-}
-
-async function salvarJogador() {
-  const username = document.getElementById('j-nome').value;
-  const password = document.getElementById('j-senha').value;
-  const isAdmin = document.getElementById('j-admin').checked;
-
-  if (!username || !password) return toast('Preencha nome e senha.', 'error');
-
-  const res = await fetch('/admin/players', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, password, isAdmin })
+  // Agrupa os itens repetidos para ficar mais bonito
+  const agrupados = {};
+  mochila.forEach(entry => {
+    const nome = entry.item.nome;
+    if (!agrupados[nome]) {
+      agrupados[nome] = { qtd: 0, item: entry.item };
+    }
+    agrupados[nome].qtd++;
   });
 
-  if (!res.ok) {
-    const data = await res.json();
-    return toast(data.error || 'Erro ao criar jogador', 'error');
-  }
-
-  document.getElementById('modal-jogador').classList.add('hidden');
-  document.getElementById('modal-jogador').classList.remove('flex');
-  toast('Ficha criada com sucesso!', 'success');
-  carregarDashboard();
+  document.getElementById('mochila-lista').innerHTML = Object.values(agrupados).map(grupo => `
+    <div class="flex justify-between items-center bg-stone-900/50 p-3 rounded-lg border border-stone-700">
+      <div>
+        <p class="font-bold text-stone-200">${grupo.item.nome} <span class="text-amber-500">x${grupo.qtd}</span></p>
+        <p class="text-xs text-stone-400 mt-1">${grupo.item.peso.toUpperCase()} | ${grupo.item.preco} RP</p>
+      </div>
+      <button class="text-xs px-3 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="removerItemMochila('${grupo.item.nome.replace(/'/g, "\\'")}')">Remover 1</button>
+    </div>
+  `).join('');
 }
 
+async function adicionarItemMochila() {
+  const itemId = document.getElementById('add-item-select').value;
+  if (!itemId) return toast('Selecione um item primeiro.', 'error');
+
+  const res = await fetch(`/admin/players/${jogadorMochilaAtual}/inventory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ itemId })
+  });
+  
+  if (!res.ok) return toast('Erro ao adicionar item.', 'error');
+  
+  const data = await res.json();
+  renderizarMochilaAdmin(data.mochila);
+  carregarDashboard();
+  toast('Item adicionado!', 'success');
+}
+
+async function removerItemMochila(itemName) {
+  if (!confirm(`Remover 1 unidade de "${itemName}" da mochila?`)) return;
+
+  const res = await fetch(`/admin/players/${jogadorMochilaAtual}/inventory/remove`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ itemName })
+  });
+  
+  if (!res.ok) return toast('Erro ao remover item.', 'error');
+  
+  const data = await res.json();
+  renderizarMochilaAdmin(data.mochila);
+  carregarDashboard();
+  toast('Item removido!', 'success');
+}
+
+// --- LIVRO CAIXA ---
 async function carregarTransacoes() {
   const t = await fetch('/admin/transactions?limit=30').then(r => r.json());
   document.getElementById('tabela-transacoes').innerHTML = t.map(tx => `
@@ -135,7 +157,72 @@ async function carregarTransacoes() {
         ${tx.tipo === 'add' ? '+' : '-'}${tx.valor} RP
       </td>
       <td class="p-4 text-right text-stone-500">${tx.saldo} RP</td>
-    </tr>`).join('') || '<tr><td colspan="6" class="p-6 text-center text-stone-500 italic">O livro caixa está vazio.</td></tr>';
+      <td class="p-4 text-center">
+        <button class="text-xs px-2 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="deletarTransacao('${tx.userId}', '${encodeURIComponent(tx.data)}')" title="Excluir Transação">🗑️</button>
+      </td>
+    </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-stone-500 italic">O livro caixa está vazio.</td></tr>';
+}
+
+async function deletarTransacao(userId, dataUrl) {
+  if (!confirm('Tem certeza que deseja apagar esta transação do histórico?\n\nAtenção: O saldo do jogador NÃO será alterado, isso apenas apaga o registro.')) return;
+
+  const res = await fetch(`/admin/transactions/${userId}/${dataUrl}`, { method: 'DELETE' });
+  
+  if (!res.ok) {
+    const err = await res.json();
+    return toast(err.error || 'Erro ao excluir', 'error');
+  }
+  
+  toast('Transação excluída!', 'success');
+  carregarTransacoes();
+  carregarDashboard(); // Atualiza o "última atividade" na tabela de jogadores
+}
+
+// --- OUTRAS FUNÇÕES ---
+async function toggleAdmin(userId, isAdmin) {
+  const res = await fetch(`/admin/players/${userId}/admin`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ isAdmin })
+  });
+  if (!res.ok) return toast('Erro ao alterar permissão', 'error');
+  toast('Permissão atualizada!', 'success');
+  carregarDashboard();
+}
+
+async function deletarJogador(userId, username) {
+  if (!confirm(`Tem CERTEZA que deseja excluir o aventureiro "${username}"?\n\nIsso apagará permanentemente todos os RPs, itens e históricos dele.`)) return;
+  const res = await fetch(`/admin/players/${userId}`, { method: 'DELETE' });
+  if (!res.ok) return toast('Erro ao excluir jogador', 'error');
+  toast('Aventureiro excluído com sucesso.', 'success');
+  carregarDashboard();
+}
+
+function novoJogador() {
+  document.getElementById('j-nome').value = '';
+  document.getElementById('j-senha').value = '';
+  document.getElementById('j-admin').checked = false;
+  document.getElementById('modal-jogador').classList.remove('hidden');
+  document.getElementById('modal-jogador').classList.add('flex');
+}
+
+async function salvarJogador() {
+  const username = document.getElementById('j-nome').value;
+  const password = document.getElementById('j-senha').value;
+  const isAdmin = document.getElementById('j-admin').checked;
+  if (!username || !password) return toast('Preencha nome e senha.', 'error');
+
+  const res = await fetch('/admin/players', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, password, isAdmin })
+  });
+
+  if (!res.ok) {
+    const data = await res.json();
+    return toast(data.error || 'Erro ao criar jogador', 'error');
+  }
+  document.getElementById('modal-jogador').classList.add('hidden');
+  toast('Ficha criada com sucesso!', 'success');
+  carregarDashboard();
 }
 
 async function ajustarRP(userId, tipo) {
@@ -159,12 +246,12 @@ async function marcarFalta(userId, delta) {
   carregarDashboard();
 }
 
+// --- GERENCIAR ITENS GLOBAIS ---
 function toggleMesField() {
   const isMes = document.getElementById('f-tipo').value === 'mes';
   document.getElementById('f-mes').classList.toggle('hidden', !isMes);
 }
 
-let itensCache = [];
 async function carregarItens() {
   const data = await fetch('/admin/itens').then(r => r.json());
   itensCache = [

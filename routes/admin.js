@@ -6,7 +6,6 @@ const { db } = require('../utils/db');
 const router = express.Router();
 router.use(requireAdmin);
 
-// Helper: converte bool com segurança (aceita true/"true"/1 e false/"false"/0)
 function toBool(v) {
   return v === true || v === 'true' || v === 1 || v === '1';
 }
@@ -45,35 +44,85 @@ router.post('/players/:id/admin', (req, res) => {
 });
 
 router.delete('/players/:id', (req, res) => {
-  const idParaExcluir = req.params.id;
-  
-  if (idParaExcluir === req.user.id) {
-    return res.status(400).json({ error: 'Você não pode excluir a sua própria conta de Mestre.' });
+  if (req.params.id === req.user.id) {
+    return res.status(400).json({ error: 'Você não pode excluir a sua própria conta.' });
   }
-
-  if (!db.jogadores[idParaExcluir]) {
+  if (!db.jogadores[req.params.id]) {
     return res.status(404).json({ error: 'Jogador não encontrado.' });
   }
-
-  delete db.jogadores[idParaExcluir];
+  delete db.jogadores[req.params.id];
   db.save();
   res.json({ ok: true });
 });
 
+// --- LIVRO CAIXA ---
 router.get('/transactions', (req, res) => {
   const limit = Math.min(parseInt(req.query.limit) || 20, 100);
   const todas = [];
-
   Object.values(db.jogadores).forEach(j => {
     j.historicoRPs.forEach(t => {
       todas.push({ ...t, username: j.username, userId: j.id });
     });
   });
-
   todas.sort((a, b) => new Date(b.data) - new Date(a.data));
   res.json(todas.slice(0, limit));
 });
 
+// NOVO: Excluir transação do Livro Caixa
+router.delete('/transactions/:userId/:data', (req, res) => {
+  const { userId, data } = req.params;
+  const j = db.getJogador(userId);
+  if (!j) return res.status(404).json({ error: 'Jogador não encontrado.' });
+
+  const decodedData = decodeURIComponent(data);
+  const initialLen = j.historicoRPs.length;
+  
+  // Filtra a transação com a data exata
+  j.historicoRPs = j.historicoRPs.filter(t => t.data !== decodedData);
+
+  if (j.historicoRPs.length === initialLen) {
+    return res.status(404).json({ error: 'Transação não encontrada.' });
+  }
+  
+  db.save();
+  res.json({ ok: true });
+});
+
+// --- INVENTÁRIO (Mochila) ---
+router.get('/players/:id/inventory', (req, res) => {
+  const j = db.getJogador(req.params.id);
+  if (!j) return res.status(404).json({ error: 'Jogador não encontrado.' });
+  res.json({ mochila: j.mochila, itensDisponiveis: db.getTodosItens() });
+});
+
+// NOVO: Adicionar item à mochila via Admin
+router.post('/players/:id/inventory', (req, res) => {
+  const { itemId } = req.body;
+  const j = db.getJogador(req.params.id);
+  const item = db.getItemPorId(itemId);
+  
+  if (!j) return res.status(404).json({ error: 'Jogador não encontrado.' });
+  if (!item) return res.status(404).json({ error: 'Item não encontrado no catálogo.' });
+
+  j.adicionarItem(item, 'Admin (Mestre)');
+  db.save();
+  res.json({ ok: true, mochila: j.mochila });
+});
+
+// NOVO: Remover item da mochila via Admin
+router.post('/players/:id/inventory/remove', (req, res) => {
+  const { itemName } = req.body;
+  const j = db.getJogador(req.params.id);
+  if (!j) return res.status(404).json({ error: 'Jogador não encontrado.' });
+
+  const entry = j.removerItem(itemName);
+  if (!entry) return res.status(404).json({ error: 'Item não encontrado na mochila.' });
+
+  db.save();
+  res.json({ ok: true, mochila: j.mochila });
+});
+
+// --- RP E FALTAS ---
 router.post('/rp', (req, res) => {
   const { userId, valor, motivo, tipo } = req.body;
   const j = db.getJogador(userId);
@@ -99,17 +148,14 @@ router.post('/faltas', (req, res) => {
   res.json({ ok: true, faltas: j.faltas });
 });
 
+// --- ITENS ---
 router.get('/itens', (req, res) => res.json(db.getTodosItens()));
 
 router.post('/itens', (req, res) => {
   const { tipo, nome, preco, tipoItem, descricao, restricoes, peso, tag, mes, limite } = req.body;
-  
-  // CORREÇÃO AQUI: Verifica se o preço foi enviado, em vez de checar se é 0.
-  // O "isNaN" garante que se mandarem texto sem ser número, a gente bloqueia.
   if (!nome || preco === undefined || preco === null || preco === '' || isNaN(Number(preco))) {
     return res.status(400).json({ error: 'Nome e preço válido são obrigatórios.' });
   }
-  
   if (!['permanentes', 'mes', 'especiais'].includes(tipo)) return res.status(400).json({ error: 'Tipo inválido.' });
 
   const item = {
@@ -128,7 +174,6 @@ router.put('/itens/:id', (req, res) => {
   const updates = req.body;
   if (updates.limite !== undefined) updates.limite = updates.limite ? Number(updates.limite) : null;
   if (updates.preco !== undefined) updates.preco = Number(updates.preco);
-
   const updated = db.updateItem(req.params.id, updates);
   if (!updated) return res.status(404).json({ error: 'Item não encontrado.' });
   res.json({ ok: true, item: updated });

@@ -3,15 +3,12 @@ const path = require('path');
 const crypto = require('crypto');
 const { Jogador } = require('./jogador');
 
-// Em produção usa DATA_DIR (montado pelo Fly Volume em /data).
-// Em dev, cai no ./data local.
 const DATA_DIR =
   process.env.DATA_DIR ||
   (process.env.NODE_ENV === 'production'
     ? '/data'
     : path.join(__dirname, '..', 'data'));
 
-// Arquivos de seed (fora do volume, "assados" na imagem Docker)
 const SEED_DIR = path.join(__dirname, '..', 'assets');
 const SEED_FILES = {
   itens: path.join(SEED_DIR, 'itens.seed.json')
@@ -32,10 +29,8 @@ class DB {
   }
 
   async load() {
-    // 1) Garante que o diretório existe (cria ./data em dev, /data já existe em prod)
     await fs.mkdir(DATA_DIR, { recursive: true });
 
-    // 2) Em produção, avisa alto se o volume não foi montado
     if (process.env.NODE_ENV === 'production' && process.env.DATA_DIR) {
       try {
         await fs.access(process.env.DATA_DIR);
@@ -44,7 +39,6 @@ class DB {
       }
     }
 
-    // 3) Seed de itens na primeira execução (volume vazio)
     if (!(await this._exists(FILES.itens)) && (await this._exists(SEED_FILES.itens))) {
       try {
         await fs.copyFile(SEED_FILES.itens, FILES.itens);
@@ -54,7 +48,6 @@ class DB {
       }
     }
 
-    // 4) Carrega os dados
     this.jogadores = await this._read(FILES.jogadores, {});
 
     const itensLidos = await this._read(FILES.itens, { permanentes: [], mes: [], especiais: [] });
@@ -83,9 +76,9 @@ class DB {
     } catch (err) {
       if (err.code !== 'ENOENT') {
         console.error(`[db._read] erro lendo ${file}:`, err);
-        throw err; // não mascara corrupção / permissão
+        throw err;
       }
-      return fallback; // primeira execução, ok
+      return fallback;
     }
   }
 
@@ -107,8 +100,6 @@ class DB {
       await this._writeAtomic(FILES.minigames, JSON.stringify(this.minigames, null, 2));
     });
 
-    // Quem não dá await em save() não derruba o processo (só loga).
-    // Quem dá await ainda recebe a rejeição.
     this._queue = run.catch((err) => {
       console.error(`[db.save] falha ao gravar em ${DATA_DIR}:`, err);
     });
@@ -153,22 +144,60 @@ class DB {
 
   addItem(item, tipo) {
     item.id = this._nextItemId();
+    item.tipo = tipo; // Garante que o objeto saiba sua categoria
     this.itens[tipo].push(item);
     this.save();
     return item;
   }
 
   updateItem(id, updates) {
+    let itemEncontrado = null;
+    let tipoAntigo = null;
+    let indexAntigo = -1;
+
+    // 1. Encontra o item e em qual lista ele está
     for (const tipo of ['permanentes', 'mes', 'especiais']) {
       const list = this.itens[tipo];
       const idx = list.findIndex(i => String(i.id) === String(id));
       if (idx !== -1) {
-        Object.assign(list[idx], updates);
-        this.save();
-        return list[idx];
+        itemEncontrado = list[idx];
+        tipoAntigo = tipo;
+        indexAntigo = idx;
+        break;
       }
     }
-    return null;
+
+    if (!itemEncontrado) return null;
+
+    const tipoNovo = updates.tipo;
+
+    // 2. Se a categoria (tipo) mudou, precisamos mover o item de lista
+    if (tipoNovo && tipoAntigo !== tipoNovo) {
+      // Remove do array antigo
+      this.itens[tipoAntigo].splice(indexAntigo, 1);
+      
+      // Atualiza os dados do objeto
+      Object.assign(itemEncontrado, updates);
+      
+      // Se virou 'mes', garante que tem a propriedade do mês. Se não, limpa.
+      if (tipoNovo === 'mes') {
+         itemEncontrado.mes = updates.mes ? Number(updates.mes) : null;
+      } else {
+         itemEncontrado.mes = null;
+      }
+      
+      // Adiciona no novo array
+      this.itens[tipoNovo].push(itemEncontrado);
+    } else {
+      // 3. Se o tipo é o mesmo, apenas atualiza os campos normais
+      Object.assign(itemEncontrado, updates);
+      if (updates.mes !== undefined && tipoAntigo === 'mes') {
+        itemEncontrado.mes = updates.mes ? Number(updates.mes) : null;
+      }
+    }
+
+    this.save();
+    return itemEncontrado;
   }
 
   deleteItem(id) {
