@@ -1,55 +1,71 @@
-/* Fundo geral escuro */
+:root {
+  --bg-dark: #0a0a0c;
+  --accent: #3b82f6; /* Azul principal */
+  --accent-hover: #60a5fa; /* Azul claro para hover */
+}
+
 body {
-  background-color: #1c1917; /* stone-900 */
-  color: #e7e5e4; /* stone-200 */
+  background-color: var(--bg-dark);
+  background-image: url('/bg-taverna.jpg');
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+  color: #e2e8f0;
+  margin: 0;
+  height: 100vh;
+  overflow: hidden;
 }
 
-.nav-btn {
-  display: block; width: 100%; text-align: left;
-  padding: 0.6rem 0.9rem; border-radius: 0.5rem;
-  transition: all 0.15s; color: #d6d3d1; /* stone-300 */
-  font-weight: 500; border-left: 3px solid transparent;
-}
-.nav-btn:hover { background: rgba(255,255,255,0.05); color: #fef3c7; /* amber-100 */ }
-.nav-btn.active { 
-  background: rgba(255,255,255,0.1); 
-  color: #fef3c7; 
-  border-left-color: #d97706; /* amber-600 */
-}
-
-.card { 
-  background: #292524; /* stone-800 */
-  border-radius: 0.75rem; padding: 1.5rem; 
-  box-shadow: 0 4px 6px -1px rgba(0,0,0,0.5); 
-  border: 1px solid #44403c; /* stone-700 */
+/* Overlay escuro + Padrão de pontos */
+body::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: 
+    radial-gradient(circle at center, rgba(10,10,12,0.5) 0%, rgba(10,10,12,0.95) 100%),
+    url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAiIGhlaWdodD0iMjAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMiIgY3k9IjIiIHI9IjEiIGZpbGw9InJnYmEoMjU1LDI1NSwyNTUsMC4wNSkiLz48L3N2Zz4=');
+  z-index: -1;
+  pointer-events: none;
 }
 
-.btn-primary { background: #b45309; color: #fff; font-weight: 600; padding: 0.5rem 1rem; border-radius: 0.5rem; transition: background 0.15s; }
-.btn-primary:hover { background: #92400e; }
+/* Classe de Vidro */
+.glass {
+  background: rgba(20, 22, 24, 0.65);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.4);
+  border-radius: 16px;
+  transition: all 0.3s ease;
+}
 
-.btn-success { background: #15803d; color: #fff; font-weight: 600; padding: 0.5rem 1rem; border-radius: 0.5rem; transition: background 0.15s; }
-.btn-success:hover { background: #166534; }
+.glass:hover {
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow: 0 12px 40px 0 rgba(0, 0, 0, 0.5);
+}
 
-.btn-danger  { background: #991b1b; color: #fff; font-weight: 600; padding: 0.5rem 1rem; border-radius: 0.5rem; transition: background 0.15s; }
-.btn-danger:hover { background: #7f1d1d; }
-
-.btn-ghost   { background: #44403c; color: #e7e5e4; font-weight: 600; padding: 0.5rem 1rem; border-radius: 0.5rem; transition: background 0.15s; }
-.btn-ghost:hover { background: #57534e; }
-
-/* Inputs escuros */
+/* Estilos para os inputs (garantindo que fiquem escuros) */
 input, select, textarea {
-  background-color: #1c1917 !important;
-  border-color: #44403c !important;
-  color: #f5f5f4 !important;
+  background-color: rgba(0, 0, 0, 0.3) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #ffffff !important;
 }
 input:focus, select:focus, textarea:focus {
-  outline: none;
-  border-color: #d97706 !important; /* amber-600 */
-  box-shadow: 0 0 0 1px #d97706 !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 1px var(--accent) !important;
 }
 
-/* Barra de rolagem estilo taverna */
-.scroll-fino::-webkit-scrollbar { width: 6px; }
-.scroll-fino::-webkit-scrollbar-track { background: #1c1917; border-radius: 4px; }
-.scroll-fino::-webkit-scrollbar-thumb { background: #57534e; border-radius: 4px; }
-.scroll-fino::-webkit-scrollbar-thumb:hover { background: #78716c; }
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+/* Animações */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.animate-enter {
+  animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

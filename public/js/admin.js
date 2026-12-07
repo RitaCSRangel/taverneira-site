@@ -15,9 +15,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       document.querySelector(`[data-tab-view="${btn.dataset.tab}"]`).classList.remove('hidden');
       
       document.querySelectorAll('.tab-btn').forEach(b => {
-        b.className = 'tab-btn px-4 py-2 rounded-t-lg font-bold text-stone-400 hover:text-stone-200 transition border-b-2 border-transparent';
+        b.className = 'tab-btn px-6 py-2 rounded-lg font-medium text-sm text-[#94a3b8] hover:text-white bg-white/5 hover:bg-white/10 transition';
       });
-      btn.className = 'tab-btn px-4 py-2 rounded-t-lg font-bold text-amber-500 bg-stone-800 border-b-2 border-amber-500';
+      btn.className = 'tab-btn px-6 py-2 rounded-lg font-medium text-sm text-white bg-blue-600 transition';
 
       if (btn.dataset.tab === 'transacoes') carregarTransacoes();
       if (btn.dataset.tab === 'itens') carregarItens();
@@ -35,42 +35,40 @@ async function carregarDashboard() {
   document.getElementById('res-itens').textContent = d.resumo.totalItens;
 
   document.getElementById('tabela-jogadores').innerHTML = d.jogadores.map(j => `
-    <tr class="hover:bg-stone-700/50 transition">
-      <td class="p-4 font-bold text-stone-200">
-        ${j.username} ${j.isAdmin ? '<span class="text-[10px] ml-1 bg-amber-900 text-amber-300 px-1.5 py-0.5 rounded border border-amber-700 uppercase">GM</span>' : ''}
+    <tr class="hover:bg-white/5 transition">
+      <td class="p-3 font-medium text-white text-sm">
+        ${j.username} ${j.isAdmin ? '<span class="text-[9px] ml-2 bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded border border-blue-500/30 uppercase tracking-wider">GM</span>' : ''}
       </td>
-      <td class="p-4 text-center font-bold text-amber-500">${j.bolsinha}</td>
-      <td class="p-4 text-center text-stone-400">${j.totalItens}</td>
-      <td class="p-4 text-center text-red-400 font-bold">${j.faltas}</td>
-      <td class="p-4 text-center space-x-1 whitespace-nowrap">
-        <button class="text-xs px-2 py-1 bg-emerald-900/50 text-emerald-400 border border-emerald-800 rounded hover:bg-emerald-800" onclick="ajustarRP('${j.id}', 'add')">+ RP</button>
-        <button class="text-xs px-2 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="ajustarRP('${j.id}', 'remove')">− RP</button>
-        <button class="text-xs px-2 py-1 bg-amber-900/50 text-amber-400 border border-amber-800 rounded hover:bg-amber-800" onclick="marcarFalta('${j.id}', 1)">+ Falta</button>
-        <button class="text-xs px-2 py-1 bg-stone-700 text-stone-300 border border-stone-600 rounded hover:bg-stone-600" onclick="marcarFalta('${j.id}', -1)">− Falta</button>
+      <td class="p-3 text-center text-blue-400 font-semibold text-sm">${j.bolsinha}</td>
+      <td class="p-3 text-center text-[#94a3b8] text-sm">${j.totalItens}</td>
+      <td class="p-3 text-center text-red-400 font-medium text-sm">${j.faltas}</td>
+      <td class="p-3 text-center space-x-1 whitespace-nowrap">
+        <button class="text-xs px-2 py-1 bg-white/5 text-emerald-400 border border-white/10 rounded hover:bg-emerald-400/10 transition" onclick="ajustarRP('${j.id}', 'add')">+ RP</button>
+        <button class="text-xs px-2 py-1 bg-white/5 text-red-400 border border-white/10 rounded hover:bg-red-400/10 transition" onclick="ajustarRP('${j.id}', 'remove')">− RP</button>
+        <button class="text-xs px-2 py-1 bg-white/5 text-orange-400 border border-white/10 rounded hover:bg-orange-400/10 transition" onclick="marcarFalta('${j.id}', 1)">+ Falta</button>
+        <button class="text-xs px-2 py-1 bg-white/5 text-[#94a3b8] border border-white/10 rounded hover:bg-white/10 transition" onclick="marcarFalta('${j.id}', -1)">− Falta</button>
         
-        <button class="text-xs px-2 py-1 bg-stone-700 text-stone-300 border border-stone-600 rounded hover:bg-stone-500 ml-2 transition" onclick="abrirMochila('${j.id}', '${j.username}')" title="Mochila">🎒</button>
-        <button class="text-xs px-2 py-1 ${j.isAdmin ? 'bg-amber-600 text-white border-amber-500' : 'bg-stone-800 text-stone-400 border-stone-600 hover:bg-stone-700'} border rounded transition" onclick="toggleAdmin('${j.id}', ${!j.isAdmin})" title="${j.isAdmin ? 'Remover Admin' : 'Tornar Admin'}">👑</button>
-        <button class="text-xs px-2 py-1 bg-red-900 text-red-300 border border-red-700 rounded hover:bg-red-700 transition" onclick="deletarJogador('${j.id}', '${j.username}')" title="Excluir Jogador">🗑️</button>
+        <button class="text-xs px-2 py-1 bg-white/5 text-blue-400 border border-white/10 rounded hover:bg-blue-400/10 ml-2 transition" onclick="abrirMochila('${j.id}', '${j.username}')" title="Ver Mochila">Mochila</button>
+        <button class="text-xs px-2 py-1 ${j.isAdmin ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' : 'bg-white/5 text-[#94a3b8] border-white/10 hover:bg-white/10'} border rounded transition" onclick="toggleAdmin('${j.id}', ${!j.isAdmin})" title="${j.isAdmin ? 'Remover Admin' : 'Tornar Admin'}">Admin</button>
+        <button class="text-xs px-2 py-1 bg-white/5 text-red-400 border border-white/10 rounded hover:bg-red-400/10 transition" onclick="deletarJogador('${j.id}', '${j.username}')" title="Excluir Jogador">Excluir</button>
       </td>
     </tr>`).join('');
 }
 
-// --- GERENCIAR MOCHILA ---
 async function abrirMochila(userId, username) {
   jogadorMochilaAtual = userId;
   document.getElementById('mochila-title').textContent = `Mochila de ${username}`;
   
   const data = await fetch(`/admin/players/${userId}/inventory`).then(r => r.json());
   
-  // Popula o select de adicionar item
   todosItensLista = [
     ...(data.itensDisponiveis.permanentes || []).map(i => ({...i, _cat: 'Perm'})),
     ...(data.itensDisponiveis.especiais || []).map(i => ({...i, _cat: 'Esp'})),
     ...(data.itensDisponiveis.mes || []).map(i => ({...i, _cat: 'Mês'}))
   ];
   
-  document.getElementById('add-item-select').innerHTML = '<option value="">Selecione um item para adicionar...</option>' + 
-    todosItensLista.map(i => `<option value="${i.id}">${i.nome} (${i.preco} RP)</option>`).join('');
+  document.getElementById('add-item-select').innerHTML = '<option value="" class="bg-gray-800">Selecione um item para adicionar...</option>' + 
+    todosItensLista.map(i => `<option value="${i.id}" class="bg-gray-800">${i.nome} (${i.preco} RP)</option>`).join('');
 
   renderizarMochilaAdmin(data.mochila);
   
@@ -80,11 +78,10 @@ async function abrirMochila(userId, username) {
 
 function renderizarMochilaAdmin(mochila) {
   if (mochila.length === 0) {
-    document.getElementById('mochila-lista').innerHTML = '<p class="text-stone-500 italic text-center py-4">Mochila vazia.</p>';
+    document.getElementById('mochila-lista').innerHTML = '<p class="text-[#94a3b8] italic text-center py-4 text-sm">Mochila vazia.</p>';
     return;
   }
 
-  // Agrupa os itens repetidos para ficar mais bonito
   const agrupados = {};
   mochila.forEach(entry => {
     const nome = entry.item.nome;
@@ -95,12 +92,12 @@ function renderizarMochilaAdmin(mochila) {
   });
 
   document.getElementById('mochila-lista').innerHTML = Object.values(agrupados).map(grupo => `
-    <div class="flex justify-between items-center bg-stone-900/50 p-3 rounded-lg border border-stone-700">
+    <div class="flex justify-between items-center bg-black/20 p-3 rounded-lg border border-white/5">
       <div>
-        <p class="font-bold text-stone-200">${grupo.item.nome} <span class="text-amber-500">x${grupo.qtd}</span></p>
-        <p class="text-xs text-stone-400 mt-1">${grupo.item.peso.toUpperCase()} | ${grupo.item.preco} RP</p>
+        <p class="font-medium text-white text-sm">${grupo.item.nome} <span class="text-blue-400">x${grupo.qtd}</span></p>
+        <p class="text-[10px] text-[#94a3b8] mt-1 uppercase tracking-wider">${grupo.item.peso} | ${grupo.item.preco} RP</p>
       </div>
-      <button class="text-xs px-3 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="removerItemMochila('${grupo.item.nome.replace(/'/g, "\\'")}')">Remover 1</button>
+      <button class="text-xs px-3 py-1 bg-red-400/10 text-red-400 border border-red-400/20 rounded hover:bg-red-400/20 transition" onclick="removerItemMochila('${grupo.item.nome.replace(/'/g, "\\'")}')">Remover 1</button>
     </div>
   `).join('');
 }
@@ -140,27 +137,26 @@ async function removerItemMochila(itemName) {
   toast('Item removido!', 'success');
 }
 
-// --- LIVRO CAIXA ---
 async function carregarTransacoes() {
   const t = await fetch('/admin/transactions?limit=30').then(r => r.json());
   document.getElementById('tabela-transacoes').innerHTML = t.map(tx => `
-    <tr class="hover:bg-stone-700/50 transition">
-      <td class="p-4 text-stone-400 whitespace-nowrap">${new Date(tx.data).toLocaleString('pt-BR')}</td>
-      <td class="p-4 font-bold text-stone-200">${tx.username}</td>
-      <td class="p-4">
-        <span class="text-[10px] px-2 py-1 rounded font-bold uppercase tracking-wider border ${tx.tipo === 'add' ? 'bg-emerald-900/30 text-emerald-400 border-emerald-800' : 'bg-red-900/30 text-red-400 border-red-800'}">
+    <tr class="hover:bg-white/5 transition">
+      <td class="p-3 text-[#94a3b8] text-xs whitespace-nowrap">${new Date(tx.data).toLocaleString('pt-BR')}</td>
+      <td class="p-3 font-medium text-white text-sm">${tx.username}</td>
+      <td class="p-3">
+        <span class="text-[9px] px-2 py-1 rounded font-bold uppercase tracking-wider border ${tx.tipo === 'add' ? 'bg-emerald-400/10 text-emerald-400 border-emerald-400/20' : 'bg-red-400/10 text-red-400 border-red-400/20'}">
           ${tx.tipo === 'add' ? 'Adição' : 'Remoção'}
         </span>
       </td>
-      <td class="p-4 text-stone-400 max-w-xs truncate" title="${tx.descricao}">${tx.descricao}</td>
-      <td class="p-4 text-right font-bold ${tx.tipo === 'add' ? 'text-emerald-400' : 'text-red-400'}">
+      <td class="p-3 text-[#94a3b8] text-sm max-w-xs truncate" title="${tx.descricao}">${tx.descricao}</td>
+      <td class="p-3 text-right font-semibold ${tx.tipo === 'add' ? 'text-emerald-400' : 'text-red-400'} text-sm">
         ${tx.tipo === 'add' ? '+' : '-'}${tx.valor} RP
       </td>
-      <td class="p-4 text-right text-stone-500">${tx.saldo} RP</td>
-      <td class="p-4 text-center">
-        <button class="text-xs px-2 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="deletarTransacao('${tx.userId}', '${encodeURIComponent(tx.data)}')" title="Excluir Transação">🗑️</button>
+      <td class="p-3 text-right text-[#94a3b8] text-sm">${tx.saldo} RP</td>
+      <td class="p-3 text-center">
+        <button class="text-xs px-2 py-1 bg-white/5 text-red-400 border border-white/10 rounded hover:bg-red-400/10 transition" onclick="deletarTransacao('${tx.userId}', '${encodeURIComponent(tx.data)}')" title="Excluir">Excluir</button>
       </td>
-    </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-stone-500 italic">O livro caixa está vazio.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-[#94a3b8] italic text-sm">O livro caixa está vazio.</td></tr>';
 }
 
 async function deletarTransacao(userId, dataUrl) {
@@ -175,10 +171,9 @@ async function deletarTransacao(userId, dataUrl) {
   
   toast('Transação excluída!', 'success');
   carregarTransacoes();
-  carregarDashboard(); // Atualiza o "última atividade" na tabela de jogadores
+  carregarDashboard();
 }
 
-// --- OUTRAS FUNÇÕES ---
 async function toggleAdmin(userId, isAdmin) {
   const res = await fetch(`/admin/players/${userId}/admin`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -246,7 +241,6 @@ async function marcarFalta(userId, delta) {
   carregarDashboard();
 }
 
-// --- GERENCIAR ITENS GLOBAIS ---
 function toggleMesField() {
   const isMes = document.getElementById('f-tipo').value === 'mes';
   document.getElementById('f-mes').classList.toggle('hidden', !isMes);
@@ -261,22 +255,22 @@ async function carregarItens() {
   ];
 
   document.getElementById('tabela-itens').innerHTML = itensCache.map(i => `
-    <tr class="hover:bg-stone-700/50 transition">
-      <td class="p-4 font-bold text-stone-200">${i.nome}</td>
-      <td class="p-4 text-center font-bold text-amber-500">${i.preco} RP</td>
-      <td class="p-4 text-center text-stone-400 uppercase text-xs">${i.peso || 'normal'}</td>
-      <td class="p-4 text-center text-stone-300 font-bold">${i.limite ? i.limite : '-'}</td>
-      <td class="p-4 text-center text-stone-300">${i._cat}</td>
-      <td class="p-4 text-center text-stone-400">${i._cat === 'Do Mês' ? (MESES[i.mes] || 'Todos') : '-'}</td>
-      <td class="p-4 text-center space-x-1">
-        <button class="text-xs px-2 py-1 bg-stone-700 text-stone-300 border border-stone-600 rounded hover:bg-stone-600" onclick="editarItem(${i.id})">✏️</button>
-        <button class="text-xs px-2 py-1 bg-red-900/50 text-red-400 border border-red-800 rounded hover:bg-red-800" onclick="deletarItem(${i.id})">🗑️</button>
+    <tr class="hover:bg-white/5 transition">
+      <td class="p-3 font-medium text-white text-sm">${i.nome}</td>
+      <td class="p-3 text-center text-blue-400 font-semibold text-sm">${i.preco} RP</td>
+      <td class="p-3 text-center text-[#94a3b8] uppercase text-[10px] tracking-wider">${i.peso || 'normal'}</td>
+      <td class="p-3 text-center text-white text-sm">${i.limite ? i.limite : '-'}</td>
+      <td class="p-3 text-center text-[#94a3b8] text-sm">${i._cat}</td>
+      <td class="p-3 text-center text-[#94a3b8] text-sm">${i._cat === 'Do Mês' ? (MESES[i.mes] || 'Todos') : '-'}</td>
+      <td class="p-3 text-center space-x-2">
+        <button class="text-xs px-2 py-1 bg-white/5 text-white border border-white/10 rounded hover:bg-white/10 transition" onclick="editarItem(${i.id})">Editar</button>
+        <button class="text-xs px-2 py-1 bg-white/5 text-red-400 border border-white/10 rounded hover:bg-red-400/10 transition" onclick="deletarItem(${i.id})">Excluir</button>
       </td>
     </tr>`).join('');
 }
 
 function novoItem() {
-  document.getElementById('modal-title').textContent = 'Forjar Novo Item';
+  document.getElementById('modal-title').textContent = 'Criar Item';
   ['f-id','f-nome','f-preco','f-limite','f-desc','f-restr'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('f-tipo').value = 'permanentes';
   document.getElementById('f-mes').value = new Date().getMonth() + 1;
