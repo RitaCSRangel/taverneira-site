@@ -35,6 +35,8 @@ app.get('/health', (req, res) => {
 app.use('/auth',  require('./routes/auth'));
 app.use('/api',   require('./routes/api'));
 app.use('/admin', require('./routes/admin'));
+app.use('/admin', require('./routes/admin'));
+app.use('/admin/worlds', require('./routes/worlds')); // NOVA ROTA
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));

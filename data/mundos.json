@@ -1,0 +1,149 @@
+{
+  "ee0cbe25-ceb1-4ecb-b53a-d8e2d83be916": {
+    "id": "ee0cbe25-ceb1-4ecb-b53a-d8e2d83be916",
+    "nome": "Namiria",
+    "personagens": [
+      {
+        "nome": "M",
+        "desejo": "",
+        "segredo": "",
+        "gostos": "",
+        "desgostos": "",
+        "historia": "",
+        "notas": "",
+        "projetos": [],
+        "dividas": [],
+        "relacoes": []
+      },
+      {
+        "nome": "Tristian",
+        "historia": "ele é um cara ai ai ai ",
+        "desejo": "Curar maldicao",
+        "segredo": "É um aasimar",
+        "gostos": "Divindade, leitura",
+        "desgostos": "Maldade",
+        "notas": "",
+        "relacoes": [
+          {
+            "alvo": "M",
+            "tipo": "amor"
+          }
+        ],
+        "projetos": [
+          {
+            "nome": "pesquisar as runas",
+            "detalhes": "quer achar elas",
+            "progresso": "50"
+          }
+        ],
+        "dividas": [
+          "com o will"
+        ]
+      }
+    ],
+    "locais": [
+      {
+        "nome": "Abubu",
+        "descricao": "",
+        "eventos": [],
+        "personagens": [
+          "Tristian"
+        ],
+        "locaisInteresse": [
+          "C"
+        ],
+        "faccoes": [
+          "ff"
+        ],
+        "lendas": [
+          "A"
+        ],
+        "imagem": ""
+      },
+      {
+        "nome": "B",
+        "descricao": "",
+        "eventos": [],
+        "personagens": [],
+        "locaisInteresse": [],
+        "faccoes": [],
+        "lendas": []
+      },
+      {
+        "nome": "C",
+        "descricao": "",
+        "eventos": [],
+        "personagens": [],
+        "locaisInteresse": [],
+        "faccoes": [],
+        "lendas": []
+      }
+    ],
+    "faccoes": [
+      {
+        "nome": "ff",
+        "descricao": "",
+        "objetivos": [],
+        "membros": [],
+        "locais": [
+          "A"
+        ],
+        "imagem": ""
+      }
+    ],
+    "lendas": [
+      {
+        "nome": "A",
+        "descricao": "hhhh",
+        "imagem": "",
+        "locais": [
+          "Abubu"
+        ]
+      }
+    ],
+    "mapa": {
+      "imagem": "/uploads/bc69aa90-1d5f-4778-899b-15afcb1875bc.png",
+      "pins": []
+    },
+    "linhaTempo": [
+      {
+        "data": "ffff",
+        "nome": "",
+        "descricao": ""
+      }
+    ],
+    "campanhas": [
+      {
+        "nome": "Addd",
+        "npcs": [
+          "M"
+        ],
+        "aventuras": [
+          {
+            "nome": "aa",
+            "descricao": "",
+            "arcos": [
+              {
+                "nome": "aaaa",
+                "descricao": "",
+                "quests": [
+                  {
+                    "nome": "aaaa",
+                    "descricao": ""
+                  }
+                ],
+                "sessoes": [
+                  {
+                    "nome": "aaaa",
+                    "anotacoes": ""
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "_index": 0
+      }
+    ]
+  }
+}

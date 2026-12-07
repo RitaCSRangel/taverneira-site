@@ -9,15 +9,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   const me = await res.json();
   if (!me.isAdmin) return location.href = '/dashboard.html';
 
-  document.querySelectorAll('.tab-btn').forEach(btn => {
+  document.getElementById('logout').onclick = async () => {
+    await fetch('/auth/logout', { method: 'POST' });
+    location.href = '/';
+  };
+
+  // Configura as abas da Taverna
+  document.querySelectorAll('.tab-btn-tav').forEach(btn => {
     btn.onclick = () => {
       document.querySelectorAll('[data-tab-view]').forEach(v => v.classList.add('hidden'));
       document.querySelector(`[data-tab-view="${btn.dataset.tab}"]`).classList.remove('hidden');
       
-      document.querySelectorAll('.tab-btn').forEach(b => {
-        b.className = 'tab-btn px-6 py-2 rounded-lg font-medium text-sm text-[#94a3b8] hover:text-white bg-white/5 hover:bg-white/10 transition';
+      document.querySelectorAll('.tab-btn-tav').forEach(b => {
+        b.className = 'tab-btn-tav px-6 py-2 rounded-lg font-medium text-sm text-[#94a3b8] hover:text-white bg-white/5 hover:bg-white/10 transition';
       });
-      btn.className = 'tab-btn px-6 py-2 rounded-lg font-medium text-sm text-white bg-blue-600 transition';
+      btn.className = 'tab-btn-tav px-6 py-2 rounded-lg font-medium text-sm text-white bg-blue-600 transition';
 
       if (btn.dataset.tab === 'transacoes') carregarTransacoes();
       if (btn.dataset.tab === 'itens') carregarItens();
@@ -156,7 +162,7 @@ async function carregarTransacoes() {
       <td class="p-3 text-center">
         <button class="text-xs px-2 py-1 bg-white/5 text-red-400 border border-white/10 rounded hover:bg-red-400/10 transition" onclick="deletarTransacao('${tx.userId}', '${encodeURIComponent(tx.data)}')" title="Excluir">Excluir</button>
       </td>
-    </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-[#94a3b8] italic text-sm">O livro caixa está vazio.</td></tr>';
+    </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-[#94a3b8] italic text-sm">O histórico está vazio.</td></tr>';
 }
 
 async function deletarTransacao(userId, dataUrl) {
@@ -188,7 +194,7 @@ async function deletarJogador(userId, username) {
   if (!confirm(`Tem CERTEZA que deseja excluir o aventureiro "${username}"?\n\nIsso apagará permanentemente todos os RPs, itens e históricos dele.`)) return;
   const res = await fetch(`/admin/players/${userId}`, { method: 'DELETE' });
   if (!res.ok) return toast('Erro ao excluir jogador', 'error');
-  toast('Aventureiro excluído com sucesso.', 'success');
+  toast('Jogador excluído com sucesso.', 'success');
   carregarDashboard();
 }
 
@@ -216,7 +222,7 @@ async function salvarJogador() {
     return toast(data.error || 'Erro ao criar jogador', 'error');
   }
   document.getElementById('modal-jogador').classList.add('hidden');
-  toast('Ficha criada com sucesso!', 'success');
+  toast('Jogador criado com sucesso!', 'success');
   carregarDashboard();
 }
 
