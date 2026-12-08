@@ -6,6 +6,12 @@ let arcoIndexAtual = -1;
 let questIndexAtual = -1;
 let sessaoIndexAtual = -1;
 
+let abaRelatorioAtual = 'proxima'; 
+let buscaQuest = '';
+let filtroPrioridade = 'todas';
+let filtroNivel = 'todos'; // Novo filtro de nível
+let ordenacaoQuest = 'nome';
+
 function formatarData(dataStr) {
   if (!dataStr) return 'Não definida';
   const parts = dataStr.split('-');
@@ -41,6 +47,10 @@ function abrirCampanhaMundo(index) {
     });
   }
   if (!campanhaAtual.arcos) campanhaAtual.arcos = [];
+  
+  // Reseta filtros ao abrir uma campanha
+  buscaQuest = ''; filtroPrioridade = 'todas'; filtroNivel = 'todos'; ordenacaoQuest = 'nome';
+  
   mudarAbaCampanha('dashboard');
 }
 
@@ -50,11 +60,19 @@ function mudarAbaCampanha(aba) { abaCampanhaAtual = aba; renderizarAbaMundo(); }
 function renderizarAbaCampanha(c) {
   const header = `
     <div class="flex justify-between items-center mb-6 bg-black/20 p-4 rounded-xl border border-white/5">
-      <div>
-        <h2 class="text-2xl font-serif text-white">${campanhaAtual.nome}</h2>
-        <p class="text-xs text-blue-400 uppercase tracking-widest mt-1">Campanha Ativa</p>
+      <div class="flex items-center gap-4">
+        ${campanhaAtual.capa ? `<img src="${campanhaAtual.capa}" class="w-14 h-14 rounded-xl object-cover border border-white/20 shadow-lg">` : ''}
+        <div>
+          <h2 class="text-2xl font-serif text-white">${campanhaAtual.nome}</h2>
+          <p class="text-xs text-blue-400 uppercase tracking-widest mt-1">
+            Campanha Ativa ${campanhaAtual.temNivel ? `· Nível ${campanhaAtual.nivel || '?'}` : ''}
+          </p>
+        </div>
       </div>
-      <button class="text-sm text-red-400 hover:text-red-300 transition" onclick="fecharCampanha()">Voltar para Campanhas</button>
+      <div class="flex gap-3">
+        <button class="text-sm text-white bg-white/5 hover:bg-white/10 px-4 py-2 rounded-lg border border-white/10 transition" onclick="abrirConfigCampanha()">Alterar Campanha</button>
+        <button class="text-sm text-red-400 hover:text-red-300 transition px-2" onclick="fecharCampanha()">Voltar para Campanhas</button>
+      </div>
     </div>`;
 
   const abas = `
@@ -62,15 +80,71 @@ function renderizarAbaCampanha(c) {
       <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium ${abaCampanhaAtual === 'dashboard' ? 'text-white bg-blue-600/20 border border-blue-500/30' : 'text-[#94a3b8] hover:text-white bg-white/5'} transition" onclick="mudarAbaCampanha('dashboard')">Painel de Controle</button>
       <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium ${abaCampanhaAtual === 'personagens' ? 'text-white bg-blue-600/20 border border-blue-500/30' : 'text-[#94a3b8] hover:text-white bg-white/5'} transition" onclick="mudarAbaCampanha('personagens')">Personagens</button>
       <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium ${abaCampanhaAtual === 'arcos' ? 'text-white bg-blue-600/20 border border-blue-500/30' : 'text-[#94a3b8] hover:text-white bg-white/5'} transition" onclick="mudarAbaCampanha('arcos')">Arcos</button>
+      <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium ${abaCampanhaAtual === 'quests' ? 'text-white bg-blue-600/20 border border-blue-500/30' : 'text-[#94a3b8] hover:text-white bg-white/5'} transition" onclick="mudarAbaCampanha('quests')">Quests</button>
       <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium ${abaCampanhaAtual === 'sessoes' ? 'text-white bg-blue-600/20 border border-blue-500/30' : 'text-[#94a3b8] hover:text-white bg-white/5'} transition" onclick="mudarAbaCampanha('sessoes')">Sessões</button>
+      <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium ${abaCampanhaAtual === 'relatorios' ? 'text-white bg-blue-600/20 border border-blue-500/30' : 'text-[#94a3b8] hover:text-white bg-white/5'} transition" onclick="mudarAbaCampanha('relatorios')">Relatórios</button>
     </div>`;
 
   let conteudo = '';
   if (abaCampanhaAtual === 'dashboard')   conteudo = getHTMLDashCampanha();
   if (abaCampanhaAtual === 'personagens') conteudo = getHTMLPersonagensCampanha();
   if (abaCampanhaAtual === 'arcos')       conteudo = getHTMLArcos();
+  if (abaCampanhaAtual === 'quests')      conteudo = getHTMLQuests();
   if (abaCampanhaAtual === 'sessoes')     conteudo = getHTMLSessoes();
+  if (abaCampanhaAtual === 'relatorios')  conteudo = getHTMLRelatorios();
+  
   c.innerHTML = header + abas + `<div>${conteudo}</div>`;
+  
+  if (abaCampanhaAtual === 'relatorios' && abaRelatorioAtual === 'favoritos') {
+    setTimeout(renderCharts, 50);
+  }
+}
+
+function abrirConfigCampanha() {
+  const html = `
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Capa da Campanha</label>
+        <div class="flex items-center gap-4">
+          <div class="w-16 h-16 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10 flex items-center justify-center">
+            ${campanhaAtual.capa ? `<img id="camp-img-preview" src="${campanhaAtual.capa}" class="w-full h-full object-cover">` : `<span id="camp-img-preview" class="text-[10px] text-[#94a3b8]">Sem Capa</span>`}
+          </div>
+          <div class="flex-1 space-y-2">
+            <input type="file" id="camp-img-file" accept="image/*" onchange="uploadImgCampanha(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer">
+            <input type="text" id="camp-img-url" value="${campanhaAtual.capa || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="URL da Imagem...">
+          </div>
+        </div>
+      </div>
+      <div class="border-t border-white/10 pt-4 mt-2">
+        <label class="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" id="camp-tem-nivel" ${campanhaAtual.temNivel ? 'checked' : ''} class="w-5 h-5 rounded bg-black/30 border-white/10 text-blue-500 focus:ring-0" onchange="document.getElementById('camp-nivel-box').classList.toggle('hidden', !this.checked)">
+          <span class="text-sm text-white font-medium">Esta campanha possui Nível (Tier)?</span>
+        </label>
+        <p class="text-[10px] text-[#94a3b8] mt-1 ml-8">Habilita o controle de nível para Arcos e Quests.</p>
+      </div>
+      <div id="camp-nivel-box" class="${campanhaAtual.temNivel ? '' : 'hidden'} pl-8">
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nível Atual da Campanha</label>
+        <input type="number" id="camp-nivel" value="${campanhaAtual.nivel || 1}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+      </div>
+    </div>`;
+  abrirModal('Alterar Campanha', html, () => {
+    campanhaAtual.capa = document.getElementById('camp-img-url').value;
+    campanhaAtual.temNivel = document.getElementById('camp-tem-nivel').checked;
+    campanhaAtual.nivel = parseInt(document.getElementById('camp-nivel').value) || 1;
+    salvarMundo(); fecharModal(); renderizarAbaMundo();
+  });
+}
+
+async function uploadImgCampanha(input) {
+  if (!input.files || input.files.length === 0) return;
+  const formData = new FormData(); formData.append('image', input.files[0]);
+  const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
+  if (res.ok) { 
+    const data = await res.json(); 
+    document.getElementById('camp-img-url').value = data.url; 
+    document.getElementById('camp-img-preview').outerHTML = `<img id="camp-img-preview" src="${data.url}" class="w-full h-full object-cover">`;
+    toast('Imagem carregada!', 'success'); 
+  }
 }
 
 function getInfoAcessoRapido() {
@@ -111,7 +185,7 @@ function getHTMLDashCampanha() {
   return `
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       <div class="glass p-5 border-t-2 border-t-blue-500 relative group cursor-pointer hover:border-blue-500/50 transition" onclick="editarDataInicio()" title="Clique para alterar a data">
-        <div class="flex justify-between items-start"><p class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold mb-1">Início da Campanha</p><span class="text-[#94a3b8] opacity-0 group-hover:opacity-100 transition text-sm">✏️</span></div>
+        <div class="flex justify-between items-start"><p class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold mb-1">Início da Campanha</p></div>
         <p class="text-xl font-serif text-white">${dataInicioFormatada}</p>
       </div>
       <div class="glass p-5 border-t-2 border-t-emerald-500"><p class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold mb-1">Tempo de Jogo</p><p class="text-xl font-serif text-emerald-400">${duracao}</p></div>
@@ -122,7 +196,7 @@ function getHTMLDashCampanha() {
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
       <div class="glass p-5 border-l-4 border-l-emerald-500 ${info.ultimaSessao ? 'cursor-pointer hover:border-emerald-500/50' : 'opacity-60'} transition group" ${info.ultimaSessao ? `onclick="mudarAbaCampanha('sessoes')"` : ''}>
         <div class="flex justify-between items-start mb-2"><p class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Última Sessão</p></div>
-        ${info.ultimaSessao ? `<h4 class="font-serif text-white text-lg truncate">${info.ultimaSessao.sessao.nome}</h4><p class="text-xs text-emerald-400 mt-1 truncate">${info.ultimaSessao.arco.nome}</p><p class="text-[11px] text-[#94a3b8] mt-2 line-clamp-2">${info.ultimaSessao.sessao.anotacoes || 'Sem anotações.'}</p>` : `<p class="text-sm text-[#94a3b8] italic mt-2">Nenhuma sessão registrada.</p>`}
+        ${info.ultimaSessao ? `<h4 class="font-serif text-white text-lg truncate">${info.ultimaSessao.sessao.nome}</h4><p class="text-xs text-emerald-400 mt-1 truncate">${info.ultimaSessao.arco.nome}</p><p class="text-[11px] text-[#94a3b8] mt-2 line-clamp-2">${(info.ultimaSessao.sessao.anotacoes || 'Sem anotações.').replace(/<[^>]*>?/gm, '')}</p>` : `<p class="text-sm text-[#94a3b8] italic mt-2">Nenhuma sessão registrada.</p>`}
       </div>
       <div class="glass p-5 border-l-4 border-l-amber-500 ${info.arcoAtivo ? 'cursor-pointer hover:border-amber-500/50' : 'opacity-60'} transition group" ${info.arcoAtivo ? `onclick="mudarAbaCampanha('arcos')"` : ''}>
         <div class="flex justify-between items-start mb-2"><p class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Arco Ativo</p></div>
@@ -130,20 +204,25 @@ function getHTMLDashCampanha() {
       </div>
       <div class="glass p-5 border-l-4 border-l-blue-500 ${info.questAtiva ? 'cursor-pointer hover:border-blue-500/50' : 'opacity-60'} transition group" ${info.questAtiva ? `onclick="abrirVisualQuest(${info.questAtiva.arIndex}, ${info.questAtiva.qIndex})"` : ''}>
         <div class="flex justify-between items-start mb-2"><p class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Quest Ativa</p></div>
-        ${info.questAtiva ? `<h4 class="font-serif text-white text-lg truncate">${info.questAtiva.quest.nome}</h4><p class="text-xs text-blue-400 mt-1 truncate">${info.questAtiva.arc.nome}</p><p class="text-[11px] text-[#94a3b8] mt-2 line-clamp-2">${info.questAtiva.quest.descricao || 'Sem detalhes.'}</p>` : `<p class="text-sm text-[#94a3b8] italic mt-2">Nenhuma quest ativa.</p>`}
+        ${info.questAtiva ? `<h4 class="font-serif text-white text-lg truncate">${info.questAtiva.quest.nome}</h4><p class="text-xs text-blue-400 mt-1 truncate">${info.questAtiva.arc.nome}</p><p class="text-[11px] text-[#94a3b8] mt-2 line-clamp-2">${info.questAtiva.quest.objetivoGeral || 'Sem detalhes.'}</p>` : `<p class="text-sm text-[#94a3b8] italic mt-2">Nenhuma quest ativa.</p>`}
       </div>
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="glass p-5 flex flex-col max-h-[500px]">
         <h3 class="text-sm font-serif text-white mb-4 uppercase tracking-widest flex justify-between items-center border-b border-white/10 pb-3">Quests Ativas <span class="bg-blue-600/20 text-blue-400 text-xs px-2 py-0.5 rounded border border-blue-500/30 normal-case">${questsAtivas.length}</span></h3>
         <div class="overflow-y-auto pr-2 space-y-2 flex-1">
-          ${questsAtivas.map(q => `<div class="bg-black/20 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})"><div class="flex justify-between items-start gap-2"><h4 class="text-sm font-medium text-white flex-1">${q.quest.nome}</h4><span class="text-[9px] bg-white/5 text-[#94a3b8] px-2 py-0.5 rounded border border-white/10 whitespace-nowrap">${q.arc.nome}</span></div><p class="text-xs text-[#94a3b8] mt-1 line-clamp-2">${q.quest.descricao || 'Sem detalhes.'}</p></div>`).join('') || '<p class="text-xs text-[#94a3b8] italic text-center py-8">Nenhuma quest ativa no momento.</p>'}
+          ${questsAtivas.map(q => `<div class="bg-black/20 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})"><div class="flex justify-between items-start gap-2"><h4 class="text-sm font-medium text-white flex-1">${q.quest.nome}</h4><span class="text-[9px] bg-white/5 text-[#94a3b8] px-2 py-0.5 rounded border border-white/10 whitespace-nowrap">${q.arc.nome}</span></div><p class="text-xs text-[#94a3b8] mt-1 line-clamp-2">${q.quest.objetivoGeral || 'Sem detalhes.'}</p></div>`).join('') || '<p class="text-xs text-[#94a3b8] italic text-center py-8">Nenhuma quest ativa no momento.</p>'}
         </div>
       </div>
       <div class="glass p-5 flex flex-col max-h-[500px]">
         <h3 class="text-sm font-serif text-white mb-4 uppercase tracking-widest flex justify-between items-center border-b border-white/10 pb-3">NPCs no Mundo <span class="bg-blue-600/20 text-blue-400 text-xs px-2 py-0.5 rounded border border-blue-500/30 normal-case">${npcsAtivos.length}</span></h3>
         <div class="overflow-y-auto pr-2 space-y-2 flex-1">
-          ${npcsAtivos.map((p, i) => `<div class="flex items-center gap-3 bg-black/20 p-2 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition" onclick="abrirVisualPersonagemCampanha(${i})"><img src="${p.imagem || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=100&auto=format&fit=crop'}" class="w-10 h-10 rounded-full object-cover border border-white/10 shrink-0"><div class="flex-1 min-w-0"><h4 class="text-sm font-medium text-white truncate">${p.nome}</h4><p class="text-[10px] text-[#94a3b8] truncate">${p.desejo || 'Desejo desconhecido'}</p></div><span class="text-[#94a3b8] text-xs">›</span></div>`).join('') || '<p class="text-xs text-[#94a3b8] italic text-center py-8">Nenhum personagem criado.</p>'}
+          ${npcsAtivos.map((p, i) => `<div class="flex items-center gap-3 bg-black/20 p-2 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition" onclick="abrirVisualPersonagemCampanha(${i})">
+            <div class="w-10 h-10 rounded-full bg-black/50 overflow-hidden border border-white/10 shrink-0">
+              ${p.imagem ? `<img src="${p.imagem}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-[#94a3b8]">NPC</div>`}
+            </div>
+            <div class="flex-1 min-w-0"><h4 class="text-sm font-medium text-white truncate">${p.nome}</h4><p class="text-[10px] text-[#94a3b8] truncate">${p.desejo || 'Desejo desconhecido'}</p></div><span class="text-[#94a3b8] text-xs">›</span>
+          </div>`).join('') || '<p class="text-xs text-[#94a3b8] italic text-center py-8">Nenhum personagem criado.</p>'}
         </div>
       </div>
     </div>
@@ -155,24 +234,28 @@ function editarDataInicio() {
   abrirModal('Data de Início', html, () => { campanhaAtual.dataInicio = document.getElementById('camp-data-inicio').value || null; salvarMundo(); fecharModal(); renderizarAbaMundo(); });
 }
 
-function abrirDetalheQuest(arIndex, qIndex) {
-  const ar = campanhaAtual.arcos[arIndex];
-  const q = ar.quests[qIndex];
-  const html = `<div class="space-y-4"><div class="bg-black/20 p-4 rounded-lg border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold block mb-1">Arco</span><p class="text-sm text-blue-400 font-medium">${ar.nome}</p></div><div><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold block mb-2">Descrição</span><p class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed">${q.descricao || 'Sem detalhes.'}</p></div><div><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold block mb-1">Status</span><span class="text-xs px-2 py-1 rounded ${q.status === 'completo' ? 'bg-emerald-900/40 text-emerald-400 border border-emerald-800' : 'bg-amber-900/40 text-amber-400 border border-amber-800'}">${q.status || 'ativa'}</span></div></div>`;
-  document.getElementById('modal-dinamico-titulo').textContent = q.nome;
-  document.getElementById('modal-dinamico-conteudo').innerHTML = html;
-  const btn = document.getElementById('modal-dinamico-btn');
-  btn.textContent = q.status === 'completo' ? 'Reabrir Quest' : 'Marcar como Completa';
-  btn.classList.remove('hidden');
-  btn.onclick = () => { q.status = q.status === 'completo' ? 'ativa' : 'completo'; salvarMundo(); fecharModal(); renderizarAbaMundo(); };
-  document.getElementById('modal-dinamico').classList.remove('hidden');
-  document.getElementById('modal-dinamico').classList.add('flex');
-}
-
 function getHTMLPersonagensCampanha() {
-  const fallbackImg = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=400&auto=format&fit=crop';
   const personagens = mundoAtual.personagens || [];
-  return `<div class="flex justify-between items-center mb-6"><h3 class="text-lg font-serif text-white">Personagens (NPCs)</h3><button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button></div><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum personagem criado.</p>' : ''}${personagens.map((p, i) => `<div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualPersonagemCampanha(${i})"><div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${p.imagem || fallbackImg}');"></div><div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div><div class="absolute inset-0 p-5 flex flex-col justify-end"><h4 class="font-serif text-2xl text-white drop-shadow-md">${p.nome}</h4><p class="text-xs text-blue-300 font-medium mt-1">Desejo: ${p.desejo || 'Desconhecido'}</p><div class="flex flex-wrap gap-1 mt-3">${(p.relacoes || []).slice(0, 2).map(r => `<span class="text-[10px] bg-white/10 px-2 py-0.5 rounded text-white border border-white/20 whitespace-nowrap">${r.alvo}</span>`).join('')}${(p.relacoes || []).length > 2 ? `<span class="text-[10px] text-[#94a3b8]">+${p.relacoes.length - 2}</span>` : ''}${!(p.relacoes && p.relacoes.length > 0) ? `<span class="text-[10px] text-[#94a3b8] italic">Sem relações</span>` : ''}</div></div></div>`).join('')}</div>`;
+  return `
+    <div class="flex justify-between items-center mb-6"><h3 class="text-lg font-serif text-white">Personagens (NPCs)</h3><button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button></div>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum personagem criado.</p>' : ''}
+      ${personagens.map((p, i) => `
+        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${i})">
+          ${p.imagem ? `<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${p.imagem}');"></div>` : ''}
+          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
+          <div class="absolute inset-0 p-5 flex flex-col justify-end">
+            <h4 class="font-serif text-2xl text-white drop-shadow-md">${p.nome}</h4>
+            <p class="text-xs text-blue-300 font-medium mt-1">Desejo: ${p.desejo || 'Desconhecido'}</p>
+            <div class="flex flex-wrap gap-1 mt-3">
+              ${(p.relacoes || []).slice(0, 2).map(r => `<span class="text-[10px] bg-white/10 px-2 py-0.5 rounded text-white border border-white/20 whitespace-nowrap">${r.alvo}</span>`).join('')}
+              ${(p.relacoes || []).length > 2 ? `<span class="text-[10px] text-[#94a3b8]">+${p.relacoes.length - 2}</span>` : ''}
+              ${!(p.relacoes && p.relacoes.length > 0) ? `<span class="text-[10px] text-[#94a3b8] italic">Sem relações</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>`;
 }
 
 function fecharVisualPersonagem() {
@@ -183,8 +266,16 @@ function fecharVisualPersonagem() {
 function abrirVisualPersonagemCampanha(index) {
   const p = mundoAtual.personagens[index];
   charIndexAtual = index;
-  const fallbackImg = 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=800&auto=format&fit=crop';
-  document.getElementById('vp-img').src = p.imagem || fallbackImg;
+  
+  const imgEl = document.getElementById('vp-img');
+  if (p.imagem) {
+    imgEl.src = p.imagem;
+    imgEl.classList.remove('hidden');
+  } else {
+    imgEl.src = '';
+    imgEl.classList.add('hidden');
+  }
+  
   document.getElementById('vp-nome').textContent = p.nome;
   document.getElementById('vp-desejo').textContent = p.desejo ? `Desejo: ${p.desejo}` : '';
   document.getElementById('vp-segredo').textContent = p.segredo || 'Nenhum segredo conhecido.';
@@ -203,10 +294,65 @@ function editarPersonagemCampanha(index = -1) {
   const isNovo = index === -1;
   if (isNovo) charEditando = { nome:'', historia:'', desejo:'', segredo:'', gostos:'', desgostos:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[] };
   else { charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); if (!charEditando.relacoes) charEditando.relacoes = []; if (!charEditando.projetos) charEditando.projetos = []; if (!charEditando.dividas) charEditando.dividas = []; }
+  
   const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
   const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
   const outrosPersonagens = (mundoAtual.personagens || []).filter((p, i) => i !== index);
-  const html = `<div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5"><div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10"><img id="p-img-preview" src="${charEditando.imagem || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?q=80&w=200&auto=format&fit=crop'}" class="w-full h-full object-cover"></div><div class="flex-1 space-y-2"><div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Foto</label><input type="file" id="p-img-file" accept="image/*" onchange="uploadImgTempCampanha(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div><div><input type="text" id="p-img-url" value="${charEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL..."></div></div></div><div class="grid grid-cols-2 gap-4">${input('p-nome', 'Nome', charEditando.nome)}${input('p-desejo', 'Desejo', charEditando.desejo)}${input('p-segredo', 'Segredo', charEditando.segredo)}${input('p-gostos', 'Gostos', charEditando.gostos)}${input('p-desgostos', 'Desgostos', charEditando.desgostos)}</div><div class="grid grid-cols-1 gap-4 mt-4">${textarea('p-historia', 'História', charEditando.historia)}${textarea('p-notas', 'Notas do Mestre', charEditando.notas)}</div><div class="mt-8 border-t border-white/10 pt-4"><h3 class="text-sm font-serif text-white mb-3">Relações</h3><div id="lista-relacoes" class="mb-3 space-y-2"></div><div class="flex gap-2"><select id="rel-alvo" class="w-1/2 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"><option value="">Selecione...</option>${outrosPersonagens.map(p => `<option value="${p.nome}">${p.nome}</option>`).join('')}</select><input type="text" id="rel-tipo" placeholder="Tipo" class="w-1/2 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"><button onclick="addRelacao()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg transition">+</button></div></div><div class="mt-8 border-t border-white/10 pt-4"><h3 class="text-sm font-serif text-white mb-3">Projetos</h3><div id="lista-projetos" class="mb-3 space-y-2"></div><div class="flex flex-col gap-2 p-3 bg-black/20 rounded-lg border border-white/5"><div class="flex gap-2"><input type="text" id="proj-nome" placeholder="Nome" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"><input type="number" id="proj-prog" placeholder="0%" min="0" max="100" class="w-20 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"></div><input type="text" id="proj-desc" placeholder="Detalhes" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"><button onclick="addProjeto()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-1.5 rounded-lg transition text-xs self-end mt-1">Adicionar</button></div></div><div class="mt-8 border-t border-white/10 pt-4"><h3 class="text-sm font-serif text-white mb-3">Dívidas</h3><div id="lista-dividas" class="mb-3 space-y-2"></div><div class="flex gap-2"><input type="text" id="div-desc" placeholder="Descrição da dívida" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500"><button onclick="addDivida()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg transition">+</button></div></div>`;
+  
+  const html = `
+    <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
+      <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10 flex items-center justify-center">
+        ${charEditando.imagem ? `<img id="p-img-preview" src="${charEditando.imagem}" class="w-full h-full object-cover">` : `<span id="p-img-preview" class="text-[10px] text-[#94a3b8]">Sem Foto</span>`}
+      </div>
+      <div class="flex-1 space-y-2">
+        <div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Foto</label><input type="file" id="p-img-file" accept="image/*" onchange="uploadImgTempCampanha(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
+        <div><input type="text" id="p-img-url" value="${charEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL..."></div>
+      </div>
+    </div>
+    <div class="grid grid-cols-2 gap-4">
+      ${input('p-nome', 'Nome', charEditando.nome)}
+      ${input('p-desejo', 'Desejo', charEditando.desejo)}
+      ${input('p-segredo', 'Segredo', charEditando.segredo)}
+      ${input('p-gostos', 'Gostos', charEditando.gostos)}
+      ${input('p-desgostos', 'Desgostos', charEditando.desgostos)}
+    </div>
+    <div class="grid grid-cols-1 gap-4 mt-4">
+      ${textarea('p-historia', 'História', charEditando.historia)}
+      ${textarea('p-notas', 'Notas do Mestre', charEditando.notas)}
+    </div>
+    <div class="mt-8 border-t border-white/10 pt-4">
+      <h3 class="text-sm font-serif text-white mb-3">Relações</h3>
+      <div id="lista-relacoes" class="mb-3 space-y-2"></div>
+      <div class="flex gap-2">
+        <select id="rel-alvo" class="w-1/2 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+          <option value="">Selecione...</option>
+          ${outrosPersonagens.map(p => `<option value="${p.nome}">${p.nome}</option>`).join('')}
+        </select>
+        <input type="text" id="rel-tipo" placeholder="Tipo" class="w-1/2 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+        <button onclick="addRelacao()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg transition">+</button>
+      </div>
+    </div>
+    <div class="mt-8 border-t border-white/10 pt-4">
+      <h3 class="text-sm font-serif text-white mb-3">Projetos</h3>
+      <div id="lista-projetos" class="mb-3 space-y-2"></div>
+      <div class="flex flex-col gap-2 p-3 bg-black/20 rounded-lg border border-white/5">
+        <div class="flex gap-2">
+          <input type="text" id="proj-nome" placeholder="Nome" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+          <input type="number" id="proj-prog" placeholder="0%" min="0" max="100" class="w-20 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+        </div>
+        <input type="text" id="proj-desc" placeholder="Detalhes" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+        <button onclick="addProjeto()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-1.5 rounded-lg transition text-xs self-end mt-1">Adicionar</button>
+      </div>
+    </div>
+    <div class="mt-8 border-t border-white/10 pt-4">
+      <h3 class="text-sm font-serif text-white mb-3">Dívidas</h3>
+      <div id="lista-dividas" class="mb-3 space-y-2"></div>
+      <div class="flex gap-2">
+        <input type="text" id="div-desc" placeholder="Descrição da dívida" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+        <button onclick="addDivida()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg transition">+</button>
+      </div>
+    </div>`;
+    
   abrirModal(isNovo ? 'Novo Personagem' : 'Editar Personagem', html, () => {
     charEditando.nome = document.getElementById('p-nome').value; charEditando.desejo = document.getElementById('p-desejo').value; charEditando.segredo = document.getElementById('p-segredo').value; charEditando.gostos = document.getElementById('p-gostos').value; charEditando.desgostos = document.getElementById('p-desgostos').value; charEditando.historia = document.getElementById('p-historia').value; charEditando.notas = document.getElementById('p-notas').value; charEditando.imagem = document.getElementById('p-img-url').value;
     if (!mundoAtual.personagens) mundoAtual.personagens = [];
@@ -220,7 +366,12 @@ async function uploadImgTempCampanha(input) {
   if (!input.files || input.files.length === 0) return;
   const formData = new FormData(); formData.append('image', input.files[0]);
   const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
-  if (res.ok) { const data = await res.json(); document.getElementById('p-img-url').value = data.url; document.getElementById('p-img-preview').src = data.url; toast('Imagem carregada!', 'success'); }
+  if (res.ok) { 
+    const data = await res.json(); 
+    document.getElementById('p-img-url').value = data.url; 
+    document.getElementById('p-img-preview').outerHTML = `<img id="p-img-preview" src="${data.url}" class="w-full h-full object-cover">`;
+    toast('Imagem carregada!', 'success'); 
+  }
 }
 
 function renderListasPersonagemCampanha() {
@@ -253,6 +404,7 @@ function getHTMLArcos() {
               <div class="flex items-center gap-3 flex-wrap">
                 <h4 class="font-serif text-white text-xl group-hover:text-blue-400 transition-colors">${ar.nome}</h4>
                 <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ${ar.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800' : 'bg-amber-900/50 text-amber-400 border border-amber-800'}">${ar.status}</span>
+                ${campanhaAtual.temNivel && ar.nivelMin ? `<span class="text-[10px] bg-purple-900/40 text-purple-400 px-2 py-0.5 rounded border border-purple-800 font-bold">Nível ${ar.nivelMin} - ${ar.nivelMax}</span>` : ''}
                 <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10">${(ar.quests || []).length} quests</span>
                 <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10">${(ar.sessoes || []).length} sessões</span>
               </div>
@@ -276,22 +428,30 @@ function editarArco(index = -1) {
   const html = `
     <div class="space-y-4">
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome do Arco</label><input type="text" id="ar-nome" value="${ar.nome}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
-      
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Objetivo Geral</label><textarea id="ar-objetivo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-20 resize-none">${ar.objetivoGeral || ar.descricao || ''}</textarea></div>
-      
       <div class="grid grid-cols-2 gap-4">
         <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Premissa</label><textarea id="ar-premissa" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none">${ar.premissa || ''}</textarea></div>
         <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Conflito</label><textarea id="ar-conflito" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none">${ar.conflito || ''}</textarea></div>
       </div>
-      
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Conclusão</label><textarea id="ar-conclusao" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-20 resize-none">${ar.conclusao || ''}</textarea></div>
       
-      <div>
-        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Status</label>
-        <select id="ar-status" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-          <option value="em andamento" ${ar.status === 'em andamento' ? 'selected' : ''}>Em Andamento</option>
-          <option value="completo" ${ar.status === 'completo' ? 'selected' : ''}>Completo</option>
-        </select>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Status</label>
+          <select id="ar-status" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+            <option value="em andamento" ${ar.status === 'em andamento' ? 'selected' : ''}>Em Andamento</option>
+            <option value="completo" ${ar.status === 'completo' ? 'selected' : ''}>Completo</option>
+          </select>
+        </div>
+        ${campanhaAtual.temNivel ? `
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nível Mínimo</label>
+          <input type="number" id="ar-nivel-min" value="${ar.nivelMin || 1}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nível Máximo</label>
+          <input type="number" id="ar-nivel-max" value="${ar.nivelMax || 5}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+        </div>` : ''}
       </div>
     </div>`;
 
@@ -304,6 +464,8 @@ function editarArco(index = -1) {
       conflito: document.getElementById('ar-conflito').value,
       conclusao: document.getElementById('ar-conclusao').value,
       status: document.getElementById('ar-status').value,
+      nivelMin: campanhaAtual.temNivel ? parseInt(document.getElementById('ar-nivel-min').value) : null,
+      nivelMax: campanhaAtual.temNivel ? parseInt(document.getElementById('ar-nivel-max').value) : null,
       quests: ar.quests || [],
       sessoes: ar.sessoes || []
     };
@@ -311,7 +473,9 @@ function editarArco(index = -1) {
     else campanhaAtual.arcos[index] = novo;
     salvarMundo(); fecharModal(); renderizarAbaMundo();
   });
-} 
+}
+
+function excluirArco(arIndex) { if (!confirm('Excluir este arco e todas as suas quests e sessões?')) return; campanhaAtual.arcos.splice(arIndex, 1); salvarMundo(); renderizarAbaMundo(); }
 
 function abrirVisualArco(index) {
   const ar = campanhaAtual.arcos[index];
@@ -359,49 +523,129 @@ function removerQuestVisual(qIndex) {
   if(!confirm('Excluir esta quest?')) return;
   campanhaAtual.arcos[arcoIndexAtual].quests.splice(qIndex, 1);
   salvarMundo(); 
-  abrirVisualArco(arcoIndexAtual); // Atualiza o modal
-  renderizarAbaMundo(); // Atualiza o fundo
+  abrirVisualArco(arcoIndexAtual); 
+  renderizarAbaMundo(); 
 }
 
-function excluirArco(arIndex) { if (!confirm('Excluir este arco e todas as suas quests e sessões?')) return; campanhaAtual.arcos.splice(arIndex, 1); salvarMundo(); renderizarAbaMundo(); }
+function getHTMLQuests() {
+  let allQuests = [];
+  (campanhaAtual.arcos || []).forEach((ar, arIndex) => {
+    (ar.quests || []).forEach((q, qIndex) => {
+      allQuests.push({ ...q, arIndex, qIndex, arcoNome: ar.nome });
+    });
+  });
+
+  // Extrai todos os níveis únicos para o filtro
+  const niveisUnicos = [...new Set(allQuests.map(q => q.nivel).filter(n => n))].sort((a,b) => a-b);
+
+  if (filtroPrioridade !== 'todas') allQuests = allQuests.filter(q => q.prioridade === filtroPrioridade);
+  if (filtroNivel !== 'todos') allQuests = allQuests.filter(q => q.nivel == filtroNivel);
+  
+  if (buscaQuest) {
+    const termo = buscaQuest.toLowerCase();
+    allQuests = allQuests.filter(q => q.nome.toLowerCase().includes(termo) || q.objetivoGeral?.toLowerCase().includes(termo));
+  }
+
+  allQuests.sort((a, b) => {
+    if (ordenacaoQuest === 'nome') return a.nome.localeCompare(b.nome);
+    if (ordenacaoQuest === 'nivel') return (b.nivel || 0) - (a.nivel || 0);
+    if (ordenacaoQuest === 'prioridade') {
+      const pMap = { 'muito_alta': 4, 'alta': 3, 'media': 2, 'baixa': 1 };
+      return (pMap[b.prioridade] || 2) - (pMap[a.prioridade] || 2);
+    }
+    return 0;
+  });
+
+  const getPriorityBadge = (p) => {
+    if (p === 'muito_alta') return '<span class="text-[9px] bg-red-900/40 text-red-400 px-2 py-0.5 rounded border border-red-800 uppercase font-bold">Muito Alta</span>';
+    if (p === 'alta') return '<span class="text-[9px] bg-amber-900/40 text-amber-400 px-2 py-0.5 rounded border border-amber-800 uppercase font-bold">Alta</span>';
+    if (p === 'baixa') return '<span class="text-[9px] bg-slate-800 text-slate-400 px-2 py-0.5 rounded border border-slate-700 uppercase font-bold">Baixa</span>';
+    return '<span class="text-[9px] bg-blue-900/40 text-blue-400 px-2 py-0.5 rounded border border-blue-800 uppercase font-bold">Média</span>';
+  };
+
+  return `
+    <div class="flex flex-col md:flex-row gap-4 mb-6">
+      <div class="flex-1">
+        <input type="text" oninput="buscaQuest = this.value; renderizarAbaMundo()" value="${buscaQuest}" placeholder="Buscar quest por nome ou objetivo..." class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+      </div>
+      
+      ${campanhaAtual.temNivel ? `
+      <select onchange="filtroNivel = this.value; renderizarAbaMundo()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+        <option value="todos" ${filtroNivel === 'todos' ? 'selected' : ''}>Todos os Níveis</option>
+        ${niveisUnicos.map(n => `<option value="${n}" ${filtroNivel == n ? 'selected' : ''}>Nível ${n}</option>`).join('')}
+      </select>` : ''}
+
+      <select onchange="filtroPrioridade = this.value; renderizarAbaMundo()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+        <option value="todas" ${filtroPrioridade === 'todas' ? 'selected' : ''}>Todas as Prioridades</option>
+        <option value="muito_alta" ${filtroPrioridade === 'muito_alta' ? 'selected' : ''}>Muito Alta</option>
+        <option value="alta" ${filtroPrioridade === 'alta' ? 'selected' : ''}>Alta</option>
+        <option value="media" ${filtroPrioridade === 'media' ? 'selected' : ''}>Média</option>
+        <option value="baixa" ${filtroPrioridade === 'baixa' ? 'selected' : ''}>Baixa</option>
+      </select>
+      
+      <select onchange="ordenacaoQuest = this.value; renderizarAbaMundo()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+        <option value="nome" ${ordenacaoQuest === 'nome' ? 'selected' : ''}>Ordem Alfabética</option>
+        <option value="prioridade" ${ordenacaoQuest === 'prioridade' ? 'selected' : ''}>Por Prioridade</option>
+        ${campanhaAtual.temNivel ? `<option value="nivel" ${ordenacaoQuest === 'nivel' ? 'selected' : ''}>Por Nível</option>` : ''}
+      </select>
+    </div>
+
+    <div class="space-y-3">
+      ${allQuests.map(q => `
+        <div class="bg-black/20 p-4 rounded-xl border border-white/5 hover:border-blue-500/30 transition cursor-pointer group flex flex-col gap-2" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})">
+          <div class="flex justify-between items-start gap-3">
+            <div class="flex items-center gap-3 flex-wrap">
+              <h4 class="text-lg font-serif text-white group-hover:text-blue-400 transition">${q.nome}</h4>
+              ${getPriorityBadge(q.prioridade)}
+              ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-2 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
+              <span class="text-[9px] bg-white/5 text-[#94a3b8] px-2 py-0.5 rounded border border-white/10 uppercase font-bold">${q.arcoNome}</span>
+            </div>
+          </div>
+          <p class="text-sm text-[#94a3b8] line-clamp-2">${q.objetivoGeral || 'Sem objetivo definido.'}</p>
+        </div>
+      `).join('') || '<p class="text-[#94a3b8] italic text-center py-8">Nenhuma quest encontrada com esses filtros.</p>'}
+    </div>
+  `;
+}
+
 function editarQuest(arIndex, qIndex = -1) {
   const isNovo = qIndex === -1;
   const ar = campanhaAtual.arcos[arIndex];
   const q = isNovo 
-    ? { nome:'', objetivoGeral:'', premissa:'', conflito:'', status:'ativa', tipo:'individual', conexoes:{personagens:[],locais:[],faccoes:[],lendas:[]} } 
+    ? { nome:'', objetivoGeral:'', premissa:'', conflito:'', status:'ativa', tipo:'individual', prioridade:'media', conexoes:{personagens:[],locais:[],faccoes:[],lendas:[]} } 
     : JSON.parse(JSON.stringify(ar.quests[qIndex]));
 
   if (!q.conexoes) q.conexoes = {personagens:[],locais:[],faccoes:[],lendas:[]};
-
-  const renderChecks = (tipo, items, selected) => {
-    if (!items || items.length === 0) return '<span class="text-[10px] text-[#94a3b8] italic">Nenhum cadastrado no mundo.</span>';
-    return items.map(item => {
-      const nome = item.nome || item;
-      const isChecked = selected.includes(nome);
-      return `<label class="flex items-center gap-2 text-xs text-white cursor-pointer hover:text-blue-400 mb-1">
-        <input type="checkbox" value="${nome}" data-tipo="${tipo}" class="q-conn-cb rounded bg-black/30 border-white/10 text-blue-500 focus:ring-0" ${isChecked ? 'checked' : ''}>
-        <span class="truncate">${nome}</span>
-      </label>`;
-    }).join('');
-  };
 
   const html = `
     <div class="space-y-4">
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Quest</label><input type="text" id="q-nome" value="${q.nome}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
       
       <div class="grid grid-cols-2 gap-4">
-        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo</label>
-          <select id="q-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-            <option value="individual" ${q.tipo === 'individual' ? 'selected' : ''}>Individual</option>
-            <option value="grupo" ${q.tipo === 'grupo' ? 'selected' : ''}>Grupo</option>
+        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo</label><select id="q-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"><option value="individual" ${q.tipo === 'individual' ? 'selected' : ''}>Individual</option><option value="grupo" ${q.tipo === 'grupo' ? 'selected' : ''}>Grupo</option></select></div>
+        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Status</label><select id="q-status" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"><option value="ativa" ${q.status === 'ativa' ? 'selected' : ''}>Ativa</option><option value="completo" ${q.status === 'completo' ? 'selected' : ''}>Completa</option></select></div>
+      </div>
+      
+      <div class="grid grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Prioridade</label>
+          <select id="q-prioridade" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+            <option value="baixa" ${q.prioridade === 'baixa' ? 'selected' : ''}>Baixa</option>
+            <option value="media" ${q.prioridade === 'media' || !q.prioridade ? 'selected' : ''}>Média</option>
+            <option value="alta" ${q.prioridade === 'alta' ? 'selected' : ''}>Alta</option>
+            <option value="muito_alta" ${q.prioridade === 'muito_alta' ? 'selected' : ''}>Muito Alta</option>
           </select>
         </div>
-        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Status</label>
-          <select id="q-status" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-            <option value="ativa" ${q.status === 'ativa' ? 'selected' : ''}>Ativa</option>
-            <option value="completo" ${q.status === 'completo' ? 'selected' : ''}>Completa</option>
-          </select>
-        </div>
+        ${campanhaAtual.temNivel ? `
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nível da Quest</label>
+          <input type="number" id="q-nivel" value="${q.nivel || campanhaAtual.nivel || 1}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+        </div>` : '<div></div>'}
+      </div>
+      
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Data Prevista (Próxima Sessão)</label>
+        <input type="date" id="q-data" value="${q.dataPrevista || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
       </div>
 
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Objetivo Geral</label><textarea id="q-objetivo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-16 resize-none">${q.objetivoGeral || q.descricao || ''}</textarea></div>
@@ -413,29 +657,32 @@ function editarQuest(arIndex, qIndex = -1) {
 
       <div class="border-t border-white/10 pt-4 mt-2">
         <h3 class="text-sm font-serif text-blue-400 mb-3">Conexões</h3>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-h-40 overflow-y-auto pr-2">
-          <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Personagens</span>${renderChecks('personagens', mundoAtual.personagens, q.conexoes.personagens)}</div>
-          <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Locais</span>${renderChecks('locais', mundoAtual.locais, q.conexoes.locais)}</div>
-          <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Facções</span>${renderChecks('faccoes', mundoAtual.faccoes, q.conexoes.faccoes)}</div>
-          <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Lendas</span>${renderChecks('lendas', mundoAtual.lendas, q.conexoes.lendas)}</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${renderBadgeSelect('q-conn-personagens', 'Personagens', mundoAtual.personagens, q.conexoes.personagens)}
+          ${renderBadgeSelect('q-conn-locais', 'Locais', mundoAtual.locais, q.conexoes.locais)}
+          ${renderBadgeSelect('q-conn-faccoes', 'Facções', mundoAtual.faccoes, q.conexoes.faccoes)}
+          ${renderBadgeSelect('q-conn-lendas', 'Lendas', mundoAtual.lendas, q.conexoes.lendas)}
         </div>
       </div>
     </div>`;
 
   abrirModal(isNovo ? 'Nova Quest' : 'Editar Quest', html, () => {
-    const conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
-    document.querySelectorAll('.q-conn-cb:checked').forEach(cb => {
-      conexoes[cb.dataset.tipo].push(cb.value);
-    });
-
     const novaQuest = {
       nome: document.getElementById('q-nome').value,
       tipo: document.getElementById('q-tipo').value,
       status: document.getElementById('q-status').value,
+      prioridade: document.getElementById('q-prioridade').value,
+      nivel: campanhaAtual.temNivel ? parseInt(document.getElementById('q-nivel').value) : null,
+      dataPrevista: document.getElementById('q-data').value,
       objetivoGeral: document.getElementById('q-objetivo').value,
       premissa: document.getElementById('q-premissa').value,
       conflito: document.getElementById('q-conflito').value,
-      conexoes
+      conexoes: {
+        personagens: getSelectedValues('q-conn-personagens'),
+        locais: getSelectedValues('q-conn-locais'),
+        faccoes: getSelectedValues('q-conn-faccoes'),
+        lendas: getSelectedValues('q-conn-lendas')
+      }
     };
 
     if (!ar.quests) ar.quests = [];
@@ -443,13 +690,14 @@ function editarQuest(arIndex, qIndex = -1) {
     else ar.quests[qIndex] = novaQuest;
     
     salvarMundo(); fecharModal(); 
-    if (document.getElementById('modal-view-arco').classList.contains('flex')) {
-      abrirVisualArco(arIndex); // Atualiza o modal de trás
+    if (document.getElementById('modal-view-arco') && document.getElementById('modal-view-arco').classList.contains('flex')) {
+      abrirVisualArco(arIndex); 
     } else {
       renderizarAbaMundo();
     }
   });
-}function removerQuest(arIndex, qIndex) { if(!confirm('Excluir esta quest?')) return; campanhaAtual.arcos[arIndex].quests.splice(qIndex, 1); salvarMundo(); renderizarAbaMundo(); }
+}
+
 function abrirVisualQuest(arIndex, qIndex) {
   const ar = campanhaAtual.arcos[arIndex];
   const q = ar.quests[qIndex];
@@ -494,6 +742,7 @@ function mudarParaEdicaoQuest() {
   fecharVisualQuest();
   editarQuest(arcoIndexAtual, questIndexAtual);
 }
+
 function getHTMLSessoes() {
   const arcos = campanhaAtual.arcos || [];
   const totalSessoes = arcos.reduce((acc, a) => acc + (a.sessoes || []).length, 0);
@@ -526,7 +775,7 @@ function getHTMLSessoes() {
                     <p class="text-xs text-[#94a3b8] line-clamp-2">${(s.anotacoes || 'Sem anotações.').replace(/<[^>]*>?/gm, '')}</p>
                   </div>
                   <div class="flex gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button class="text-xs text-white bg-white/5 hover:bg-white/10 px-2 py-1 rounded border border-white/10" onclick="event.stopPropagation(); editarSessao(${arIndex}, ${sIndex})">✏️</button>
+                    <button class="text-xs text-white bg-white/5 hover:bg-white/10 px-2 py-1 rounded border border-white/10" onclick="event.stopPropagation(); editarSessao(${arIndex}, ${sIndex})">Editar</button>
                     <button class="text-xs text-red-400 bg-white/5 hover:bg-red-400/10 px-2 py-1 rounded border border-white/10" onclick="event.stopPropagation(); removerSessao(${arIndex}, ${sIndex})">X</button>
                   </div>
                 </div>
@@ -557,18 +806,6 @@ function editarSessao(arIndex, sIndex = -1) {
 
   if (!s.conexoes) s.conexoes = {personagens:[],locais:[],faccoes:[],lendas:[]};
 
-  const renderChecks = (tipo, items, selected) => {
-    if (!items || items.length === 0) return '<span class="text-[10px] text-[#94a3b8] italic">Nenhum cadastrado.</span>';
-    return items.map(item => {
-      const nome = item.nome || item;
-      const isChecked = selected.includes(nome);
-      return `<label class="flex items-center gap-2 text-xs text-white cursor-pointer hover:text-blue-400 mb-1">
-        <input type="checkbox" value="${nome}" data-tipo="${tipo}" class="sess-conn-cb rounded bg-black/30 border-white/10 text-blue-500 focus:ring-0" ${isChecked ? 'checked' : ''}>
-        <span class="truncate">${nome}</span>
-      </label>`;
-    }).join('');
-  };
-
   const html = `
     <div class="space-y-4">
       <div class="flex gap-4">
@@ -584,8 +821,6 @@ function editarSessao(arIndex, sIndex = -1) {
 
       <div class="flex flex-col">
         <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Anotações da Sessão</label>
-        
-        <!-- Barra de Ferramentas Rich Text -->
         <div class="flex gap-1 bg-black/50 p-1.5 rounded-t-lg border border-white/10 border-b-0">
           <button type="button" onclick="document.execCommand('bold', false, null)" class="px-3 py-1 text-white hover:bg-white/10 rounded font-bold transition">B</button>
           <button type="button" onclick="document.execCommand('italic', false, null)" class="px-3 py-1 text-white hover:bg-white/10 rounded italic transition">I</button>
@@ -594,33 +829,31 @@ function editarSessao(arIndex, sIndex = -1) {
           <button type="button" onclick="document.execCommand('insertUnorderedList', false, null)" class="px-3 py-1 text-white hover:bg-white/10 rounded transition">• Lista</button>
           <button type="button" onclick="document.execCommand('removeFormat', false, null)" class="px-3 py-1 text-white hover:bg-white/10 rounded transition text-xs">Limpar Formato</button>
         </div>
-        
-        <!-- Área de Edição -->
         <div id="s-anotacoes" contenteditable="true" class="w-full bg-black/30 border border-white/10 rounded-b-lg px-4 py-3 text-white min-h-[160px] focus:outline-none focus:border-blue-500 overflow-y-auto prose prose-invert max-w-none text-sm leading-relaxed">${s.anotacoes || ''}</div>
       </div>
 
       <div class="border-t border-white/10 pt-4 mt-2">
         <h3 class="text-sm font-serif text-blue-400 mb-3">Conexões</h3>
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 max-h-40 overflow-y-auto pr-2">
-          <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Personagens</span>${renderChecks('personagens', mundoAtual.personagens, s.conexoes.personagens)}</div>
-          <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Locais</span>${renderChecks('locais', mundoAtual.locais, s.conexoes.locais)}</div>
-          <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Facções</span>${renderChecks('faccoes', mundoAtual.faccoes, s.conexoes.faccoes)}</div>
-          <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Lendas</span>${renderChecks('lendas', mundoAtual.lendas, s.conexoes.lendas)}</div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${renderBadgeSelect('s-conn-personagens', 'Personagens', mundoAtual.personagens, s.conexoes.personagens)}
+          ${renderBadgeSelect('s-conn-locais', 'Locais de Interesse', mundoAtual.locais, s.conexoes.locais)}
+          ${renderBadgeSelect('s-conn-faccoes', 'Facções', mundoAtual.faccoes, s.conexoes.faccoes)}
+          ${renderBadgeSelect('s-conn-lendas', 'Lendas', mundoAtual.lendas, s.conexoes.lendas)}
         </div>
       </div>
     </div>`;
 
   abrirModal(isNovo ? 'Nova Sessão' : 'Editar Sessão', html, () => {
-    const conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
-    document.querySelectorAll('.sess-conn-cb:checked').forEach(cb => {
-      conexoes[cb.dataset.tipo].push(cb.value);
-    });
-
     const novaSessao = {
       nome: document.getElementById('s-nome').value,
       data: document.getElementById('s-data').value,
       anotacoes: document.getElementById('s-anotacoes').innerHTML,
-      conexoes
+      conexoes: {
+        personagens: getSelectedValues('s-conn-personagens'),
+        locais: getSelectedValues('s-conn-locais'),
+        faccoes: getSelectedValues('s-conn-faccoes'),
+        lendas: getSelectedValues('s-conn-lendas')
+      }
     };
 
     if (!ar.sessoes) ar.sessoes = [];
@@ -628,8 +861,8 @@ function editarSessao(arIndex, sIndex = -1) {
     else ar.sessoes[sIndex] = novaSessao;
     
     salvarMundo(); fecharModal(); 
-    if (document.getElementById('modal-view-sessao').classList.contains('flex')) {
-      abrirVisualSessao(arIndex, isNovo ? ar.sessoes.length - 1 : sIndex); // Atualiza modal se estiver aberto
+    if (document.getElementById('modal-view-sessao') && document.getElementById('modal-view-sessao').classList.contains('flex')) {
+      abrirVisualSessao(arIndex, isNovo ? ar.sessoes.length - 1 : sIndex); 
     } else {
       renderizarAbaMundo();
     }
@@ -677,4 +910,219 @@ function mudarParaEdicaoSessao() {
   editarSessao(arcoIndexAtual, sessaoIndexAtual);
 }
 
-function removerSessao(arIndex, sIndex) { if(!confirm('Excluir esta sessão?')) return; campanhaAtual.arcos[arIndex].sessoes.splice(sIndex, 1); salvarMundo(); renderizarAbaMundo(); }
+function removerSessao(arIndex, sIndex) {
+  if(!confirm('Excluir esta sessão?')) return;
+  campanhaAtual.arcos[arIndex].sessoes.splice(sIndex, 1);
+  salvarMundo(); renderizarAbaMundo();
+}
+
+function renderBadgeSelect(id, label, items, selected) {
+  const allItems = (items || []).map(i => i.nome || i);
+  const badgesHtml = selected.map(val => `
+    <span class="inline-flex items-center gap-1.5 bg-[#1a1816] border border-white/20 text-white text-[11px] px-2.5 py-1 rounded-md">
+      ${val} 
+      <button onclick="removeBadgeSelect('${id}', '${val.replace(/'/g, "\\'")}', this)" class="text-red-400 hover:text-red-300 transition text-[10px]">X</button>
+    </span>
+  `).join('');
+
+  return `
+    <div class="bg-black/20 border border-white/5 p-3 rounded-xl flex flex-col gap-2">
+      <label class="block text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold mb-1">${label}</label>
+      <div id="badges-${id}" class="flex flex-wrap gap-1.5 min-h-[28px]">
+        ${badgesHtml || '<span class="text-[10px] text-[#94a3b8] italic py-1">Nenhum selecionado.</span>'}
+      </div>
+      <select onchange="addBadgeSelect('${id}', this)" data-items='${JSON.stringify(allItems)}' class="w-full bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer mt-1">
+        <option value="" disabled selected>+ Adicionar ${label}...</option>
+        ${allItems.filter(x => !selected.includes(x)).map(x => `<option value="${x}">${x}</option>`).join('')}
+      </select>
+      <input type="hidden" id="${id}" value='${JSON.stringify(selected).replace(/'/g, "&apos;")}'>
+    </div>
+  `;
+}
+
+window.addBadgeSelect = function(id, selectEl) {
+  const val = selectEl.value;
+  if (!val) return;
+  const input = document.getElementById(id);
+  let arr = JSON.parse(input.value || "[]");
+  if (!arr.includes(val)) {
+    arr.push(val);
+    input.value = JSON.stringify(arr).replace(/'/g, "&apos;");
+    updateBadgesUI(id);
+  }
+  selectEl.value = ""; 
+};
+
+window.removeBadgeSelect = function(id, val, btnEl) {
+  const input = document.getElementById(id);
+  let arr = JSON.parse(input.value || "[]");
+  arr = arr.filter(x => x !== val);
+  input.value = JSON.stringify(arr).replace(/'/g, "&apos;");
+  updateBadgesUI(id);
+};
+
+window.updateBadgesUI = function(id) {
+  const input = document.getElementById(id);
+  const container = document.getElementById(`badges-${id}`);
+  const select = document.querySelector(`select[onchange="addBadgeSelect('${id}', this)"]`);
+  const arr = JSON.parse(input.value || "[]");
+
+  container.innerHTML = arr.map(val => `
+    <span class="inline-flex items-center gap-1.5 bg-[#1a1816] border border-white/20 text-white text-[11px] px-2.5 py-1 rounded-md">
+      ${val} 
+      <button onclick="removeBadgeSelect('${id}', '${val.replace(/'/g, "\\'")}', this)" class="text-red-400 hover:text-red-300 transition text-[10px]">X</button>
+    </span>
+  `).join('') || '<span class="text-[10px] text-[#94a3b8] italic py-1">Nenhum selecionado.</span>';
+
+  const allItems = select.dataset.items ? JSON.parse(select.dataset.items) : [];
+  select.innerHTML = `<option value="" disabled selected>+ Adicionar...</option>` + allItems.filter(x => !arr.includes(x)).map(x => `<option value="${x}">${x}</option>`).join('');
+};
+
+function getSelectedValues(containerId) {
+  const input = document.getElementById(containerId);
+  if (!input || !input.value) return [];
+  try { return JSON.parse(input.value); } catch (e) { return []; }
+}
+
+function getHTMLRelatorios() {
+  const abasRelatorio = `
+    <div class="flex gap-2 mb-6 bg-black/20 p-1.5 rounded-lg w-max border border-white/5">
+      <button class="${abaRelatorioAtual === 'proxima' ? 'bg-white/10 text-white shadow-sm' : 'text-[#94a3b8] hover:text-white'} px-6 py-2 rounded-md text-sm font-medium transition" onclick="abaRelatorioAtual = 'proxima'; renderizarAbaMundo();">Próxima Sessão</button>
+      <button class="${abaRelatorioAtual === 'favoritos' ? 'bg-white/10 text-white shadow-sm' : 'text-[#94a3b8] hover:text-white'} px-6 py-2 rounded-md text-sm font-medium transition" onclick="abaRelatorioAtual = 'favoritos'; renderizarAbaMundo();">Favoritos</button>
+    </div>
+  `;
+
+  if (abaRelatorioAtual === 'proxima') {
+    let proxiQuests = [];
+    (campanhaAtual.arcos || []).forEach((ar, arIndex) => {
+      (ar.quests || []).forEach((q, qIndex) => {
+        if (q.dataPrevista && q.status !== 'completo') {
+          proxiQuests.push({ ...q, arIndex, qIndex, arcoNome: ar.nome });
+        }
+      });
+    });
+    proxiQuests.sort((a, b) => new Date(a.dataPrevista) - new Date(b.dataPrevista));
+
+    return abasRelatorio + `
+      <div class="space-y-4">
+        <h3 class="text-lg font-serif text-white mb-4">Quests Programadas</h3>
+        ${proxiQuests.map(q => `
+          <div class="glass p-5 border-l-4 border-l-blue-500 hover:bg-white/5 transition cursor-pointer flex justify-between items-center" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <h4 class="text-lg font-serif text-white">${q.nome}</h4>
+                <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10 uppercase">${q.arcoNome}</span>
+              </div>
+              <p class="text-sm text-[#94a3b8] line-clamp-1">${q.objetivoGeral || 'Sem detalhes.'}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-xs text-blue-400 font-bold uppercase tracking-widest">Data Prevista</p>
+              <p class="text-lg text-white font-serif">${q.dataPrevista.split('-').reverse().join('/')}</p>
+            </div>
+          </div>
+        `).join('') || '<p class="text-[#94a3b8] italic text-center py-8">Nenhuma quest programada com data.</p>'}
+      </div>
+    `;
+  }
+
+  return abasRelatorio + `
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
+        <h3 class="text-sm font-serif text-blue-400 mb-4 uppercase tracking-widest text-center">Personagens em Sessões</h3>
+        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-personagens"></canvas></div>
+      </div>
+      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
+        <h3 class="text-sm font-serif text-emerald-400 mb-4 uppercase tracking-widest text-center">Locais Mais Visitados</h3>
+        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-locais"></canvas></div>
+      </div>
+      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
+        <h3 class="text-sm font-serif text-amber-400 mb-4 uppercase tracking-widest text-center">Lendas Mais Presentes</h3>
+        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-lendas"></canvas></div>
+      </div>
+      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
+        <h3 class="text-sm font-serif text-purple-400 mb-4 uppercase tracking-widest text-center">Facções em Destaque</h3>
+        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-faccoes"></canvas></div>
+      </div>
+      <div class="glass p-5 flex flex-col h-[400px] md:col-span-2 overflow-hidden">
+        <h3 class="text-sm font-serif text-pink-400 mb-4 uppercase tracking-widest text-center">Duração dos Arcos (em dias)</h3>
+        <div class="flex-1 relative w-full min-h-0 flex justify-center"><canvas id="chart-arcos"></canvas></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderCharts() {
+  if (typeof Chart === 'undefined') return console.error('Chart.js não carregado.');
+  const arcos = campanhaAtual.arcos || [];
+  const stats = { personagens: {}, locais: {}, lendas: {}, faccoes: {} };
+  
+  arcos.forEach(ar => {
+    (ar.sessoes || []).forEach(s => {
+      if (s.conexoes) {
+        (s.conexoes.personagens || []).forEach(p => stats.personagens[p] = (stats.personagens[p] || 0) + 1);
+        (s.conexoes.locais || []).forEach(l => stats.locais[l] = (stats.locais[l] || 0) + 1);
+        (s.conexoes.lendas || []).forEach(l => stats.lendas[l] = (stats.lendas[l] || 0) + 1);
+        (s.conexoes.faccoes || []).forEach(f => stats.faccoes[f] = (stats.faccoes[f] || 0) + 1);
+      }
+    });
+  });
+
+  const topData = (obj) => Object.entries(obj).sort((a,b) => b[1] - a[1]).slice(0, 6);
+
+  const createPieChart = (canvasId, dataArray, bgColors) => {
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) return;
+    if (window.charts && window.charts[canvasId]) window.charts[canvasId].destroy();
+
+    const hasData = dataArray.length > 0;
+
+    window.charts = window.charts || {};
+    window.charts[canvasId] = new Chart(ctx, {
+      type: 'pie',
+      data: {
+        labels: hasData ? dataArray.map(x => x[0]) : ['Sem dados nas sessões'],
+        datasets: [{
+          data: hasData ? dataArray.map(x => x[1]) : [1],
+          backgroundColor: hasData ? bgColors : ['#2a2a2e'],
+          borderColor: '#12100E',
+          borderWidth: 2
+        }]
+      },
+      options: {
+        responsive: true, 
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'right', labels: { color: hasData ? '#cbd5e1' : '#666', font: { size: 11 }, boxWidth: 12 } }
+        }
+      }
+    });
+  };
+
+  const colors1 = ['#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe', '#dbeafe'];
+  const colors2 = ['#10b981', '#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5'];
+  const colors3 = ['#f59e0b', '#fbbf24', '#fcd34d', '#fde68a', '#fef3c7'];
+  const colors4 = ['#8b5cf6', '#a78bfa', '#c4b5fd', '#ddd6fe', '#ede9fe'];
+  const colors5 = ['#ec4899', '#f472b6', '#f9a8d4', '#fbcfe8', '#fce7f3'];
+
+  createPieChart('chart-personagens', topData(stats.personagens), colors1);
+  createPieChart('chart-locais', topData(stats.locais), colors2);
+  createPieChart('chart-lendas', topData(stats.lendas), colors3);
+  createPieChart('chart-faccoes', topData(stats.faccoes), colors4);
+
+  const arcoLabels = [], arcoDurations = [];
+  arcos.forEach(ar => {
+    arcoLabels.push(ar.nome);
+    const sessoes = (ar.sessoes || []).filter(s => s.data);
+    if (sessoes.length < 2) {
+      arcoDurations.push(0);
+    } else {
+      sessoes.sort((a,b) => new Date(a.data) - new Date(b.data));
+      const first = new Date(sessoes[0].data);
+      const last = new Date(sessoes[sessoes.length - 1].data);
+      arcoDurations.push(Math.ceil(Math.abs(last - first) / (1000 * 60 * 60 * 24)));
+    }
+  });
+  
+  const validArcos = arcoLabels.map((l, i) => [l, arcoDurations[i]]).filter(x => x[1] > 0);
+  createPieChart('chart-arcos', validArcos, colors5);
+}

@@ -166,7 +166,10 @@
             ]
           }
         ],
-        "dataInicio": "2026-03-01"
+        "dataInicio": "2026-03-01",
+        "capa": "",
+        "temNivel": true,
+        "nivel": 9
       }
     ]
   }
