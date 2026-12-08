@@ -22,10 +22,9 @@
     <nav class="flex flex-col gap-2">
       <button id="btn-nav-taverna" class="nav-btn active text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all" onclick="navGlobal('taverna')">Taverna</button>
       <button id="btn-nav-mundos" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('mundos')">Mundos</button>
-      <!-- Botão Campanhas Removido -->
+      <button id="btn-nav-tabelas" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('tabelas')">Tabelas de Rolagem</button>
     </nav>
     <div class="mt-auto pt-6 border-t border-white/10 flex flex-col gap-2">
-      <button class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="abrirTabelasRolagem()">Tabelas de Rolagem</button>
       <a href="/dashboard.html" class="nav-btn text-blue-400 text-left px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-blue-400/10 transition-colors border-l-2 border-transparent">Voltar para Rito Gomes</a>
       <button id="logout" class="nav-btn text-red-400 text-left px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-red-400/10 hover:border-red-400 transition-all border-l-2 border-transparent">Sair</button>
     </div>
@@ -86,6 +85,8 @@
         <div id="lista-mundos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
       </div>
     </section>
+
+    <section id="view-tabelas" class="hidden pb-6"></section>
   </main>
 
   <!-- MODAIS BÁSICOS -->
@@ -318,6 +319,128 @@
     </div>
   </div>
 
+    <!-- MODAL VISUAL DO ARCO -->
+  <div id="modal-view-arco" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
+    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
+      <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
+        <div>
+          <h2 id="va-nome" class="text-3xl font-serif text-white"></h2>
+          <div class="flex gap-2 mt-2">
+            <span id="va-status" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded"></span>
+          </div>
+        </div>
+        <button onclick="fecharVisualArco()" class="text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition">✖</button>
+      </div>
+      <div class="p-8 flex-1 overflow-y-auto space-y-6 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
+        <div>
+          <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Objetivo Geral</h3>
+          <p id="va-objetivo" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Premissa</h3>
+            <p id="va-premissa" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
+          </div>
+          <div>
+            <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Conflito</h3>
+            <p id="va-conflito" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Conclusão</h3>
+          <p id="va-conclusao" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
+        </div>
+        <div>
+          <div class="flex justify-between items-center mb-2 border-b border-white/10 pb-1">
+            <h3 class="text-sm font-serif text-blue-400">Quests</h3>
+<button class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded transition" onclick="editarQuest(arcoIndexAtual)">+ Nova Quest</button>          </div>
+          <div id="va-lista-quests" class="space-y-2"></div>
+        </div>
+      </div>
+      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+        <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualArco()">Fechar</button>
+        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoArco()">Editar Arco</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- MODAL VISUAL DA QUEST -->
+  <div id="modal-view-quest" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
+    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
+      <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
+        <div>
+          <h2 id="vq-nome" class="text-3xl font-serif text-white"></h2>
+          <div class="flex gap-2 mt-2">
+            <span id="vq-status" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded"></span>
+            <span id="vq-tipo" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-blue-900/30 text-blue-300 border border-blue-800/50"></span>
+          </div>
+        </div>
+        <button onclick="fecharVisualQuest()" class="text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition">✖</button>
+      </div>
+      <div class="p-8 flex-1 overflow-y-auto space-y-6 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
+        <div>
+          <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Objetivo Geral</h3>
+          <p id="vq-objetivo" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div>
+            <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Premissa</h3>
+            <p id="vq-premissa" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
+          </div>
+          <div>
+            <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Conflito</h3>
+            <p id="vq-conflito" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Conexões</h3>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Personagens</span><div id="vq-links-personagens" class="flex flex-wrap gap-1"></div></div>
+            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Locais</span><div id="vq-links-locais" class="flex flex-wrap gap-1"></div></div>
+            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Facções</span><div id="vq-links-faccoes" class="flex flex-wrap gap-1"></div></div>
+            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Lendas</span><div id="vq-links-lendas" class="flex flex-wrap gap-1"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+        <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualQuest()">Fechar</button>
+        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoQuest()">Editar Quest</button>
+      </div>
+    </div>
+  </div>
+
+    <!-- MODAL VISUAL DA SESSÃO -->
+  <div id="modal-view-sessao" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
+    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
+      <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
+        <div>
+          <h2 id="vs-nome" class="text-3xl font-serif text-white"></h2>
+          <p id="vs-data" class="text-xs text-blue-400 mt-1 uppercase tracking-widest font-bold"></p>
+        </div>
+        <button onclick="fecharVisualSessao()" class="text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition">✖</button>
+      </div>
+      <div class="p-8 flex-1 overflow-y-auto space-y-6 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
+        <div>
+          <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Anotações da Sessão</h3>
+          <div id="vs-anotacoes" class="text-sm text-[#cbd5e1] leading-relaxed prose prose-invert max-w-none"></div>
+        </div>
+        <div>
+          <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Conexões</h3>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Personagens</span><div id="vs-links-personagens" class="flex flex-wrap gap-1"></div></div>
+            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Locais</span><div id="vs-links-locais" class="flex flex-wrap gap-1"></div></div>
+            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Facções</span><div id="vs-links-faccoes" class="flex flex-wrap gap-1"></div></div>
+            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Lendas</span><div id="vs-links-lendas" class="flex flex-wrap gap-1"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+        <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualSessao()">Fechar</button>
+        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoSessao()">Editar Sessão</button>
+      </div>
+    </div>
+  </div>
+  
   <!-- NOVOS MODAIS DE PIN -->
   <div id="modal-pin" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
     <div class="glass animate-enter p-8 w-full max-w-sm">
@@ -374,5 +497,6 @@
   <script src="/js/admin.js"></script>
   <script src="/js/worlds.js"></script>
   <script src="/js/campaigns.js"></script>
+  <script src="/js/tabelas.js"></script>
 </body>
 </html>

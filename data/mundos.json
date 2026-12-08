@@ -137,12 +137,36 @@
                     "nome": "aaaa",
                     "anotacoes": ""
                   }
-                ]
+                ],
+                "status": "em andamento"
               }
             ]
           }
         ],
-        "_index": 0
+        "_index": 0,
+        "arcos": [
+          {
+            "nome": "aaaa",
+            "objetivoGeral": "aaa",
+            "premissa": "ss",
+            "conflito": "asasa",
+            "conclusao": "sddd",
+            "status": "em andamento",
+            "quests": [
+              {
+                "nome": "aaaa",
+                "descricao": ""
+              }
+            ],
+            "sessoes": [
+              {
+                "nome": "aaaa",
+                "anotacoes": ""
+              }
+            ]
+          }
+        ],
+        "dataInicio": "2026-03-01"
       }
     ]
   }

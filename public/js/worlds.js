@@ -18,21 +18,29 @@ let notaAtualId = null;
 
 // --- NAVEGAÇÃO GLOBAL ---
 function navGlobal(view) {
-  document.getElementById('view-taverna').classList.toggle('hidden', view !== 'taverna');
-  document.getElementById('view-mundos').classList.toggle('hidden', view !== 'mundos');
-  document.getElementById('view-mundos').classList.toggle('flex', view === 'mundos');
-  
+  const views = ['taverna', 'mundos', 'tabelas'];
+  views.forEach(v => {
+    const el = document.getElementById('view-' + v);
+    if (!el) return;
+    el.classList.toggle('hidden', v !== view);
+    if (v === 'mundos') el.classList.toggle('flex', v === view);
+  });
+
   const btnTav = document.getElementById('btn-nav-taverna');
   const btnMun = document.getElementById('btn-nav-mundos');
+  const btnTab = document.getElementById('btn-nav-tabelas');
 
   const baseClass = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all';
   const activeClass = 'nav-btn active text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all';
 
-  btnTav.className = baseClass; btnMun.className = baseClass;
-  if (view === 'taverna') btnTav.className = activeClass;
-  if (view === 'mundos') { btnMun.className = activeClass; carregarMundos(); }
-}
+  if (btnTav) btnTav.className = baseClass;
+  if (btnMun) btnMun.className = baseClass;
+  if (btnTab) btnTab.className = baseClass;
 
+  if (view === 'taverna') { if (btnTav) btnTav.className = activeClass; }
+  if (view === 'mundos')  { if (btnMun) btnMun.className = activeClass; carregarMundos(); }
+  if (view === 'tabelas') { if (btnTab) btnTab.className = activeClass; if (typeof renderTabelasView === 'function') renderTabelasView(); }
+}
 // --- GERENCIAMENTO DE MUNDOS ---
 async function carregarMundos() {
   if (mundoAtual) return;
