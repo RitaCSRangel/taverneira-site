@@ -8,6 +8,14 @@ let faccaoIndexAtual = -1;
 let lendaEditando = null;
 let lendaIndexAtual = -1;
 
+// Variáveis para Pins e Drag&Drop
+let pinEmCriacao = null;
+let pinArrastando = null;
+let dragStartX = 0, dragStartY = 0;
+let pinStartX = 0, pinStartY = 0;
+let isDragging = false;
+let notaAtualId = null;
+
 // --- NAVEGAÇÃO GLOBAL ---
 function navGlobal(view) {
   document.getElementById('view-taverna').classList.toggle('hidden', view !== 'taverna');
@@ -265,13 +273,13 @@ function editarLocal(index = -1) {
 
   const outrosLocais = mundoAtual.locais.filter((_, i) => i !== index);
 
-  const createLinkSection = (title, arrayName, optionsArray, prefix = '') => {
+  const createLinkSection = (title, arrayName, optionsArray) => {
     return `
       <div class="mb-4 bg-black/20 p-4 rounded-lg border border-white/5">
         <h4 class="text-[10px] text-[#94a3b8] uppercase tracking-widest mb-2 font-bold">${title}</h4>
-        <div id="${prefix}lista-${arrayName}" class="mb-3 flex flex-wrap gap-2"></div>
+        <div id="lista-${arrayName}" class="mb-3 flex flex-wrap gap-2"></div>
         <div class="relative">
-          <select id="${prefix}select-${arrayName}" onchange="addLink${prefix ? 'Lenda' : 'Local'}('${arrayName}')" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 appearance-none cursor-pointer hover:border-white/30 transition">
+          <select id="select-${arrayName}" onchange="addLinkLocal('${arrayName}')" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 appearance-none cursor-pointer hover:border-white/30 transition">
             <option value="">+ Adicionar ${title}...</option>
             ${optionsArray.map(opt => `<option value="${opt.nome}">${opt.nome}</option>`).join('')}
           </select>
@@ -328,7 +336,6 @@ function editarLocal(index = -1) {
     localEditando.descricao = document.getElementById('l-desc').value;
     localEditando.imagem = document.getElementById('l-img-url').value;
 
-    // Se o nome do local mudou, atualiza nas facções e lendas que o referenciam
     if (!isNovo && nomeAntigo !== novoNome) {
       mundoAtual.faccoes.forEach(fac => {
         if (fac.locais) fac.locais = fac.locais.map(l => l === nomeAntigo ? novoNome : l);
@@ -338,7 +345,6 @@ function editarLocal(index = -1) {
       });
     }
 
-    // Sincronização Bidirecional com Facções
     const originalLocal = isNovo ? null : mundoAtual.locais[index];
     localEditando.faccoes.forEach(faccaoNome => {
       const fac = mundoAtual.faccoes.find(f => f.nome === faccaoNome);
@@ -356,7 +362,6 @@ function editarLocal(index = -1) {
       });
     }
 
-    // Sincronização Bidirecional com Lendas
     localEditando.lendas.forEach(lendaNome => {
       const lend = mundoAtual.lendas.find(l => l.nome === lendaNome);
       if (lend) {
@@ -393,12 +398,12 @@ function renderListasLocal() {
     `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
   }
 
-  const renderLinkList = (arrayName, prefix = '') => {
-    const container = document.getElementById(`${prefix}lista-${arrayName}`);
+  const renderLinkList = (arrayName) => {
+    const container = document.getElementById(`lista-${arrayName}`);
     if (!container) return;
     container.innerHTML = localEditando[arrayName].map((nome, i) => `
       <span class="flex items-center gap-1 bg-blue-900/30 text-blue-200 px-3 py-1 rounded-full text-xs border border-blue-500/30 shadow-sm">
-        ${nome} <button onclick="removerLista${prefix ? 'Lenda' : 'Local'}('${arrayName}', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-1 text-sm leading-none">&times;</button>
+        ${nome} <button onclick="removerListaLocal('${arrayName}', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-1 text-sm leading-none">&times;</button>
       </span>
     `).join('');
   };
@@ -859,38 +864,234 @@ function removerListaLenda(arrayName, index) {
 // MAPA E LINHA DO TEMPO
 // ==========================================
 function renderMapa(c) {
+  const pins = mundoAtual.mapa.pins || [];
+  
   c.innerHTML = `
     <div class="flex justify-between items-center mb-4">
       <h3 class="text-lg font-serif text-white">Mapa do Mundo</h3>
       <div><input type="file" id="upload-mapa" class="hidden" accept="image/*" onchange="uploadMapa(this)"><button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="document.getElementById('upload-mapa').click()">Upload de Imagem</button></div>
     </div>
-    <div class="relative bg-black/50 rounded-lg overflow-hidden border border-white/10 min-h-[400px]" id="container-mapa" onclick="adicionarPin(event)">
-      ${mundoAtual.mapa.imagem ? `<img src="${mundoAtual.mapa.imagem}" class="w-full h-auto object-contain" id="img-mapa">` : '<div class="absolute inset-0 flex items-center justify-center text-[#94a3b8]">Nenhum mapa enviado.</div>'}
-      ${mundoAtual.mapa.pins.map((p, i) => `
-        <div class="map-pin" style="left: ${p.x}%; top: ${p.y}%;" title="${p.nome}">
-          <div class="w-4 h-4 bg-blue-500 border-2 border-white rounded-full shadow-lg"></div>
-          <div class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1 bg-black text-white text-xs px-2 py-1 rounded whitespace-nowrap">${p.nome}</div>
+    
+    <!-- Legenda -->
+    <div class="flex gap-4 mb-2 text-xs text-[#94a3b8]">
+      <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500 border border-white"></span> Localização</span>
+      <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500 border border-white"></span> Nota</span>
+    </div>
+
+    <div class="relative bg-black/50 rounded-lg overflow-hidden border border-white/10 min-h-[400px]" id="container-mapa" onclick="abrirModalNovoPin(event)">
+      ${mundoAtual.mapa.imagem ? `<img src="${mundoAtual.mapa.imagem}" class="w-full h-auto object-contain select-none pointer-events-none" id="img-mapa">` : '<div class="absolute inset-0 flex items-center justify-center text-[#94a3b8]">Nenhum mapa enviado.</div>'}
+      
+      ${pins.map((p) => {
+        const cor = p.tipo === 'nota' ? 'bg-blue-500' : 'bg-red-500';
+        return `
+        <div class="map-pin absolute transform -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing z-10 hover:z-20 group"
+             style="left: ${p.x}%; top: ${p.y}%;" 
+             data-id="${p.id}"
+             onmousedown="iniciarDrag(event, '${p.id}')"
+             oncontextmenu="excluirPinContexto(event, '${p.id}')"
+             onclick="event.stopPropagation(); abrirPin('${p.id}')">
+          
+          <!-- O Pin em si -->
+          <div class="w-4 h-4 ${cor} border-2 border-white rounded-full shadow-lg group-hover:scale-125 transition-transform"></div>
+          
+          <!-- Tooltip do Nome -->
+          <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-1 bg-black/80 text-white text-[10px] px-2 py-0.5 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-40">${p.nome || p.localNome}</div>
         </div>
-      `).join('')}
+        `;
+      }).join('')}
     </div>
   `;
 }
+
+// NOVO: Excluir pin clicando com o botão direito
+function excluirPinContexto(event, id) {
+  event.preventDefault(); // Impede o menu do navegador
+  event.stopPropagation();
+  
+  if (confirm('Deseja excluir este pin do mapa?')) {
+    mundoAtual.mapa.pins = mundoAtual.mapa.pins.filter(p => p.id !== id);
+    salvarMundo();
+    renderizarAbaMundo();
+    toast('Pin excluído!', 'success');
+  }
+}
+
+function abrirModalNovoPin(e) {
+  if (!mundoAtual.mapa.imagem) return;
+  const rect = document.getElementById('container-mapa').getBoundingClientRect();
+  const x = ((e.clientX - rect.left) / rect.width) * 100;
+  const y = ((e.clientY - rect.top) / rect.height) * 100;
+  
+  pinEmCriacao = { x, y };
+  
+  document.getElementById('pin-select-local').innerHTML = '<option value="">Selecione um local...</option>' + 
+    (mundoAtual.locais || []).map(l => `<option value="${l.nome}">${l.nome}</option>`).join('');
+
+  document.querySelector('input[name="pin-tipo"][value="local"]').checked = true;
+  togglePinFields();
+  document.getElementById('pin-nota-titulo').value = '';
+  document.getElementById('pin-nota-desc').value = '';
+
+  resetBtnPin();
+
+  document.getElementById('modal-pin').classList.remove('hidden');
+  document.getElementById('modal-pin').classList.add('flex');
+}
+
+function togglePinFields() {
+  const tipo = document.querySelector('input[name="pin-tipo"]:checked').value;
+  document.getElementById('pin-campo-local').classList.toggle('hidden', tipo !== 'local');
+  document.getElementById('pin-campo-nota').classList.toggle('hidden', tipo !== 'nota');
+}
+
+async function salvarPin() {
+  if (!pinEmCriacao) return;
+  const tipo = document.querySelector('input[name="pin-tipo"]:checked').value;
+  
+  let novoPin = { id: Date.now().toString(), x: pinEmCriacao.x, y: pinEmCriacao.y, tipo };
+  
+  if (tipo === 'local') {
+    const localNome = document.getElementById('pin-select-local').value;
+    if (!localNome) return toast('Selecione um local.', 'error');
+    novoPin.localNome = localNome;
+    novoPin.nome = localNome;
+  } else {
+    const titulo = document.getElementById('pin-nota-titulo').value;
+    if (!titulo) return toast('Digite o título da nota.', 'error');
+    novoPin.nome = titulo;
+    novoPin.descricao = document.getElementById('pin-nota-desc').value;
+  }
+
+  if (!mundoAtual.mapa.pins) mundoAtual.mapa.pins = [];
+  mundoAtual.mapa.pins.push(novoPin);
+  await salvarMundo();
+  
+  document.getElementById('modal-pin').classList.add('hidden');
+  renderizarAbaMundo();
+}
+
+function abrirPin(id) {
+  if (isDragging) return; 
+  const pin = mundoAtual.mapa.pins.find(p => p.id === id);
+  if (!pin) return;
+
+  if (pin.tipo === 'local') {
+    const index = mundoAtual.locais.findIndex(l => l.nome === pin.localNome);
+    if (index !== -1) {
+      abrirVisualLocal(index);
+    } else {
+      toast('Local não encontrado (pode ter sido deletado).', 'error');
+    }
+  } else {
+    notaAtualId = id;
+    document.getElementById('nota-titulo-view').textContent = pin.nome;
+    document.getElementById('nota-desc-view').textContent = pin.descricao || 'Sem descrição.';
+    document.getElementById('modal-nota').classList.remove('hidden');
+    document.getElementById('modal-nota').classList.add('flex');
+  }
+}
+
+// --- Drag and Drop ---
+function iniciarDrag(e, id) {
+  if (e.button !== 0) return; // Apenas botão esquerdo arrasta
+  e.stopPropagation();
+  
+  const pinEl = e.currentTarget;
+  const pinData = mundoAtual.mapa.pins.find(p => p.id === id);
+  if (!pinData) return;
+
+  pinArrastando = pinData;
+  const containerRect = document.getElementById('container-mapa').getBoundingClientRect();
+  
+  dragStartX = e.clientX;
+  dragStartY = e.clientY;
+  pinStartX = pinData.x;
+  pinStartY = pinData.y;
+  
+  isDragging = false;
+
+  function moverDrag(ev) {
+    const dx = ev.clientX - dragStartX;
+    const dy = ev.clientY - dragStartY;
+
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) isDragging = true;
+
+    if (isDragging) {
+      const newX = Math.max(0, Math.min(100, pinStartX + (dx / containerRect.width) * 100));
+      const newY = Math.max(0, Math.min(100, pinStartY + (dy / containerRect.height) * 100));
+      pinEl.style.left = `${newX}%`;
+      pinEl.style.top = `${newY}%`;
+      pinArrastando.x = newX;
+      pinArrastando.y = newY;
+    }
+  }
+
+  function finalizarDrag() {
+    document.removeEventListener('mousemove', moverDrag);
+    document.removeEventListener('mouseup', finalizarDrag);
+    if (isDragging) {
+      salvarMundo();
+      setTimeout(() => { isDragging = false; }, 100);
+    }
+  }
+
+  document.addEventListener('mousemove', moverDrag);
+  document.addEventListener('mouseup', finalizarDrag);
+}
+
+function deletarNotaAtual() {
+  if (!notaAtualId) return;
+  if (!confirm('Deseja excluir esta nota?')) return;
+  mundoAtual.mapa.pins = mundoAtual.mapa.pins.filter(p => p.id !== notaAtualId);
+  salvarMundo();
+  document.getElementById('modal-nota').classList.add('hidden');
+  renderizarAbaMundo();
+  toast('Nota excluída!', 'success');
+}
+
+function editarNotaAtual() {
+  const pin = mundoAtual.mapa.pins.find(p => p.id === notaAtualId);
+  if (!pin) return;
+  
+  document.getElementById('modal-nota').classList.add('hidden');
+  
+  pinEmCriacao = { x: pin.x, y: pin.y };
+  document.querySelector('input[name="pin-tipo"][value="nota"]').checked = true;
+  togglePinFields();
+  document.getElementById('pin-nota-titulo').value = pin.nome;
+  document.getElementById('pin-nota-desc').value = pin.descricao || '';
+
+  const btnSalvar = document.getElementById('btn-salvar-pin');
+  btnSalvar.textContent = 'Salvar Alterações';
+  btnSalvar.onclick = async () => {
+    pin.nome = document.getElementById('pin-nota-titulo').value;
+    pin.descricao = document.getElementById('pin-nota-desc').value;
+    await salvarMundo();
+    document.getElementById('modal-pin').classList.add('hidden');
+    renderizarAbaMundo();
+    resetBtnPin();
+  };
+
+  document.getElementById('modal-pin').classList.remove('hidden');
+  document.getElementById('modal-pin').classList.add('flex');
+}
+
+function resetBtnPin() {
+  const btnSalvar = document.getElementById('btn-salvar-pin');
+  btnSalvar.textContent = 'Adicionar Pin';
+  btnSalvar.onclick = salvarPin;
+}
+
+function fecharModalPin() {
+  document.getElementById('modal-pin').classList.add('hidden');
+  resetBtnPin();
+}
+
 async function uploadMapa(input) {
   if (!input.files || input.files.length === 0) return;
   const formData = new FormData(); formData.append('mapa', input.files[0]);
   const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, { method: 'POST', body: formData });
   if (res.ok) { const data = await res.json(); mundoAtual.mapa.imagem = data.url; renderizarAbaMundo(); toast('Mapa atualizado!', 'success'); }
-}
-function adicionarPin(e) {
-  if (!mundoAtual.mapa.imagem) return;
-  if (e.target.closest('.map-pin')) return;
-  const rect = document.getElementById('container-mapa').getBoundingClientRect();
-  const x = ((e.clientX - rect.left) / rect.width) * 100;
-  const y = ((e.clientY - rect.top) / rect.height) * 100;
-  const nome = prompt("Nome do Pin (Local ou Nota):");
-  if (!nome) return;
-  mundoAtual.mapa.pins.push({ x, y, nome });
-  salvarMundo(); renderizarAbaMundo();
 }
 
 function renderLinhaTempo(c) {
