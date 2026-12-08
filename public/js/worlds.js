@@ -21,20 +21,16 @@ function navGlobal(view) {
   document.getElementById('view-taverna').classList.toggle('hidden', view !== 'taverna');
   document.getElementById('view-mundos').classList.toggle('hidden', view !== 'mundos');
   document.getElementById('view-mundos').classList.toggle('flex', view === 'mundos');
-  document.getElementById('view-campanhas').classList.toggle('hidden', view !== 'campanhas');
-  document.getElementById('view-campanhas').classList.toggle('flex', view === 'campanhas');
-
+  
   const btnTav = document.getElementById('btn-nav-taverna');
   const btnMun = document.getElementById('btn-nav-mundos');
-  const btnCam = document.getElementById('btn-nav-campanhas');
 
   const baseClass = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all';
   const activeClass = 'nav-btn active text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all';
 
-  btnTav.className = baseClass; btnMun.className = baseClass; btnCam.className = baseClass;
+  btnTav.className = baseClass; btnMun.className = baseClass;
   if (view === 'taverna') btnTav.className = activeClass;
   if (view === 'mundos') { btnMun.className = activeClass; carregarMundos(); }
-  if (view === 'campanhas') { btnCam.className = activeClass; carregarCampanhasView(); }
 }
 
 // --- GERENCIAMENTO DE MUNDOS ---
@@ -123,6 +119,7 @@ function renderizarAbaMundo() {
   if (abaAtual === 'lendas') renderLendas(c);
   if (abaAtual === 'mapa') renderMapa(c);
   if (abaAtual === 'linhaTempo') renderLinhaTempo(c);
+  if (abaAtual === 'campanhas') renderCampanhasMundo(c);
 }
 
 // --- MODAL DINÂMICO E UPLOADS ---
@@ -861,6 +858,77 @@ function removerListaLenda(arrayName, index) {
 }
 
 // ==========================================
+// ABA: CAMPANHAS (NOVA)
+// ==========================================
+function renderCampanhasMundo(c) {
+  // Se tiver uma campanha aberta, renderiza a visão interna dela
+  if (campanhaAtual) {
+    renderizarAbaCampanha(c);
+    return;
+  }
+
+  // Caso contrário, renderiza a lista de cartas
+  const fallbackImg = 'https://images.unsplash.com/photo-1543722530-d2c3201371e7?q=80&w=400&auto=format&fit=crop'; // Imagem genérica de aventura/campanha
+  const campanhas = mundoAtual.campanhas || [];
+
+  c.innerHTML = `
+    <div class="flex justify-between items-center mb-6">
+      <h3 class="text-lg font-serif text-white">Campanhas do Mundo</h3>
+      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="criarNovaCampanhaMundo()">+ Nova Campanha</button>
+    </div>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      ${campanhas.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma campanha criada.</p>' : ''}
+      
+      ${campanhas.map((cp, i) => `
+        <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirCampanhaMundo(${i})">
+          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${cp.imagem || fallbackImg}');"></div>
+          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10"></div>
+          <div class="absolute inset-0 p-6 flex flex-col justify-end">
+            <h3 class="font-serif text-2xl text-white mb-2 leading-tight drop-shadow-md">${cp.nome}</h3>
+            <p class="text-sm text-[#cbd5e1] line-clamp-2 drop-shadow">${cp.descricao || 'Nenhuma descrição fornecida.'}</p>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function criarNovaCampanhaMundo() {
+  const html = `
+    <div class="space-y-4">
+      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Campanha</label><input type="text" id="cp-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white" placeholder="Ex: A Fúria do Dragão..."></div>
+      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição Curta</label><textarea id="cp-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none" placeholder="Um breve resumo..."></textarea></div>
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">URL da Imagem de Fundo (Opcional)</label>
+        <input type="text" id="cp-img" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-xs" placeholder="https://...">
+      </div>
+    </div>
+  `;
+
+  abrirModal('Criar Nova Campanha', html, async () => {
+    const nome = document.getElementById('cp-nome').value;
+    const descricao = document.getElementById('cp-desc').value;
+    const imagem = document.getElementById('cp-img').value;
+    if (!nome) return toast('O nome é obrigatório.', 'error');
+
+    if (!mundoAtual.campanhas) mundoAtual.campanhas = [];
+    mundoAtual.campanhas.push({ 
+      id: Date.now().toString(), 
+      nome, 
+      descricao, 
+      imagem,
+      npcs: [], 
+      aventuras: [] 
+    });
+    
+    await salvarMundo();
+    fecharModal();
+    renderizarAbaMundo();
+  });
+}
+
+// ==========================================
 // MAPA E LINHA DO TEMPO
 // ==========================================
 function renderMapa(c) {
@@ -903,7 +971,6 @@ function renderMapa(c) {
   `;
 }
 
-// NOVO: Excluir pin clicando com o botão direito
 function excluirPinContexto(event, id) {
   event.preventDefault(); // Impede o menu do navegador
   event.stopPropagation();
@@ -991,9 +1058,8 @@ function abrirPin(id) {
   }
 }
 
-// --- Drag and Drop ---
 function iniciarDrag(e, id) {
-  if (e.button !== 0) return; // Apenas botão esquerdo arrasta
+  if (e.button !== 0) return; 
   e.stopPropagation();
   
   const pinEl = e.currentTarget;

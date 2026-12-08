@@ -22,7 +22,7 @@
     <nav class="flex flex-col gap-2">
       <button id="btn-nav-taverna" class="nav-btn active text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all" onclick="navGlobal('taverna')">Taverna</button>
       <button id="btn-nav-mundos" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('mundos')">Mundos</button>
-      <button id="btn-nav-campanhas" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('campanhas')">Campanhas</button>
+      <!-- Botão Campanhas Removido -->
     </nav>
     <div class="mt-auto pt-6 border-t border-white/10 flex flex-col gap-2">
       <button class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="abrirTabelasRolagem()">Tabelas de Rolagem</button>
@@ -75,6 +75,7 @@
         <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="lendas" onclick="mudarAbaMundo('lendas')">Lendas</button>
         <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="mapa" onclick="mudarAbaMundo('mapa')">Mapa</button>
         <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="linhaTempo" onclick="mudarAbaMundo('linhaTempo')">Linha do Tempo</button>
+        <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="campanhas" onclick="mudarAbaMundo('campanhas')">Campanhas</button>
       </div>
       <div id="mundo-conteudo" class="hidden flex-1 overflow-y-auto"></div>
       <div id="seletor-mundos" class="glass p-8">
@@ -83,26 +84,6 @@
           <button class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg transition" onclick="abrirModalNovoMundo()">+ Criar Mundo</button>
         </div>
         <div id="lista-mundos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-      </div>
-    </section>
-
-    <section id="view-campanhas" class="hidden flex-col h-full">
-      <div id="campanha-header" class="hidden glass p-6 mb-4 flex justify-between items-center">
-        <div>
-          <h2 class="text-2xl font-serif text-white" id="campanha-nome-titulo">Nome da Campanha</h2>
-          <p class="text-xs text-[#94a3b8] uppercase tracking-widest mt-1" id="campanha-mundo-nome">Mundo: ...</p>
-        </div>
-        <button class="text-sm text-red-400 hover:text-red-300 transition" onclick="fecharCampanha()">Fechar Campanha</button>
-      </div>
-      <div id="campanha-abas" class="hidden flex gap-2 mb-4 flex-wrap">
-        <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium text-white bg-blue-600/20 border border-blue-500/30 transition" data-aba="dashboard" onclick="mudarAbaCampanha('dashboard')">Painel de Controle</button>
-        <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="personagens" onclick="mudarAbaCampanha('personagens')">Personagens</button>
-        <button class="aba-campanha px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="aventuras" onclick="mudarAbaCampanha('aventuras')">Aventuras & Arcos</button>
-      </div>
-      <div id="campanha-conteudo" class="hidden flex-1 overflow-y-auto"></div>
-      <div id="seletor-campanhas" class="glass p-8">
-        <h2 class="text-xl font-serif text-white mb-4">Selecione um Mundo para ver as Campanhas</h2>
-        <div id="lista-mundos-campanha" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
       </div>
     </section>
   </main>
