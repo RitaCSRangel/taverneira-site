@@ -26,13 +26,11 @@ router.get('/historico', (req, res) => {
   res.json({ rps: j.getUltimosRPs(limit), itens: j.getUltimosItens(limit) });
 });
 
-// NOVO: Adicionar / Remover RP pelo próprio jogador
 router.post('/rp', (req, res) => {
   const { valor, descricao, tipo } = req.body;
   const n = Number(valor);
-  
   if (!Number.isFinite(n) || n <= 0) return res.status(400).json({ error: 'Valor inválido.' });
-  if (!descricao || descricao.trim().length < 3) return res.status(400).json({ error: 'Descreva o motivo (mín. 3 caracteres).' });
+  if (!descricao || descricao.trim().length < 3) return res.status(400).json({ error: 'Descreva o motivo.' });
 
   const j = req.user;
   if (tipo === 'remove') {
@@ -62,11 +60,29 @@ router.post('/mochila/usar', (req, res) => {
 router.get('/loja', (req, res) => {
   const todos = loja.getTodosItens();
   const mesAtual = new Date().getMonth() + 1;
+  const j = req.user;
+
+  // Função para verificar limite e adicionar a flag
+  const processarItens = (itensArray) => {
+    return (itensArray || []).map(item => {
+      let limiteAtingido = false;
+      if (item.limite && item.limite > 0) {
+        // Conta quantos desse item o jogador tem na mochila
+        const qtdAtual = j.mochila.filter(entry => entry.item.nome === item.nome).length;
+        if (qtdAtual >= item.limite) {
+          limiteAtingido = true;
+        }
+      }
+      return { ...item, limiteAtingido };
+    });
+  };
+
   const itensMes = (todos.mes || []).filter(i => !i.mes || i.mes === mesAtual);
+  
   res.json({ 
-    permanentes: todos.permanentes, 
-    mes: itensMes,
-    especiais: todos.especiais || []
+    permanentes: processarItens(todos.permanentes), 
+    mes: processarItens(itensMes),
+    especiais: processarItens(todos.especiais || [])
   });
 });
 
@@ -75,6 +91,14 @@ router.post('/loja/comprar', (req, res) => {
   const { itemId } = req.body;
   const item = loja.getItemPorId(itemId);
   if (!item) return res.status(404).json({ error: 'Item não encontrado.' });
+
+  // Verificação de segurança do limite (servidor)
+  if (item.limite && item.limite > 0) {
+    const qtdAtual = j.mochila.filter(entry => entry.item.nome === item.nome).length;
+    if (qtdAtual >= item.limite) {
+      return res.status(400).json({ error: `Você já atingiu o limite máximo de ${item.limite} unidades deste item.` });
+    }
+  }
 
   const check = podeComprar(j, item);
   if (!check.permitido) return res.status(400).json({ error: check.mensagem });
