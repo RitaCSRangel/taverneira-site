@@ -10,9 +10,9 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Caminhos para os volumes persistentes
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR || __dirname;
 const SESSION_DIR = path.join(DATA_DIR, 'sessions');
-const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads'); // <--- ALINHADO COM O WORLDS.JS
 
 // Sessões
 app.use(session({
@@ -34,7 +34,7 @@ app.use('/admin/worlds', require('./routes/worlds'));
 // Arquivos estáticos padrão (HTML, CSS, JS)
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Rota ESPECIAL para servir as imagens do Volume Persistente
+// Rota para servir as imagens de onde o Multer salvou
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
