@@ -12,8 +12,6 @@
   <style>
     body { font-family: 'Inter', sans-serif; }
     .font-serif { font-family: 'Playfair Display', serif; }
-    .map-pin { position: absolute; transform: translate(-50%, -50%); cursor: grab; transition: transform 0.1s; z-index: 10; }
-    .map-pin:active { cursor: grabbing; z-index: 50; }
   </style>
 </head>
 <body class="flex h-screen p-4 gap-4">
@@ -22,8 +20,8 @@
   <aside class="glass w-64 flex flex-col p-6 animate-enter" style="animation-delay: 0.1s;">
     <h1 class="text-2xl font-serif text-white mb-8">Painel do Mestre</h1>
     <nav class="flex flex-col gap-2">
-      <button id="btn-nav-taverna" class="nav-btn active text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all" onclick="navGlobal('taverna')">Taverna</button>
-      <button id="btn-nav-mundos" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('mundos')">Mundos</button>
+      <button id="btn-nav-taverna" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('taverna')">Taverna</button>
+      <button id="btn-nav-mundos" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all" onclick="navGlobal('mundos')">Mundos</button>
       <button id="btn-nav-tabelas" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('tabelas')">Tabelas de Rolagem</button>
     </nav>
     <div class="mt-auto pt-6 border-t border-white/10 flex flex-col gap-2">
@@ -36,7 +34,7 @@
   <main class="flex-1 overflow-y-auto pr-2 animate-enter" style="animation-delay: 0.2s;">
     
     <!-- ABA TAVERNA -->
-    <section id="view-taverna">
+    <section id="view-taverna" class="hidden">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div class="glass p-6"><p class="text-[11px] text-[#94a3b8] uppercase tracking-widest font-semibold mb-1">Jogadores</p><p class="text-3xl font-serif text-white" id="res-jog">—</p></div>
         <div class="glass p-6"><p class="text-[11px] text-[#94a3b8] uppercase tracking-widest font-semibold mb-1">RPs em circulação</p><p class="text-3xl font-serif text-blue-400" id="res-rp">—</p></div>
@@ -64,7 +62,7 @@
     </section>
 
     <!-- ABA MUNDOS -->
-    <section id="view-mundos" class="hidden flex-col h-full">
+    <section id="view-mundos" class="flex-col h-full">
       
       <!-- Lista de Mundos -->
       <div id="tela-lista-mundos">
@@ -106,16 +104,14 @@
       </div>
     </section>
 
-    <!-- ABA TABELAS (Mantida em branco, caso tenha código JS para ela) -->
+    <!-- ABA TABELAS -->
     <section id="view-tabelas" class="hidden flex-col h-full">
       <div id="conteudo-tabelas"></div>
     </section>
 
   </main>
 
-  <!-- MODAIS E MENUS OCULTOS -->
-  
-  <!-- Menu de Contexto (Botão Direito) -->
+  <!-- MENU DE BOTÃO DIREITO -->
   <div id="menu-contexto" class="hidden fixed bg-[#1a1816] border border-white/10 rounded-lg shadow-2xl py-2 z-[9999] min-w-[150px]">
     <button id="btn-apagar-item" class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition flex items-center gap-2">
       <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
@@ -123,7 +119,7 @@
     </button>
   </div>
 
-  <!-- Modal de Mochila -->
+  <!-- MODAL MOCHILA -->
   <div id="modal-mochila" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
     <div class="glass w-full max-w-2xl p-6 rounded-xl relative max-h-[90vh] overflow-y-auto">
       <button class="absolute top-4 right-4 text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal-mochila').classList.add('hidden')">Fechar</button>
@@ -138,7 +134,7 @@
     </div>
   </div>
 
-  <!-- Modal de Novo Jogador -->
+  <!-- MODAL NOVO JOGADOR -->
   <div id="modal-jogador" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
     <div class="glass w-full max-w-md p-6 rounded-xl relative">
       <h2 class="text-2xl font-serif text-white mb-4">Novo Jogador</h2>
@@ -154,7 +150,7 @@
     </div>
   </div>
 
-  <!-- Modal de Criar/Editar Item -->
+  <!-- MODAL ITEM -->
   <div id="modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
     <div class="glass w-full max-w-lg p-6 rounded-xl relative max-h-[90vh] overflow-y-auto">
       <h2 class="text-2xl font-serif text-white mb-4" id="modal-title">Criar Item</h2>
@@ -217,14 +213,13 @@
     </div>
   </div>
 
-  <!-- Scripts -->
+  <!-- SCRIPTS -->
   <script src="/js/api.js"></script>
   <script src="/js/admin.js"></script>
   <script src="/js/worlds.js"></script>
   <script src="/js/tabelas.js"></script>
   
   <script>
-    // Lógica de navegação global (Mantida do seu site original)
     function navGlobal(view) {
       document.getElementById('view-taverna').classList.add('hidden');
       document.getElementById('view-mundos').classList.add('hidden');
@@ -242,48 +237,57 @@
       if (view === 'tabelas' && typeof renderTabelasView === 'function') renderTabelasView();
     }
 
-    // Função auxiliar para saber se uma string está vazia e exibir o campo do mês
     function toggleMesField() {
       const isMes = document.getElementById('f-tipo').value === 'mes';
       document.getElementById('f-mes').classList.toggle('hidden', !isMes);
     }
 
-    // Modal de criar novo mundo (simplificado)
-    function criarNovoMundo() {
+    async function criarNovoMundo() {
       const nome = prompt("Nome do novo mundo:");
       if (!nome) return;
       const desc = prompt("Descrição curta:");
       
-      fetch('/admin/worlds', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ nome: nome, descricao: desc || '' })
-      }).then(res => {
+      try {
+        const res = await fetch('/admin/worlds', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome: nome, descricao: desc || '' })
+        });
         if(res.ok) {
-          alert("Mundo criado!");
+          if (typeof toast === 'function') toast('Mundo criado!', 'success');
           if (typeof carregarMundos === 'function') carregarMundos();
         } else {
-          alert("Erro ao criar mundo.");
+          if (typeof toast === 'function') toast('Erro ao criar mundo.', 'error');
         }
-      });
+      } catch (e) {
+        alert("Erro ao criar mundo.");
+      }
     }
 
-    // Upload da capa do mundo
     async function uploadCapa(input) {
       if (!input.files || input.files.length === 0) return;
       const formData = new FormData(); 
       formData.append('image', input.files[0]);
       
-      const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
-      if (res.ok) { 
-        const data = await res.json(); 
-        if (typeof mundoAtual !== 'undefined' && mundoAtual) {
-          mundoAtual.capa = data.url;
-          if (typeof salvarMundo === 'function') await salvarMundo();
-          if (typeof toast === 'function') toast('Capa atualizada!', 'success');
+      try {
+        const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
+        if (res.ok) { 
+          const data = await res.json(); 
+          if (typeof mundoAtual !== 'undefined' && mundoAtual) {
+            mundoAtual.capa = data.url;
+            if (typeof salvarMundo === 'function') await salvarMundo();
+            if (typeof toast === 'function') toast('Capa atualizada!', 'success');
+          }
         }
+      } catch (e) {
+        alert("Erro ao fazer upload da capa.");
       }
     }
+
+    // Inicializa a tela de Mundos por padrão, já que o botão dela está ativo no HTML
+    document.addEventListener('DOMContentLoaded', () => {
+      navGlobal('mundos');
+    });
   </script>
 </body>
 </html>
