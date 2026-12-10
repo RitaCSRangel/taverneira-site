@@ -23,8 +23,7 @@ router.use(requireAdmin);
 router.get('/', async (req, res) => {
   try {
     const mundos = await db.getMundos();
-    // O frontend espera um objeto com a propriedade "lista"
-    res.json({ lista: mundos }); 
+    res.json(mundos); // Envia um Array puro, consertando o erro .map() no frontend
   } catch (error) {
     console.error('Erro ao listar mundos:', error);
     res.status(500).json({ error: 'Erro ao carregar mundos.' });
@@ -52,7 +51,10 @@ router.post('/', async (req, res) => {
     const id = await db.criarMundo(nome, dados);
     res.json({ id, success: true });
   } catch (error) {
-    console.error('❌ ERRO AO CRIAR MUNDO NO BANCO:', error); // Isso vai aparecer no log!
+    console.error('❌ ERRO AO CRIAR MUNDO NO BANCO:', error);
+    if (error.code === 'ER_DUP_ENTRY') {
+      return res.status(400).json({ error: 'Já existe um mundo com esse nome. Escolha outro.' });
+    }
     res.status(500).json({ error: 'Erro interno ao criar o mundo.' });
   }
 });

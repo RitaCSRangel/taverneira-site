@@ -113,29 +113,28 @@ const db = {
     await pool.execute('DELETE FROM transacoes WHERE id = ?', [id]);
   },
 
-  // --- MUNDOS ---
-  // --- MUNDOS ---
+  // --- MUNDOS (CORRIGIDO PARA EVITAR ERRO DE JSON DUPLICADO) ---
   getMundos: async () => {
     const [rows] = await pool.execute('SELECT * FROM mundos');
     return rows.map(r => {
       let dadosObj = r.dados;
-      if (typeof r.dados === 'string') {
-        try { dadosObj = JSON.parse(r.dados); } catch(e) {}
+      // Se o banco retornar string, a gente converte. Se já for objeto, usa direto.
+      if (typeof dadosObj === 'string') {
+        try { dadosObj = JSON.parse(dadosObj); } catch(e) { dadosObj = {}; }
       }
       return { id: r.id, ...dadosObj };
     });
   },
-  
   getMundoPorId: async (id) => {
     const [rows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [id]);
     if (!rows[0]) return null;
+    
     let dadosObj = rows[0].dados;
-    if (typeof rows[0].dados === 'string') {
-      try { dadosObj = JSON.parse(rows[0].dados); } catch(e) {}
+    if (typeof dadosObj === 'string') {
+      try { dadosObj = JSON.parse(dadosObj); } catch(e) { dadosObj = {}; }
     }
     return { id: rows[0].id, ...dadosObj };
   },
-  
   criarMundo: async (nome, dados) => {
     dados.nome = nome;
     const [res] = await pool.execute('INSERT INTO mundos (nome, dados) VALUES (?, ?)', [nome, JSON.stringify(dados)]);
