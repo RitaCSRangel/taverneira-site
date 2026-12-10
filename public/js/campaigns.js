@@ -611,15 +611,26 @@ function getHTMLQuests() {
 function editarQuest(arIndex, qIndex = -1) {
   const isNovo = qIndex === -1;
   const ar = campanhaAtual.arcos[arIndex];
+  if (!ar) return toast('Erro: Arco não encontrado.', 'error'); // Previne erro se o arco sumir
+
   const q = isNovo 
-    ? { nome:'', objetivoGeral:'', premissa:'', conflito:'', status:'ativa', tipo:'individual', prioridade:'media', conexoes:{personagens:[],locais:[],faccoes:[],lendas:[]} } 
+    ? { nome:'', objetivoGeral:'', premissa:'', conflito:'', status:'ativa', tipo:'individual', prioridade:'media', conexoes:{} } 
     : JSON.parse(JSON.stringify(ar.quests[qIndex]));
 
-  if (!q.conexoes) q.conexoes = {personagens:[],locais:[],faccoes:[],lendas:[]};
+  // BLINDAGEM: Garante que todas as listas de conexões existam para não travar a tela
+  if (!q.conexoes) q.conexoes = {};
+  if (!q.conexoes.personagens) q.conexoes.personagens = [];
+  if (!q.conexoes.locais) q.conexoes.locais = [];
+  if (!q.conexoes.faccoes) q.conexoes.faccoes = [];
+  if (!q.conexoes.lendas) q.conexoes.lendas = [];
+
+  // Esconde o modal do Arco temporariamente para não bugar a tela
+  const modalArco = document.getElementById('modal-view-arco');
+  if (modalArco) { modalArco.classList.add('hidden'); modalArco.classList.remove('flex'); }
 
   const html = `
     <div class="space-y-4">
-      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Quest</label><input type="text" id="q-nome" value="${q.nome}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
+      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Quest</label><input type="text" id="q-nome" value="${q.nome || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
       
       <div class="grid grid-cols-2 gap-4">
         <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo</label><select id="q-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"><option value="individual" ${q.tipo === 'individual' ? 'selected' : ''}>Individual</option><option value="grupo" ${q.tipo === 'grupo' ? 'selected' : ''}>Grupo</option></select></div>
@@ -689,8 +700,11 @@ function editarQuest(arIndex, qIndex = -1) {
     if (isNovo) ar.quests.push(novaQuest);
     else ar.quests[qIndex] = novaQuest;
     
-    salvarMundo(); fecharModal(); 
-    if (document.getElementById('modal-view-arco') && document.getElementById('modal-view-arco').classList.contains('flex')) {
+    salvarMundo(); 
+    fecharModal(); 
+    
+    // Reabre o modal do arco se a gente tiver escondido ele
+    if (modalArco) {
       abrirVisualArco(arIndex); 
     } else {
       renderizarAbaMundo();
@@ -918,10 +932,12 @@ function removerSessao(arIndex, sIndex) {
 
 function renderBadgeSelect(id, label, items, selected) {
   const allItems = (items || []).map(i => i.nome || i);
-  const badgesHtml = selected.map(val => `
+  const safeSelected = selected || []; // BLINDAGEM AQUI
+  
+  const badgesHtml = safeSelected.map(val => `
     <span class="inline-flex items-center gap-1.5 bg-[#1a1816] border border-white/20 text-white text-[11px] px-2.5 py-1 rounded-md">
       ${val} 
-      <button onclick="removeBadgeSelect('${id}', '${val.replace(/'/g, "\\'")}', this)" class="text-red-400 hover:text-red-300 transition text-[10px]">X</button>
+      <button onclick="removeBadgeSelect('${id}', '${String(val).replace(/'/g, "\\'")}', this)" class="text-red-400 hover:text-red-300 transition text-[10px]">X</button>
     </span>
   `).join('');
 
@@ -933,9 +949,9 @@ function renderBadgeSelect(id, label, items, selected) {
       </div>
       <select onchange="addBadgeSelect('${id}', this)" data-items='${JSON.stringify(allItems)}' class="w-full bg-black/40 border border-white/10 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-blue-500 cursor-pointer mt-1">
         <option value="" disabled selected>+ Adicionar ${label}...</option>
-        ${allItems.filter(x => !selected.includes(x)).map(x => `<option value="${x}">${x}</option>`).join('')}
+        ${allItems.filter(x => !safeSelected.includes(x)).map(x => `<option value="${x}">${x}</option>`).join('')}
       </select>
-      <input type="hidden" id="${id}" value='${JSON.stringify(selected).replace(/'/g, "&apos;")}'>
+      <input type="hidden" id="${id}" value='${JSON.stringify(safeSelected).replace(/'/g, "&apos;")}'>
     </div>
   `;
 }
