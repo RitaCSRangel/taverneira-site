@@ -1,121 +1,63 @@
 const express = require('express');
-const { requireAuth } = require('../middleware/auth');
-const { db } = require('../utils/db');
-const loja = require('../utils/loja');
-const { calcularOcupacaoMochila, podeComprar } = require('../utils/mochila');
-const minigames = require('../utils/minigames');
-
 const router = express.Router();
-router.use(requireAuth);
+const { db } = require('../utils/db');
+const { requireAuth } = require('./auth');
 
-router.get('/me', (req, res) => {
-  res.json({ id: req.user.id, username: req.user.username, isAdmin: req.user.isAdmin });
+router.get('/me', requireAuth, (req, res) => res.json(req.user));
+router.get('/perfil', requireAuth, async (req, res) => {
+  const mochila = await db.getMochila(req.user.id);
+  res.json({ bolsinha: req.user.bolsinha, faltas: req.user.faltas, totalItens: mochila.length });
 });
 
-router.get('/perfil', (req, res) => {
-  const j = req.user;
-  res.json({
-    id: j.id, username: j.username, bolsinha: j.bolsinha, faltas: j.faltas,
-    totalItens: j.mochila.length
-  });
-});
-
-router.get('/historico', (req, res) => {
-  const limit = Math.min(parseInt(req.query.limit) || 10, 50);
-  const j = req.user;
-  res.json({ rps: j.getUltimosRPs(limit), itens: j.getUltimosItens(limit) });
-});
-
-router.post('/rp', (req, res) => {
+router.post('/rp', requireAuth, async (req, res) => {
   const { valor, descricao, tipo } = req.body;
-  const n = Number(valor);
-  if (!Number.isFinite(n) || n <= 0) return res.status(400).json({ error: 'Valor inválido.' });
-  if (!descricao || descricao.trim().length < 3) return res.status(400).json({ error: 'Descreva o motivo.' });
-
-  const j = req.user;
-  if (tipo === 'remove') {
-    if (!j.removerRP(n, descricao)) return res.status(400).json({ error: 'Saldo insuficiente.' });
-  } else {
-    j.adicionarRP(n, descricao);
-  }
-  db.save();
-  res.json({ ok: true, bolsinha: j.bolsinha });
+  try {
+    const novoSaldo = await db.ajustarRP(req.user.id, valor, tipo, descricao);
+    res.json({ bolsinha: novoSaldo });
+  } catch (e) { res.status(500).json({ error: 'Erro ao ajustar RP' }); }
 });
 
-router.get('/mochila', (req, res) => {
-  const j = req.user;
-  const { espacosOcupados, grupos } = calcularOcupacaoMochila(j.mochila);
-  res.json({ itens: j.mochila, espacosOcupados, grupos, maxEspacos: 5 });
+router.get('/historico', requireAuth, async (req, res) => {
+  const limit = req.query.limit || 25;
+  const [rps] = await db.pool.execute('SELECT * FROM transacoes WHERE jogador_id = ? ORDER BY data DESC LIMIT ?', [req.user.id, String(limit)]);
+  res.json({ rps: rps, itens: [] }); // 'itens' vazio para não quebrar seu dashboard
 });
 
-router.post('/mochila/usar', (req, res) => {
-  const j = req.user;
-  const { itemNome } = req.body;
-  const entry = j.removerItem(itemNome);
-  if (!entry) return res.status(404).json({ error: 'Item não encontrado na mochila.' });
-  db.save();
-  res.json({ ok: true, item: entry.item.nome, bolsinha: j.bolsinha });
-});
-
-router.get('/loja', (req, res) => {
-  const todos = loja.getTodosItens();
-  const mesAtual = new Date().getMonth() + 1;
-  const j = req.user;
-
-  // Função para verificar limite e adicionar a flag
-  const processarItens = (itensArray) => {
-    return (itensArray || []).map(item => {
-      let limiteAtingido = false;
-      if (item.limite && item.limite > 0) {
-        // Conta quantos desse item o jogador tem na mochila
-        const qtdAtual = j.mochila.filter(entry => entry.item.nome === item.nome).length;
-        if (qtdAtual >= item.limite) {
-          limiteAtingido = true;
-        }
-      }
-      return { ...item, limiteAtingido };
-    });
-  };
-
-  const itensMes = (todos.mes || []).filter(i => !i.mes || i.mes === mesAtual);
-  
-  res.json({ 
-    permanentes: processarItens(todos.permanentes), 
-    mes: processarItens(itensMes),
-    especiais: processarItens(todos.especiais || [])
+router.get('/mochila', requireAuth, async (req, res) => {
+  const items = await db.getMochila(req.user.id);
+  const grupos = { normal: {}, pesado: {}, leve: {} };
+  items.forEach(i => {
+    const cat = i.peso === 'pesado' ? 'pesado' : i.peso === 'leve' ? 'leve' : 'normal';
+    if (!grupos[cat][i.nome]) grupos[cat][i.nome] = { qtd: 0, item: i };
+    grupos[cat][i.nome].qtd++;
   });
+  res.json({ espacosOcupados: items.length, maxEspacos: 5, grupos });
 });
 
-router.post('/loja/comprar', (req, res) => {
-  const j = req.user;
+router.post('/mochila/usar', requireAuth, async (req, res) => {
+  await db.removeItemMochilaPorNome(req.user.id, req.body.itemNome);
+  res.json({ success: true });
+});
+
+router.get('/loja', requireAuth, async (req, res) => {
+  const itens = await db.getItens();
+  const resData = { permanentes: [], especiais: [], mes: [] };
+  itens.forEach(i => {
+    if (i.tipo === 'especial') resData.especiais.push(i);
+    else if (i.tipo === 'mes') resData.mes.push(i);
+    else resData.permanentes.push(i);
+  });
+  res.json(resData);
+});
+
+router.post('/loja/comprar', requireAuth, async (req, res) => {
   const { itemId } = req.body;
-  const item = loja.getItemPorId(itemId);
-  if (!item) return res.status(404).json({ error: 'Item não encontrado.' });
-
-  // Verificação de segurança do limite (servidor)
-  if (item.limite && item.limite > 0) {
-    const qtdAtual = j.mochila.filter(entry => entry.item.nome === item.nome).length;
-    if (qtdAtual >= item.limite) {
-      return res.status(400).json({ error: `Você já atingiu o limite máximo de ${item.limite} unidades deste item.` });
-    }
-  }
-
-  const check = podeComprar(j, item);
-  if (!check.permitido) return res.status(400).json({ error: check.mensagem });
-
-  j.removerRP(item.preco, `Compra: ${item.nome}`);
-  j.adicionarItem(item, 'compra própria');
-  db.save();
-  res.json({ ok: true, item: item.nome, saldo: j.bolsinha });
-});
-
-router.get('/minigames', (req, res) => res.json(minigames.listar()));
-
-router.post('/minigames/jogar', (req, res) => {
-  const { gameId, aposta } = req.body;
-  const result = minigames.jogar(req.user.id, gameId, Number(aposta));
-  if (result.erro) return res.status(400).json(result);
-  res.json({ ...result, saldo: db.getJogador(req.user.id).bolsinha });
+  const [item] = await db.pool.execute('SELECT * FROM itens WHERE id = ?', [itemId]);
+  if (!item[0] || req.user.bolsinha < item[0].preco) return res.status(400).json({ error: 'Saldo insuficiente' });
+  
+  await db.ajustarRP(req.user.id, item[0].preco, 'remove', `Comprou: ${item[0].nome}`);
+  await db.addItemMochila(req.user.id, itemId);
+  res.json({ success: true });
 });
 
 module.exports = router;
