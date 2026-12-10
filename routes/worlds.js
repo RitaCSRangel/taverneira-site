@@ -72,6 +72,32 @@ router.put('/:id', async (req, res) => {
   }
 });
 
+// Rota de upload de imagem (aceita ID opcional)
+router.post('/:id/upload', upload.single('image'), async (req, res) => { // Rota específica para o mundo
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Sem imagem' });
+    const newPath = req.file.path + path.extname(req.file.originalname);
+    fs.renameSync(req.file.path, newPath);
+    const imageUrl = `/uploads/${req.file.filename}${path.extname(req.file.originalname)}`;
+    
+    // Opcional: Salvar a url do mapa direto no banco se o mundo existir
+    try {
+      const [rows] = await db.pool.execute('SELECT dados FROM mundos WHERE id = ?', [req.params.id]);
+      if (rows.length > 0) {
+        let dados = typeof rows[0].dados === 'string' ? JSON.parse(rows[0].dados) : rows[0].dados;
+        dados.mapaUrl = imageUrl;
+        await db.pool.execute('UPDATE mundos SET dados = ? WHERE id = ?', [JSON.stringify(dados), req.params.id]);
+      }
+    } catch(e) { console.error("Erro ao salvar URL do mapa no banco:", e); }
+
+    res.json({ url: imageUrl });
+  } catch (err) {
+    console.error("Erro no upload:", err);
+    res.status(500).json({ error: 'Erro no upload' });
+  }
+});
+
+// Mantém a rota antiga caso outras partes do sistema a usem
 router.post('/upload', upload.single('image'), (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Sem imagem' });
