@@ -20,8 +20,8 @@
   <aside class="glass w-64 flex flex-col p-6 animate-enter" style="animation-delay: 0.1s;">
     <h1 class="text-2xl font-serif text-white mb-8">Painel do Mestre</h1>
     <nav class="flex flex-col gap-2">
-      <button id="btn-nav-taverna" class="nav-btn active text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all" onclick="navGlobal('taverna')">Taverna</button>
-      <button id="btn-nav-mundos" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('mundos')">Mundos</button>
+      <button id="btn-nav-taverna" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('taverna')">Taverna</button>
+      <button id="btn-nav-mundos" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all" onclick="navGlobal('mundos')">Mundos</button>
       <button id="btn-nav-tabelas" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('tabelas')">Tabelas de Rolagem</button>
     </nav>
     <div class="mt-auto pt-6 border-t border-white/10 flex flex-col gap-2">
@@ -34,7 +34,7 @@
   <main class="flex-1 overflow-y-auto pr-2 animate-enter" style="animation-delay: 0.2s;">
     
     <!-- ABA TAVERNA -->
-    <section id="view-taverna" class="flex-col">
+    <section id="view-taverna" class="hidden flex-col">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div class="glass p-6"><p class="text-[11px] text-[#94a3b8] uppercase tracking-widest font-semibold mb-1">Jogadores</p><p class="text-3xl font-serif text-white" id="res-jog">—</p></div>
         <div class="glass p-6"><p class="text-[11px] text-[#94a3b8] uppercase tracking-widest font-semibold mb-1">RPs em circulação</p><p class="text-3xl font-serif text-blue-400" id="res-rp">—</p></div>
@@ -62,8 +62,7 @@
     </section>
 
     <!-- ABA MUNDOS -->
-    <section id="view-mundos" class="hidden flex-col h-full">
-      <!-- Lista de Mundos -->
+    <section id="view-mundos" class="flex-col h-full">
       <div id="tela-lista-mundos">
         <div class="flex justify-between items-center mb-6">
           <h2 class="text-2xl font-serif text-white">Seus Mundos</h2>
@@ -74,7 +73,6 @@
         </div>
       </div>
 
-      <!-- Mundo Aberto -->
       <div id="tela-mundo-aberto" class="hidden">
         <div id="mundo-header" class="glass p-6 mb-4 flex justify-between items-center">
           <div>
@@ -82,8 +80,6 @@
             <p class="text-xs text-[#94a3b8] uppercase tracking-widest mt-1">Gerenciador de Mundo</p>
           </div>
           <div class="flex gap-3 items-center">
-            <input type="file" id="upload-capa" class="hidden" accept="image/*" onchange="uploadCapaMundo(this)">
-            <button class="text-xs bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded border border-white/10 transition" onclick="document.getElementById('upload-capa').click()">Alterar Capa</button>
             <button class="text-sm text-red-400 hover:text-red-300 transition ml-2" onclick="fecharMundo()">Fechar Mundo</button>
           </div>
         </div>
@@ -97,17 +93,13 @@
           <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="campanhas" onclick="mudarAbaMundo('campanhas')">Campanhas</button>
         </div>
 
-        <div id="conteudo-mundo" class="flex-1">
-          <!-- O conteúdo da aba ativa vai aqui -->
-        </div>
+        <div id="conteudo-mundo" class="flex-1"></div>
       </div>
     </section>
 
-    <!-- ABA TABELAS -->
     <section id="view-tabelas" class="hidden flex-col h-full">
       <div id="conteudo-tabelas"></div>
     </section>
-
   </main>
 
   <!-- MENU DE BOTÃO DIREITO -->
@@ -118,22 +110,19 @@
     </button>
   </div>
 
-  <!-- MODAL MOCHILA -->
+  <!-- MODAIS -->
   <div id="modal-mochila" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
     <div class="glass w-full max-w-2xl p-6 rounded-xl relative max-h-[90vh] overflow-y-auto">
       <button class="absolute top-4 right-4 text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal-mochila').classList.add('hidden')">Fechar</button>
       <h2 class="text-2xl font-serif text-white mb-4" id="mochila-title">Mochila</h2>
-      
       <div class="mb-6 flex gap-2">
         <select id="add-item-select" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></select>
         <button class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition" onclick="adicionarItemMochila()">Adicionar</button>
       </div>
-      
       <div id="mochila-lista" class="space-y-2"></div>
     </div>
   </div>
 
-  <!-- MODAL NOVO JOGADOR -->
   <div id="modal-jogador" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
     <div class="glass w-full max-w-md p-6 rounded-xl relative">
       <h2 class="text-2xl font-serif text-white mb-4">Novo Jogador</h2>
@@ -149,18 +138,15 @@
     </div>
   </div>
 
-  <!-- MODAL ITEM -->
   <div id="modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
     <div class="glass w-full max-w-lg p-6 rounded-xl relative max-h-[90vh] overflow-y-auto">
       <h2 class="text-2xl font-serif text-white mb-4" id="modal-title">Criar Item</h2>
       <input type="hidden" id="f-id">
-      
       <div class="space-y-4">
         <div class="grid grid-cols-2 gap-4">
           <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome</label><input type="text" id="f-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
           <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Preço (RP)</label><input type="number" id="f-preco" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
         </div>
-        
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo (Aba)</label>
@@ -188,7 +174,6 @@
             </select>
           </div>
         </div>
-        
         <div class="grid grid-cols-2 gap-4">
           <div>
             <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Peso</label>
@@ -200,11 +185,9 @@
           </div>
           <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Limite de Compra</label><input type="number" id="f-limite" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white" placeholder="Opcional"></div>
         </div>
-        
         <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição</label><textarea id="f-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none"></textarea></div>
         <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Restrições (Opcional)</label><input type="text" id="f-restr" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
       </div>
-      
       <div class="flex justify-end gap-2 mt-6">
         <button class="px-4 py-2 rounded-lg text-sm text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal').classList.add('hidden')">Cancelar</button>
         <button class="px-6 py-2 rounded-lg text-sm bg-blue-600 text-white hover:bg-blue-500" onclick="salvarItem()">Salvar</button>
@@ -216,38 +199,25 @@
   <script src="/js/api.js"></script>
   <script src="/js/admin.js"></script>
   <script src="/js/worlds.js"></script>
-  <script src="/js/tabelas.js"></script>
   
   <script>
+    // Função de navegação isolada para não conflitar com o admin.js
     function navGlobal(view) {
-      // Esconde todas as seções
       document.getElementById('view-taverna').classList.add('hidden');
       document.getElementById('view-mundos').classList.add('hidden');
       document.getElementById('view-tabelas').classList.add('hidden');
       
-      // Mostra a seção clicada
-      const viewEl = document.getElementById('view-' + view);
-      if (viewEl) {
-        viewEl.classList.remove('hidden');
-        if(view === 'mundos') viewEl.classList.add('flex');
-        if(view === 'taverna') viewEl.classList.add('flex');
-      }
+      document.getElementById('view-' + view).classList.remove('hidden');
+      if(view === 'mundos' || view === 'taverna') document.getElementById('view-' + view).classList.add('flex');
       
-      // Atualiza o visual dos botões do menu
       document.querySelectorAll('.nav-btn[onclick^="navGlobal"]').forEach(btn => {
         btn.className = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all';
       });
-      const btnAtivo = document.getElementById('btn-nav-' + view);
-      if (btnAtivo) {
-        btnAtivo.className = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all';
-      }
+      document.getElementById('btn-nav-' + view).className = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all';
       
-      // Chama as funções de carregamento de cada tela
-      if (view === 'mundos' && typeof carregarMundos === 'function') carregarMundos();
-      if (view === 'tabelas' && typeof renderTabelasView === 'function') renderTabelasView();
+      if (view === 'mundos') carregarMundos();
       if (view === 'taverna' && typeof carregarDashboard === 'function') {
-        carregarDashboard();
-        carregarItens();
+         carregarDashboard(); carregarItens();
       }
     }
 
@@ -267,40 +237,13 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ nome: nome, descricao: desc || '' })
         });
-        if(res.ok) {
-          if (typeof toast === 'function') toast('Mundo criado!', 'success');
-          if (typeof carregarMundos === 'function') carregarMundos();
-        } else {
-          if (typeof toast === 'function') toast('Erro ao criar mundo.', 'error');
-        }
-      } catch (e) {
-        alert("Erro ao criar mundo.");
-      }
+        if(res.ok) carregarMundos();
+      } catch (e) { alert("Erro ao criar mundo."); }
     }
 
-    async function uploadCapaMundo(input) {
-      if (!input.files || input.files.length === 0) return;
-      const formData = new FormData(); 
-      formData.append('image', input.files[0]);
-      
-      try {
-        const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
-        if (res.ok) { 
-          const data = await res.json(); 
-          if (typeof mundoAtual !== 'undefined' && mundoAtual) {
-            mundoAtual.capa = data.url;
-            if (typeof salvarMundo === 'function') await salvarMundo();
-            if (typeof toast === 'function') toast('Capa atualizada!', 'success');
-          }
-        }
-      } catch (e) {
-        alert("Erro ao fazer upload da capa.");
-      }
-    }
-
-    // Inicia na Taverna por padrão
+    // ABRE A TELA DE MUNDOS ASSIM QUE O SITE CARREGA
     document.addEventListener('DOMContentLoaded', () => {
-      navGlobal('taverna');
+      navGlobal('mundos');
     });
   </script>
 </body>
