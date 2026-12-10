@@ -8,8 +8,7 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0,
-  family: 4 
+  queueLimit: 0
 });
 
 const db = {
@@ -19,7 +18,7 @@ const db = {
       console.log('✅ Conectado ao MariaDB com sucesso!');
       conn.release();
     } catch (err) {
-      console.error('❌ Erro fatal no banco:', err.message);
+      console.error('❌ Erro fatal no banco. Detalhes:', err); 
       throw err;
     }
   },
@@ -139,4 +138,5 @@ const db = {
   
   pool
 };
+
 module.exports = { db };
