@@ -1162,10 +1162,15 @@ function fecharModalPin() {
 }
 
 async function uploadMapa(input) {
-  if (!input.files || input.files.length === 0) return;
   const formData = new FormData(); formData.append('mapa', input.files[0]);
   const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, { method: 'POST', body: formData });
-  if (res.ok) { const data = await res.json(); mundoAtual.mapa.imagem = data.url; renderizarAbaMundo(); toast('Mapa atualizado!', 'success'); }
+  if (res.ok) { 
+    const data = await res.json(); 
+        mundoAtual.mapaImagem = data.url; // Salva a URL no objeto
+    salvarMundo(); // Manda para o banco MariaDB (que está esperando o clique ou já salva automático)
+    document.getElementById('mapa-img').src = data.url; // ISSO MOSTRA NA TELA
+    toast('Imagem carregada!', 'success'); 
+  }
 }
 
 function renderLinhaTempo(c) {
