@@ -9,11 +9,10 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Define a pasta base de dados/uploads
-const DATA_DIR = process.env.DATA_DIR || __dirname;
+// Caminhos persistentes
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const SESSION_DIR = path.join(DATA_DIR, 'sessions');
-// Se estiver no ZentexNode e tiver a pasta public, ele usa ela. Senão, usa a raiz.
-const UPLOAD_DIR = process.env.DATA_DIR ? path.join(DATA_DIR, 'uploads') : path.join(__dirname, 'public/uploads');
+const UPLOAD_DIR = path.join(DATA_DIR, 'imagens_mundos'); // Pasta de imagens
 
 app.use(session({
   store: new FileStore({ path: SESSION_DIR, ttl: 2592000, retries: 0, logFn: () => {} }),
@@ -32,7 +31,7 @@ app.use('/admin/worlds', require('./routes/worlds'));
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Rota que permite ler as imagens salvas
+// Rota para servir as imagens salvas no disco persistente
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));

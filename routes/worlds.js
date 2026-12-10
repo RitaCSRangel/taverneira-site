@@ -6,8 +6,9 @@ const fs = require('fs');
 const { db } = require('../utils/db');
 const { requireAdmin } = require('./auth');
 
-const baseDir = process.env.DATA_DIR ? process.env.DATA_DIR : path.join(__dirname, '../public');
-const uploadDir = path.join(baseDir, 'uploads');
+// No topo do arquivo, substitua a configuração do multer por esta:
+const baseDir = process.env.DATA_DIR || path.join(__dirname, '..');
+const uploadDir = path.join(baseDir, 'imagens_mundos');
 
 if (!fs.existsSync(uploadDir)) {
   fs.mkdirSync(uploadDir, { recursive: true });
@@ -17,6 +18,7 @@ const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
   filename: (req, file, cb) => cb(null, Date.now() + path.extname(file.originalname))
 });
+
 const upload = multer({ storage });
 
 const uploadMiddleware = (req, res, next) => {

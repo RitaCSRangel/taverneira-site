@@ -38,7 +38,7 @@ function navGlobal(view) {
   if (btnTab) btnTab.className = baseClass;
 
   if (view === 'taverna') { if (btnTav) btnTav.className = activeClass; }
-  if (view === 'mundos')  { if (btnMun) btnMun.className = activeClass; carregarMundos(); }
+  if (view === 'mundos') { if (btnMun) btnMun.className = activeClass; carregarMundos(); }
   if (view === 'tabelas') { if (btnTab) btnTab.className = activeClass; if (typeof renderTabelasView === 'function') renderTabelasView(); }
 }
 // --- GERENCIAMENTO DE MUNDOS ---
@@ -46,7 +46,7 @@ async function carregarMundos() {
   if (mundoAtual) return;
   const res = await fetch('/admin/worlds');
   mundosLista = await res.json();
-  
+
   document.getElementById('seletor-mundos').classList.remove('hidden');
   document.getElementById('mundo-header').classList.add('hidden');
   document.getElementById('mundo-abas').classList.add('hidden');
@@ -104,7 +104,7 @@ function mudarAbaMundo(aba) {
   abaAtual = aba;
   document.querySelectorAll('.aba-mundo').forEach(b => { b.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition'; });
   const btnAtivo = document.querySelector(`.aba-mundo[data-aba="${aba}"]`);
-  if(btnAtivo) btnAtivo.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-white bg-blue-600/20 border border-blue-500/30 transition';
+  if (btnAtivo) btnAtivo.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-white bg-blue-600/20 border border-blue-500/30 transition';
   renderizarAbaMundo();
 }
 
@@ -192,7 +192,7 @@ async function uploadImgTempLenda(input) {
 // ==========================================
 function renderLocais(c) {
   const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=400&auto=format&fit=crop';
-  
+
   c.innerHTML = `
     <div class="flex justify-between items-center mb-6">
       <h3 class="text-lg font-serif text-white">Locais</h3>
@@ -219,7 +219,7 @@ function abrirVisualLocal(index) {
   const l = mundoAtual.locais[index];
   localIndexAtual = index;
   const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&auto=format&fit=crop';
-  
+
   document.getElementById('vl-img').src = l.imagem || fallbackImg;
   document.getElementById('vl-nome').textContent = l.nome;
   document.getElementById('vl-desc').textContent = l.descricao || 'Nenhuma descrição registrada.';
@@ -232,7 +232,7 @@ function abrirVisualLocal(index) {
   `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
 
   const renderLinks = (arr) => arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${nome}</span>`).join('');
-  
+
   document.getElementById('vl-links-personagens').innerHTML = renderLinks(l.personagens || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum personagem.</span>';
   document.getElementById('vl-links-locais').innerHTML = renderLinks(l.locaisInteresse || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum local.</span>';
   document.getElementById('vl-links-faccoes').innerHTML = renderLinks(l.faccoes || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhuma facção.</span>';
@@ -255,7 +255,7 @@ function mudarParaEdicaoLocal() {
 function editarLocal(index = -1) {
   const isNovo = index === -1;
   if (isNovo) {
-    localEditando = { nome:'', descricao:'', imagem:'', eventos:[], personagens:[], locaisInteresse:[], faccoes:[], lendas:[] };
+    localEditando = { nome: '', descricao: '', imagem: '', eventos: [], personagens: [], locaisInteresse: [], faccoes: [], lendas: [] };
   } else {
     localEditando = JSON.parse(JSON.stringify(mundoAtual.locais[index]));
     if (!localEditando.eventos) localEditando.eventos = [];
@@ -265,7 +265,7 @@ function editarLocal(index = -1) {
     if (!localEditando.lendas) localEditando.lendas = [];
   }
 
-  const input = (id, label, val, type='text') => `
+  const input = (id, label, val, type = 'text') => `
     <div>
       <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
       <input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
@@ -385,7 +385,7 @@ function editarLocal(index = -1) {
 
     if (isNovo) mundoAtual.locais.push(localEditando);
     else mundoAtual.locais[index] = localEditando;
-    
+
     salvarMundo(); fecharModal(); renderizarAbaMundo();
   });
 
@@ -451,7 +451,7 @@ function removerListaLocal(arrayName, index) {
 // ==========================================
 function renderFaccoes(c) {
   const fallbackImg = 'https://images.unsplash.com/photo-1594122230689-45899d9e6f69?q=80&w=400&auto=format&fit=crop';
-  
+
   c.innerHTML = `
     <div class="flex justify-between items-center mb-6">
       <h3 class="text-lg font-serif text-white">Facções</h3>
@@ -478,7 +478,7 @@ function abrirVisualFaccao(index) {
   const f = mundoAtual.faccoes[index];
   faccaoIndexAtual = index;
   const fallbackImg = 'https://images.unsplash.com/photo-1594122230689-45899d9e6f69?q=80&w=800&auto=format&fit=crop';
-  
+
   document.getElementById('vf-img').src = f.imagem || fallbackImg;
   document.getElementById('vf-nome').textContent = f.nome;
   document.getElementById('vf-desc').textContent = f.descricao || 'Nenhuma descrição registrada.';
@@ -490,7 +490,7 @@ function abrirVisualFaccao(index) {
   `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum objetivo traçado.</span>';
 
   const renderLinks = (arr) => arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${nome}</span>`).join('');
-  
+
   document.getElementById('vf-links-membros').innerHTML = renderLinks(f.membros || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum membro.</span>';
   document.getElementById('vf-links-locais').innerHTML = renderLinks(f.locais || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum local.</span>';
 
@@ -511,7 +511,7 @@ function mudarParaEdicaoFaccao() {
 function editarFaccao(index = -1) {
   const isNovo = index === -1;
   if (isNovo) {
-    faccaoEditando = { nome:'', descricao:'', imagem:'', objetivos:[], membros:[], locais:[] };
+    faccaoEditando = { nome: '', descricao: '', imagem: '', objetivos: [], membros: [], locais: [] };
   } else {
     faccaoEditando = JSON.parse(JSON.stringify(mundoAtual.faccoes[index]));
     if (!faccaoEditando.objetivos) faccaoEditando.objetivos = [];
@@ -519,7 +519,7 @@ function editarFaccao(index = -1) {
     if (!faccaoEditando.locais) faccaoEditando.locais = [];
   }
 
-  const input = (id, label, val, type='text') => `
+  const input = (id, label, val, type = 'text') => `
     <div>
       <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
       <input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
@@ -597,7 +597,7 @@ function editarFaccao(index = -1) {
     }
 
     const originalFaccao = isNovo ? null : mundoAtual.faccoes[index];
-    
+
     faccaoEditando.locais.forEach(localNome => {
       const loc = mundoAtual.locais.find(l => l.nome === localNome);
       if (loc) {
@@ -617,7 +617,7 @@ function editarFaccao(index = -1) {
 
     if (isNovo) mundoAtual.faccoes.push(faccaoEditando);
     else mundoAtual.faccoes[index] = faccaoEditando;
-    
+
     salvarMundo(); fecharModal(); renderizarAbaMundo();
   });
 
@@ -680,7 +680,7 @@ function removerListaFaccao(arrayName, index) {
 // ==========================================
 function renderLendas(c) {
   const fallbackImg = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=400&auto=format&fit=crop';
-  
+
   c.innerHTML = `
     <div class="flex justify-between items-center mb-6">
       <h3 class="text-lg font-serif text-white">Lendas</h3>
@@ -707,7 +707,7 @@ function abrirVisualLenda(index) {
   const l = mundoAtual.lendas[index];
   lendaIndexAtual = index;
   const fallbackImg = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=800&auto=format&fit=crop';
-  
+
   document.getElementById('vlend-img').src = l.imagem || fallbackImg;
   document.getElementById('vlend-nome').textContent = l.nome;
   document.getElementById('vlend-desc').textContent = l.descricao || 'Nenhuma descrição registrada.';
@@ -732,13 +732,13 @@ function mudarParaEdicaoLenda() {
 function editarLenda(index = -1) {
   const isNovo = index === -1;
   if (isNovo) {
-    lendaEditando = { nome:'', descricao:'', imagem:'', locais:[] };
+    lendaEditando = { nome: '', descricao: '', imagem: '', locais: [] };
   } else {
     lendaEditando = JSON.parse(JSON.stringify(mundoAtual.lendas[index]));
     if (!lendaEditando.locais) lendaEditando.locais = [];
   }
 
-  const input = (id, label, val, type='text') => `
+  const input = (id, label, val, type = 'text') => `
     <div>
       <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
       <input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
@@ -806,7 +806,7 @@ function editarLenda(index = -1) {
     }
 
     const originalLenda = isNovo ? null : mundoAtual.lendas[index];
-    
+
     lendaEditando.locais.forEach(localNome => {
       const loc = mundoAtual.locais.find(l => l.nome === localNome);
       if (loc) {
@@ -826,7 +826,7 @@ function editarLenda(index = -1) {
 
     if (isNovo) mundoAtual.lendas.push(lendaEditando);
     else mundoAtual.lendas[index] = lendaEditando;
-    
+
     salvarMundo(); fecharModal(); renderizarAbaMundo();
   });
 
@@ -921,15 +921,15 @@ function criarNovaCampanhaMundo() {
     if (!nome) return toast('O nome é obrigatório.', 'error');
 
     if (!mundoAtual.campanhas) mundoAtual.campanhas = [];
-    mundoAtual.campanhas.push({ 
-      id: Date.now().toString(), 
-      nome, 
-      descricao, 
+    mundoAtual.campanhas.push({
+      id: Date.now().toString(),
+      nome,
+      descricao,
       imagem,
-      npcs: [], 
-      aventuras: [] 
+      npcs: [],
+      aventuras: []
     });
-    
+
     await salvarMundo();
     fecharModal();
     renderizarAbaMundo();
@@ -941,7 +941,7 @@ function criarNovaCampanhaMundo() {
 // ==========================================
 function renderMapa(c) {
   const pins = mundoAtual.mapa.pins || [];
-  
+
   c.innerHTML = `
     <div class="flex justify-between items-center mb-4">
       <h3 class="text-lg font-serif text-white">Mapa do Mundo</h3>
@@ -958,8 +958,8 @@ function renderMapa(c) {
       ${mundoAtual.mapa.imagem ? `<img src="${mundoAtual.mapa.imagem}" class="w-full h-auto object-contain select-none pointer-events-none" id="img-mapa">` : '<div class="absolute inset-0 flex items-center justify-center text-[#94a3b8]">Nenhum mapa enviado.</div>'}
       
       ${pins.map((p) => {
-        const cor = p.tipo === 'nota' ? 'bg-blue-500' : 'bg-red-500';
-        return `
+    const cor = p.tipo === 'nota' ? 'bg-blue-500' : 'bg-red-500';
+    return `
         <div class="map-pin absolute transform -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing z-10 hover:z-20 group"
              style="left: ${p.x}%; top: ${p.y}%;" 
              data-id="${p.id}"
@@ -974,7 +974,7 @@ function renderMapa(c) {
           <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-1 bg-black/80 text-white text-[10px] px-2 py-0.5 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-40">${p.nome || p.localNome}</div>
         </div>
         `;
-      }).join('')}
+  }).join('')}
     </div>
   `;
 }
@@ -982,7 +982,7 @@ function renderMapa(c) {
 function excluirPinContexto(event, id) {
   event.preventDefault(); // Impede o menu do navegador
   event.stopPropagation();
-  
+
   if (confirm('Deseja excluir este pin do mapa?')) {
     mundoAtual.mapa.pins = mundoAtual.mapa.pins.filter(p => p.id !== id);
     salvarMundo();
@@ -996,10 +996,10 @@ function abrirModalNovoPin(e) {
   const rect = document.getElementById('container-mapa').getBoundingClientRect();
   const x = ((e.clientX - rect.left) / rect.width) * 100;
   const y = ((e.clientY - rect.top) / rect.height) * 100;
-  
+
   pinEmCriacao = { x, y };
-  
-  document.getElementById('pin-select-local').innerHTML = '<option value="">Selecione um local...</option>' + 
+
+  document.getElementById('pin-select-local').innerHTML = '<option value="">Selecione um local...</option>' +
     (mundoAtual.locais || []).map(l => `<option value="${l.nome}">${l.nome}</option>`).join('');
 
   document.querySelector('input[name="pin-tipo"][value="local"]').checked = true;
@@ -1022,9 +1022,9 @@ function togglePinFields() {
 async function salvarPin() {
   if (!pinEmCriacao) return;
   const tipo = document.querySelector('input[name="pin-tipo"]:checked').value;
-  
+
   let novoPin = { id: Date.now().toString(), x: pinEmCriacao.x, y: pinEmCriacao.y, tipo };
-  
+
   if (tipo === 'local') {
     const localNome = document.getElementById('pin-select-local').value;
     if (!localNome) return toast('Selecione um local.', 'error');
@@ -1040,13 +1040,13 @@ async function salvarPin() {
   if (!mundoAtual.mapa.pins) mundoAtual.mapa.pins = [];
   mundoAtual.mapa.pins.push(novoPin);
   await salvarMundo();
-  
+
   document.getElementById('modal-pin').classList.add('hidden');
   renderizarAbaMundo();
 }
 
 function abrirPin(id) {
-  if (isDragging) return; 
+  if (isDragging) return;
   const pin = mundoAtual.mapa.pins.find(p => p.id === id);
   if (!pin) return;
 
@@ -1067,21 +1067,21 @@ function abrirPin(id) {
 }
 
 function iniciarDrag(e, id) {
-  if (e.button !== 0) return; 
+  if (e.button !== 0) return;
   e.stopPropagation();
-  
+
   const pinEl = e.currentTarget;
   const pinData = mundoAtual.mapa.pins.find(p => p.id === id);
   if (!pinData) return;
 
   pinArrastando = pinData;
   const containerRect = document.getElementById('container-mapa').getBoundingClientRect();
-  
+
   dragStartX = e.clientX;
   dragStartY = e.clientY;
   pinStartX = pinData.x;
   pinStartY = pinData.y;
-  
+
   isDragging = false;
 
   function moverDrag(ev) {
@@ -1126,9 +1126,9 @@ function deletarNotaAtual() {
 function editarNotaAtual() {
   const pin = mundoAtual.mapa.pins.find(p => p.id === notaAtualId);
   if (!pin) return;
-  
+
   document.getElementById('modal-nota').classList.add('hidden');
-  
+
   pinEmCriacao = { x: pin.x, y: pin.y };
   document.querySelector('input[name="pin-tipo"][value="nota"]').checked = true;
   togglePinFields();
@@ -1164,12 +1164,17 @@ function fecharModalPin() {
 async function uploadMapa(input) {
   const formData = new FormData(); formData.append('mapa', input.files[0]);
   const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, { method: 'POST', body: formData });
-  if (res.ok) { 
-    const data = await res.json(); 
-        mundoAtual.mapaImagem = data.url; // Salva a URL no objeto
-    salvarMundo(); // Manda para o banco MariaDB (que está esperando o clique ou já salva automático)
-    document.getElementById('mapa-img').src = data.url; // ISSO MOSTRA NA TELA
-    toast('Imagem carregada!', 'success'); 
+  if (res.ok) {
+    const data = await res.json();
+    mundoAtual.mapaImagem = data.url; // Salva a URL no objeto
+    const imgElement = document.getElementById('mapa-img');
+    if (imgElement) {
+      imgElement.src = data.url; // Só executa se o elemento existir
+    }
+
+    // E MAIS IMPORTANTE: Salve a URL no objeto do mundo e mande pro banco!
+    mundoAtual.mapaImagem = data.url;
+    salvarMundo(); // Isso envia o JSON atualizado para o MariaDB    toast('Imagem carregada!', 'success'); 
   }
 }
 
@@ -1194,7 +1199,7 @@ function renderLinhaTempo(c) {
 }
 function editarEvento(index = -1) {
   const isNovo = index === -1;
-  const e = isNovo ? { data:'', nome:'', descricao:'' } : mundoAtual.linhaTempo[index];
+  const e = isNovo ? { data: '', nome: '', descricao: '' } : mundoAtual.linhaTempo[index];
   const html = `
     <div class="space-y-4">
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Data / Era</label><input type="text" id="e-data" value="${e.data || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
