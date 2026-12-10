@@ -8,7 +8,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/style.css">
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -19,6 +18,7 @@
 </head>
 <body class="flex h-screen p-4 gap-4">
   
+  <!-- MENU LATERAL -->
   <aside class="glass w-64 flex flex-col p-6 animate-enter" style="animation-delay: 0.1s;">
     <h1 class="text-2xl font-serif text-white mb-8">Painel do Mestre</h1>
     <nav class="flex flex-col gap-2">
@@ -32,8 +32,10 @@
     </div>
   </aside>
 
+  <!-- CONTEÚDO PRINCIPAL -->
   <main class="flex-1 overflow-y-auto pr-2 animate-enter" style="animation-delay: 0.2s;">
     
+    <!-- ABA TAVERNA -->
     <section id="view-taverna">
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
         <div class="glass p-6"><p class="text-[11px] text-[#94a3b8] uppercase tracking-widest font-semibold mb-1">Jogadores</p><p class="text-3xl font-serif text-white" id="res-jog">—</p></div>
@@ -45,460 +47,243 @@
         <button class="tab-btn-tav px-6 py-2 rounded-lg font-medium text-sm text-[#94a3b8] hover:text-white bg-white/5 hover:bg-white/10 transition" data-tab="itens">Inventário Global</button>
         <button class="tab-btn-tav px-6 py-2 rounded-lg font-medium text-sm text-[#94a3b8] hover:text-white bg-white/5 hover:bg-white/10 transition" data-tab="transacoes">Histórico de Transações</button>
       </div>
+      
       <section data-tab-view="jogadores" class="glass p-6">
         <button class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg mb-4 transition-colors" onclick="novoJogador()">+ Novo Jogador</button>
         <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-[#94a3b8] border-b border-white/10"><tr><th class="p-3 font-medium">Jogador</th><th class="p-3 font-medium text-center">RP</th><th class="p-3 font-medium text-center">Itens</th><th class="p-3 font-medium text-center">Faltas</th><th class="p-3 font-medium text-center">Ações</th></tr></thead><tbody id="tabela-jogadores" class="divide-y divide-white/5"></tbody></table></div>
       </section>
+      
       <section data-tab-view="itens" class="hidden glass p-6">
         <button class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg mb-4 transition-colors" onclick="novoItem()">+ Criar Item</button>
         <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-[#94a3b8] border-b border-white/10"><tr><th class="p-3 font-medium">Nome</th><th class="p-3 font-medium text-center">Preço</th><th class="p-3 font-medium text-center">Peso</th><th class="p-3 font-medium text-center">Limite</th><th class="p-3 font-medium text-center">Categoria</th><th class="p-3 font-medium text-center">Ações</th></tr></thead><tbody id="tabela-itens" class="divide-y divide-white/5"></tbody></table></div>
       </section>
+      
       <section data-tab-view="transacoes" class="hidden glass p-6">
         <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-[#94a3b8] border-b border-white/10"><tr><th class="p-3 font-medium">Data</th><th class="p-3 font-medium">Jogador</th><th class="p-3 font-medium">Tipo</th><th class="p-3 font-medium">Descrição</th><th class="p-3 font-medium text-right">Valor</th><th class="p-3 font-medium text-center">Ação</th></tr></thead><tbody id="tabela-transacoes" class="divide-y divide-white/5"></tbody></table></div>
       </section>
     </section>
 
+    <!-- ABA MUNDOS -->
     <section id="view-mundos" class="hidden flex-col h-full">
-      <div id="mundo-header" class="hidden glass p-6 mb-4 flex justify-between items-center">
-        <div>
-          <h2 class="text-2xl font-serif text-white" id="mundo-nome-titulo">Nome do Mundo</h2>
-          <p class="text-xs text-[#94a3b8] uppercase tracking-widest mt-1">Gerenciador de Mundo</p>
-        </div>
-        <div class="flex gap-3 items-center">
-          <input type="file" id="upload-capa" class="hidden" accept="image/*" onchange="uploadCapa(this)">
-          <button class="text-xs bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded border border-white/10 transition" onclick="document.getElementById('upload-capa').click()">Alterar Capa</button>
-          <button class="text-sm text-red-400 hover:text-red-300 transition ml-2" onclick="fecharMundo()">Fechar Mundo</button>
-        </div>
-      </div>
-      <div id="mundo-abas" class="hidden flex gap-2 mb-4 flex-wrap">
-        <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="locais" onclick="mudarAbaMundo('locais')">Locais</button>
-        <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="faccoes" onclick="mudarAbaMundo('faccoes')">Facções</button>
-        <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="lendas" onclick="mudarAbaMundo('lendas')">Lendas</button>
-        <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="mapa" onclick="mudarAbaMundo('mapa')">Mapa</button>
-        <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="linhaTempo" onclick="mudarAbaMundo('linhaTempo')">Linha do Tempo</button>
-        <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="campanhas" onclick="mudarAbaMundo('campanhas')">Campanhas</button>
-      </div>
-      <div id="mundo-conteudo" class="hidden flex-1 overflow-y-auto"></div>
-      <div id="seletor-mundos" class="glass p-8">
+      
+      <!-- Lista de Mundos -->
+      <div id="tela-lista-mundos">
         <div class="flex justify-between items-center mb-6">
-          <h2 class="text-xl font-serif text-white">Seus Mundos</h2>
-          <button class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg transition" onclick="abrirModalNovoMundo()">+ Criar Mundo</button>
+          <h2 class="text-2xl font-serif text-white">Seus Mundos</h2>
+          <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="criarNovoMundo()">+ Criar Mundo</button>
         </div>
-        <div id="lista-mundos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-      </div>
-    </section>
-
-    <section id="view-tabelas" class="hidden pb-6"></section>
-  </main>
-
-  <!-- MODAIS BÁSICOS -->
-  <div id="modal" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
-    <div class="glass animate-enter p-8 w-full max-w-md">
-      <h2 id="modal-title" class="text-xl font-serif text-white mb-6">Item</h2>
-      <div class="space-y-4">
-        <input id="f-id" type="hidden">
-        <input id="f-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" placeholder="Nome do Item">
-        <div class="flex gap-4">
-          <input id="f-preco" type="number" class="w-1/2 bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" placeholder="Preço (RP)">
-          <input id="f-limite" type="number" class="w-1/2 bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" placeholder="Limite (opcional)">
+        <div id="lista-mundos" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <!-- Os mundos aparecerão aqui -->
         </div>
-        <select id="f-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" onchange="toggleMesField()">
-          <option value="permanentes" class="bg-gray-800">Permanente</option><option value="especiais" class="bg-gray-800">Especial</option><option value="mes" class="bg-gray-800">Do Mês</option>
-        </select>
-        <select id="f-mes" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 hidden">
-          <option value="1" class="bg-gray-800">Janeiro</option><option value="2" class="bg-gray-800">Fevereiro</option><option value="3" class="bg-gray-800">Março</option><option value="4" class="bg-gray-800">Abril</option><option value="5" class="bg-gray-800">Maio</option><option value="6" class="bg-gray-800">Junho</option><option value="7" class="bg-gray-800">Julho</option><option value="8" class="bg-gray-800">Agosto</option><option value="9" class="bg-gray-800">Setembro</option><option value="10" class="bg-gray-800">Outubro</option><option value="11" class="bg-gray-800">Novembro</option><option value="12" class="bg-gray-800">Dezembro</option>
-        </select>
-        <select id="f-peso" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500">
-          <option value="normal" class="bg-gray-800">Normal</option><option value="pesado" class="bg-gray-800">Pesado</option><option value="leve" class="bg-gray-800">Leve / Especial</option>
-        </select>
-        <textarea id="f-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 h-24 resize-none" placeholder="Descrição"></textarea>
-        <input id="f-restr" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" placeholder="Restrições (opcional)">
       </div>
-      <div class="flex justify-end gap-3 mt-8">
-        <button class="px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors" onclick="document.getElementById('modal').classList.add('hidden')">Cancelar</button>
-        <button class="px-6 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-500 transition-colors" onclick="salvarItem()">Salvar</button>
-      </div>
-    </div>
-  </div>
 
-  <div id="modal-jogador" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
-    <div class="glass animate-enter p-8 w-full max-w-sm">
-      <h2 class="text-xl font-serif text-white mb-6">Novo Jogador</h2>
-      <div class="space-y-4">
-        <input id="j-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" placeholder="Usuário">
-        <input id="j-senha" type="password" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" placeholder="Senha">
-        <label class="flex items-center gap-2 text-sm text-[#94a3b8] cursor-pointer mt-2"><input id="j-admin" type="checkbox" class="rounded bg-black/30 border-white/10 text-blue-500 focus:ring-0"> Conceder privilégios de Mestre</label>
-      </div>
-      <div class="flex justify-end gap-3 mt-8">
-        <button class="px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors" onclick="document.getElementById('modal-jogador').classList.add('hidden')">Cancelar</button>
-        <button class="px-6 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-500 transition-colors" onclick="salvarJogador()">Criar</button>
-      </div>
-    </div>
-  </div>
-
-  <div id="modal-mochila" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
-    <div class="glass animate-enter p-8 w-full max-w-2xl flex flex-col max-h-[90vh]">
-      <div class="flex justify-between items-center mb-6"><h2 id="mochila-title" class="text-xl font-serif text-white">Mochila do Jogador</h2><button class="text-[#94a3b8] hover:text-white transition" onclick="document.getElementById('modal-mochila').classList.add('hidden')">Fechar</button></div>
-      <div class="flex gap-4 mb-6 bg-black/30 p-4 rounded-lg border border-white/10"><select id="add-item-select" class="flex-1 bg-transparent border-none text-white focus:ring-0"></select><button class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg whitespace-nowrap transition-colors" onclick="adicionarItemMochila()">Adicionar Item</button></div>
-      <div class="flex-1 overflow-y-auto space-y-2 pr-2"><div id="mochila-lista"></div></div>
-    </div>
-  </div>
-
-  <div id="modal-dinamico" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
-    <div class="glass animate-enter p-8 w-full max-w-2xl max-h-[90vh] flex flex-col" id="modal-dinamico-box">
-      <div class="flex justify-between items-center mb-6"><h2 id="modal-dinamico-titulo" class="text-xl font-serif text-white">Título</h2><button class="text-[#94a3b8] hover:text-white transition" onclick="fecharModal()">Fechar</button></div>
-      <div id="modal-dinamico-conteudo" class="flex-1 overflow-y-auto pr-2 space-y-4"></div>
-      <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-white/10"><button class="px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors" onclick="fecharModal()">Cancelar</button><button id="modal-dinamico-btn" class="px-6 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-500 transition-colors">Salvar</button></div>
-    </div>
-  </div>
-
-  <!-- MODAL VISUAL DO PERSONAGEM -->
-  <div id="modal-view-personagem" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
-    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
-      <div class="h-64 w-full relative bg-black/50">
-         <img id="vp-img" class="w-full h-full object-cover opacity-80" src="">
-         <div class="absolute inset-0 bg-gradient-to-t from-[#12100E] via-[#12100E]/40 to-transparent"></div>
-         <button onclick="fecharVisualPersonagem()" class="absolute top-4 right-4 text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition z-10">✖</button>
-         <div class="absolute bottom-6 left-8 right-8 flex justify-between items-end">
-           <div>
-             <h2 id="vp-nome" class="text-4xl font-serif text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"></h2>
-             <p id="vp-desejo" class="text-lg text-blue-400 font-medium mt-1 drop-shadow-md"></p>
-           </div>
-         </div>
-      </div>
-      <div class="p-8 flex-1 overflow-y-auto space-y-8 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
-         <div class="grid grid-cols-3 gap-6">
-           <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Segredo</span><p id="vp-segredo" class="text-sm text-red-200 mt-2 italic"></p></div>
-           <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Gostos</span><p id="vp-gostos" class="text-sm text-emerald-200 mt-2"></p></div>
-           <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Desgostos</span><p id="vp-desgostos" class="text-sm text-orange-200 mt-2"></p></div>
-         </div>
-         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-           <div><h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">História</h3><p id="vp-historia" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed"></p></div>
-           <div><h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Notas do Mestre</h3><p id="vp-notas" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed italic"></p></div>
-         </div>
-         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div><h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Relações</h3><div id="vp-lista-relacoes" class="space-y-2"></div></div>
-            <div><h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Projetos</h3><div id="vp-lista-projetos" class="space-y-3"></div></div>
-            <div class="md:col-span-2"><h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Dívidas</h3><div id="vp-lista-dividas" class="flex flex-wrap gap-2"></div></div>
-         </div>
-      </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-         <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualPersonagem()">Fechar</button>
-         <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicao()">Editar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL VISUAL DO LOCAL -->
-  <div id="modal-view-local" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
-    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
-      <div class="h-64 w-full relative bg-black/50">
-         <img id="vl-img" class="w-full h-full object-cover opacity-80" src="">
-         <div class="absolute inset-0 bg-gradient-to-t from-[#12100E] via-[#12100E]/40 to-transparent"></div>
-         <button onclick="fecharVisualLocal()" class="absolute top-4 right-4 text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition z-10">✖</button>
-         <div class="absolute bottom-6 left-8 right-8">
-           <h2 id="vl-nome" class="text-4xl font-serif text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"></h2>
-         </div>
-      </div>
-      <div class="p-8 flex-1 overflow-y-auto space-y-8 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
-         <div>
-           <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Descrição</h3>
-           <p id="vl-desc" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed"></p>
-         </div>
-         
-         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-               <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Eventos</h3>
-               <div id="vl-lista-eventos" class="space-y-2"></div>
-            </div>
-            <div>
-               <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Conexões</h3>
-               <div class="space-y-3">
-                 <div>
-                   <span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-1">Personagens</span>
-                   <div id="vl-links-personagens" class="flex flex-wrap gap-1"></div>
-                 </div>
-                 <div>
-                   <span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-1 mt-3">Locais de Interesse</span>
-                   <div id="vl-links-locais" class="flex flex-wrap gap-1"></div>
-                 </div>
-                 <div>
-                   <span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-1 mt-3">Facções</span>
-                   <div id="vl-links-faccoes" class="flex flex-wrap gap-1"></div>
-                 </div>
-                 <div>
-                   <span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-1 mt-3">Lendas</span>
-                   <div id="vl-links-lendas" class="flex flex-wrap gap-1"></div>
-                 </div>
-               </div>
-            </div>
-         </div>
-      </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-         <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualLocal()">Fechar</button>
-         <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoLocal()">Editar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL VISUAL DA FACÇÃO -->
-  <div id="modal-view-faccao" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
-    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
-      <div class="h-64 w-full relative bg-black/50">
-         <img id="vf-img" class="w-full h-full object-cover opacity-80" src="">
-         <div class="absolute inset-0 bg-gradient-to-t from-[#12100E] via-[#12100E]/40 to-transparent"></div>
-         <button onclick="fecharVisualFaccao()" class="absolute top-4 right-4 text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition z-10">✖</button>
-         <div class="absolute bottom-6 left-8 right-8">
-           <h2 id="vf-nome" class="text-4xl font-serif text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"></h2>
-         </div>
-      </div>
-      <div class="p-8 flex-1 overflow-y-auto space-y-8 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
-         <div>
-           <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Descrição</h3>
-           <p id="vf-desc" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed"></p>
-         </div>
-         
-         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-               <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Objetivos</h3>
-               <div id="vf-lista-objetivos" class="space-y-2"></div>
-            </div>
-            <div>
-               <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Conexões</h3>
-               <div class="space-y-3">
-                 <div>
-                   <span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-1">Membros</span>
-                   <div id="vf-links-membros" class="flex flex-wrap gap-1"></div>
-                 </div>
-                 <div>
-                   <span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-1 mt-3">Locais</span>
-                   <div id="vf-links-locais" class="flex flex-wrap gap-1"></div>
-                 </div>
-               </div>
-            </div>
-         </div>
-      </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-         <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualFaccao()">Fechar</button>
-         <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoFaccao()">Editar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL VISUAL DA LENDA -->
-  <div id="modal-view-lenda" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
-    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
-      <div class="h-64 w-full relative bg-black/50">
-         <img id="vlend-img" class="w-full h-full object-cover opacity-80" src="">
-         <div class="absolute inset-0 bg-gradient-to-t from-[#12100E] via-[#12100E]/40 to-transparent"></div>
-         <button onclick="fecharVisualLenda()" class="absolute top-4 right-4 text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition z-10">✖</button>
-         <div class="absolute bottom-6 left-8 right-8">
-           <h2 id="vlend-nome" class="text-4xl font-serif text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"></h2>
-         </div>
-      </div>
-      <div class="p-8 flex-1 overflow-y-auto space-y-8 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
-         <div>
-           <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Descrição</h3>
-           <p id="vlend-desc" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed"></p>
-         </div>
-         
-         <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div>
-               <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Conexões</h3>
-               <div class="space-y-3">
-                 <div>
-                   <span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-1">Locais</span>
-                   <div id="vlend-links-locais" class="flex flex-wrap gap-1"></div>
-                 </div>
-               </div>
-            </div>
-         </div>
-      </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-         <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualLenda()">Fechar</button>
-         <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoLenda()">Editar</button>
-      </div>
-    </div>
-  </div>
-
-    <!-- MODAL VISUAL DO ARCO -->
-  <div id="modal-view-arco" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
-    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
-      <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
-        <div>
-          <h2 id="va-nome" class="text-3xl font-serif text-white"></h2>
-          <div class="flex gap-2 mt-2">
-            <span id="va-status" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded"></span>
-          </div>
-        </div>
-        <button onclick="fecharVisualArco()" class="text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition">✖</button>
-      </div>
-      <div class="p-8 flex-1 overflow-y-auto space-y-6 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
-        <div>
-          <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Objetivo Geral</h3>
-          <p id="va-objetivo" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <!-- Mundo Aberto -->
+      <div id="tela-mundo-aberto" class="hidden">
+        <div id="mundo-header" class="glass p-6 mb-4 flex justify-between items-center">
           <div>
-            <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Premissa</h3>
-            <p id="va-premissa" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
+            <h2 class="text-2xl font-serif text-white" id="mundo-nome-titulo">Nome do Mundo</h2>
+            <p class="text-xs text-[#94a3b8] uppercase tracking-widest mt-1">Gerenciador de Mundo</p>
           </div>
-          <div>
-            <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Conflito</h3>
-            <p id="va-conflito" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
-          </div>
-        </div>
-        <div>
-          <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Conclusão</h3>
-          <p id="va-conclusao" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
-        </div>
-        <div>
-          <div class="flex justify-between items-center mb-2 border-b border-white/10 pb-1">
-            <h3 class="text-sm font-serif text-blue-400">Quests</h3>
-<button class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded transition" onclick="editarQuest(arcoIndexAtual)">+ Nova Quest</button>          </div>
-          <div id="va-lista-quests" class="space-y-2"></div>
-        </div>
-      </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-        <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualArco()">Fechar</button>
-        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoArco()">Editar Arco</button>
-      </div>
-    </div>
-  </div>
-
-    <!-- MODAL VISUAL DA QUEST -->
-  <div id="modal-view-quest" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
-    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
-      <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
-        <div>
-          <h2 id="vq-nome" class="text-3xl font-serif text-white"></h2>
-          <div class="flex gap-2 mt-2">
-            <span id="vq-status" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded"></span>
-            <span id="vq-tipo" class="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-blue-900/30 text-blue-300 border border-blue-800/50"></span>
-          </div>
-        </div>
-        <button onclick="fecharVisualQuest()" class="text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition">✖</button>
-      </div>
-      <div class="p-8 flex-1 overflow-y-auto space-y-6 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
-        <div>
-          <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Objetivo Geral</h3>
-          <p id="vq-objetivo" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div>
-            <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Premissa</h3>
-            <p id="vq-premissa" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
-          </div>
-          <div>
-            <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Conflito</h3>
-            <p id="vq-conflito" class="text-sm text-[#cbd5e1] whitespace-pre-wrap"></p>
-          </div>
-        </div>
-        <div>
-          <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Conexões</h3>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Personagens</span><div id="vq-links-personagens" class="flex flex-wrap gap-1"></div></div>
-            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Locais</span><div id="vq-links-locais" class="flex flex-wrap gap-1"></div></div>
-            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Facções</span><div id="vq-links-faccoes" class="flex flex-wrap gap-1"></div></div>
-            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Lendas</span><div id="vq-links-lendas" class="flex flex-wrap gap-1"></div></div>
-          </div>
-        </div>
-      </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-        <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualQuest()">Fechar</button>
-        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoQuest()">Editar Quest</button>
-      </div>
-    </div>
-  </div>
-
-    <!-- MODAL VISUAL DA SESSÃO -->
-  <div id="modal-view-sessao" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
-    <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
-      <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
-        <div>
-          <h2 id="vs-nome" class="text-3xl font-serif text-white"></h2>
-          <p id="vs-data" class="text-xs text-blue-400 mt-1 uppercase tracking-widest font-bold"></p>
-        </div>
-        <button onclick="fecharVisualSessao()" class="text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition">✖</button>
-      </div>
-      <div class="p-8 flex-1 overflow-y-auto space-y-6 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
-        <div>
-          <h3 class="text-sm font-serif text-blue-400 mb-2 border-b border-white/10 pb-1">Anotações da Sessão</h3>
-          <div id="vs-anotacoes" class="text-sm text-[#cbd5e1] leading-relaxed prose prose-invert max-w-none"></div>
-        </div>
-        <div>
-          <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Conexões</h3>
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Personagens</span><div id="vs-links-personagens" class="flex flex-wrap gap-1"></div></div>
-            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Locais</span><div id="vs-links-locais" class="flex flex-wrap gap-1"></div></div>
-            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Facções</span><div id="vs-links-faccoes" class="flex flex-wrap gap-1"></div></div>
-            <div><span class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold block mb-2">Lendas</span><div id="vs-links-lendas" class="flex flex-wrap gap-1"></div></div>
-          </div>
-        </div>
-      </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-        <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualSessao()">Fechar</button>
-        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoSessao()">Editar Sessão</button>
-      </div>
-    </div>
-  </div>
-  
-  <!-- NOVOS MODAIS DE PIN -->
-  <div id="modal-pin" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
-    <div class="glass animate-enter p-8 w-full max-w-sm">
-      <h2 class="text-xl font-serif text-white mb-6">Novo Pin no Mapa</h2>
-      <div class="space-y-4">
-        <div>
-          <label class="block text-xs text-[#94a3b8] mb-2 uppercase tracking-widest">Tipo de Pin</label>
-          <div class="flex gap-4">
-            <label class="flex items-center gap-2 text-sm text-white cursor-pointer">
-              <input type="radio" name="pin-tipo" value="local" class="text-red-500 focus:ring-red-500 bg-black/30 border-white/10" checked onchange="togglePinFields()"> Localização
-            </label>
-            <label class="flex items-center gap-2 text-sm text-white cursor-pointer">
-              <input type="radio" name="pin-tipo" value="nota" class="text-blue-500 focus:ring-blue-500 bg-black/30 border-white/10" onchange="togglePinFields()"> Nota
-            </label>
+          <div class="flex gap-3 items-center">
+            <input type="file" id="upload-capa" class="hidden" accept="image/*" onchange="uploadCapa(this)">
+            <button class="text-xs bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded border border-white/10 transition" onclick="document.getElementById('upload-capa').click()">Alterar Capa</button>
+            <button class="text-sm text-red-400 hover:text-red-300 transition ml-2" onclick="fecharMundo()">Fechar Mundo</button>
           </div>
         </div>
         
-        <div id="pin-campo-local">
-          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Selecione o Local</label>
-          <select id="pin-select-local" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"></select>
+        <div id="mundo-abas" class="flex gap-2 mb-4 flex-wrap">
+          <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-white bg-blue-600/20 border border-blue-500/30 transition" data-aba="locais" onclick="mudarAbaMundo('locais')">Locais</button>
+          <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="faccoes" onclick="mudarAbaMundo('faccoes')">Facções</button>
+          <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="lendas" onclick="mudarAbaMundo('lendas')">Lendas</button>
+          <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="mapa" onclick="mudarAbaMundo('mapa')">Mapa</button>
+          <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="linhaTempo" onclick="mudarAbaMundo('linhaTempo')">Linha do Tempo</button>
+          <button class="aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition" data-aba="campanhas" onclick="mudarAbaMundo('campanhas')">Campanhas</button>
         </div>
 
-        <div id="pin-campo-nota" class="hidden space-y-3">
-          <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Título da Nota</label><input type="text" id="pin-nota-titulo" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" placeholder="Ex: Tesouro escondido..."></div>
-          <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição</label><textarea id="pin-nota-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500 h-24 resize-none" placeholder="Detalhes da nota..."></textarea></div>
+        <div id="conteudo-mundo" class="flex-1">
+          <!-- O conteúdo da aba ativa vai aqui -->
         </div>
       </div>
-      <div class="flex justify-end gap-3 mt-8">
-        <button id="btn-cancelar-pin" class="px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors" onclick="fecharModalPin()">Cancelar</button>
-        <button id="btn-salvar-pin" class="px-6 py-2 rounded-lg text-sm font-medium bg-blue-600 text-white hover:bg-blue-500 transition-colors" onclick="salvarPin()">Adicionar Pin</button>
+    </section>
+
+    <!-- ABA TABELAS (Mantida em branco, caso tenha código JS para ela) -->
+    <section id="view-tabelas" class="hidden flex-col h-full">
+      <div id="conteudo-tabelas"></div>
+    </section>
+
+  </main>
+
+  <!-- MODAIS E MENUS OCULTOS -->
+  
+  <!-- Menu de Contexto (Botão Direito) -->
+  <div id="menu-contexto" class="hidden fixed bg-[#1a1816] border border-white/10 rounded-lg shadow-2xl py-2 z-[9999] min-w-[150px]">
+    <button id="btn-apagar-item" class="w-full text-left px-4 py-2 text-sm text-red-400 hover:bg-red-500/10 transition flex items-center gap-2">
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+      Apagar Item
+    </button>
+  </div>
+
+  <!-- Modal de Mochila -->
+  <div id="modal-mochila" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="glass w-full max-w-2xl p-6 rounded-xl relative max-h-[90vh] overflow-y-auto">
+      <button class="absolute top-4 right-4 text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal-mochila').classList.add('hidden')">Fechar</button>
+      <h2 class="text-2xl font-serif text-white mb-4" id="mochila-title">Mochila</h2>
+      
+      <div class="mb-6 flex gap-2">
+        <select id="add-item-select" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></select>
+        <button class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition" onclick="adicionarItemMochila()">Adicionar</button>
+      </div>
+      
+      <div id="mochila-lista" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- Modal de Novo Jogador -->
+  <div id="modal-jogador" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="glass w-full max-w-md p-6 rounded-xl relative">
+      <h2 class="text-2xl font-serif text-white mb-4">Novo Jogador</h2>
+      <div class="space-y-4">
+        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome</label><input type="text" id="j-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
+        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Senha</label><input type="password" id="j-senha" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
+        <div><label class="flex items-center gap-2 text-sm text-white"><input type="checkbox" id="j-admin" class="rounded bg-black/30 border-white/10"> É Administrador?</label></div>
+      </div>
+      <div class="flex justify-end gap-2 mt-6">
+        <button class="px-4 py-2 rounded-lg text-sm text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal-jogador').classList.add('hidden')">Cancelar</button>
+        <button class="px-6 py-2 rounded-lg text-sm bg-blue-600 text-white hover:bg-blue-500" onclick="salvarJogador()">Salvar</button>
       </div>
     </div>
   </div>
 
-  <div id="modal-nota" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
-    <div class="glass animate-enter w-full max-w-md flex flex-col overflow-hidden rounded-2xl border border-white/10 shadow-2xl">
-      <div class="p-6 border-b border-white/10 flex justify-between items-center">
-        <h2 id="nota-titulo-view" class="text-2xl font-serif text-white"></h2>
-        <button onclick="document.getElementById('modal-nota').classList.add('hidden')" class="text-white hover:text-red-400 bg-black/50 p-2 rounded-full backdrop-blur border border-white/10 transition">✖</button>
+  <!-- Modal de Criar/Editar Item -->
+  <div id="modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="glass w-full max-w-lg p-6 rounded-xl relative max-h-[90vh] overflow-y-auto">
+      <h2 class="text-2xl font-serif text-white mb-4" id="modal-title">Criar Item</h2>
+      <input type="hidden" id="f-id">
+      
+      <div class="space-y-4">
+        <div class="grid grid-cols-2 gap-4">
+          <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome</label><input type="text" id="f-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
+          <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Preço (RP)</label><input type="number" id="f-preco" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo (Aba)</label>
+            <select id="f-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white" onchange="toggleMesField()">
+              <option value="permanentes">Permanente</option>
+              <option value="especiais">Especial</option>
+              <option value="mes">Do Mês</option>
+            </select>
+          </div>
+          <div id="f-mes" class="hidden">
+            <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Mês</label>
+            <select id="f-mes-select" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+              <option value="1">Janeiro</option>
+              <option value="2">Fevereiro</option>
+              <option value="3">Março</option>
+              <option value="4">Abril</option>
+              <option value="5">Maio</option>
+              <option value="6">Junho</option>
+              <option value="7">Julho</option>
+              <option value="8">Agosto</option>
+              <option value="9">Setembro</option>
+              <option value="10">Outubro</option>
+              <option value="11">Novembro</option>
+              <option value="12">Dezembro</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Peso</label>
+            <select id="f-peso" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+              <option value="normal">Normal</option>
+              <option value="leve">Leve</option>
+              <option value="pesado">Pesado</option>
+            </select>
+          </div>
+          <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Limite de Compra</label><input type="number" id="f-limite" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white" placeholder="Opcional"></div>
+        </div>
+        
+        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição</label><textarea id="f-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none"></textarea></div>
+        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Restrições (Opcional)</label><input type="text" id="f-restr" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
       </div>
-      <div class="p-8 flex-1 overflow-y-auto">
-        <p id="nota-desc-view" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed"></p>
-      </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600/20 text-red-400 hover:bg-red-600/40 transition-colors shadow-lg flex items-center gap-2" onclick="deletarNotaAtual()">Excluir</button>
-        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg" onclick="editarNotaAtual()">Editar</button>
+      
+      <div class="flex justify-end gap-2 mt-6">
+        <button class="px-4 py-2 rounded-lg text-sm text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal').classList.add('hidden')">Cancelar</button>
+        <button class="px-6 py-2 rounded-lg text-sm bg-blue-600 text-white hover:bg-blue-500" onclick="salvarItem()">Salvar</button>
       </div>
     </div>
   </div>
 
-  <div id="toast" class="fixed bottom-6 right-6 px-6 py-3 rounded-lg text-white shadow-2xl hidden z-50 border border-white/20 font-medium glass"></div>
-
+  <!-- Scripts -->
   <script src="/js/api.js"></script>
   <script src="/js/admin.js"></script>
   <script src="/js/worlds.js"></script>
-  <script src="/js/campaigns.js"></script>
   <script src="/js/tabelas.js"></script>
+  
+  <script>
+    // Lógica de navegação global (Mantida do seu site original)
+    function navGlobal(view) {
+      document.getElementById('view-taverna').classList.add('hidden');
+      document.getElementById('view-mundos').classList.add('hidden');
+      document.getElementById('view-tabelas').classList.add('hidden');
+      
+      document.getElementById('view-' + view).classList.remove('hidden');
+      if(view === 'mundos') document.getElementById('view-mundos').classList.add('flex');
+      
+      document.querySelectorAll('.nav-btn[onclick^="navGlobal"]').forEach(btn => {
+        btn.className = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all';
+      });
+      document.getElementById('btn-nav-' + view).className = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all';
+      
+      if (view === 'mundos' && typeof carregarMundos === 'function') carregarMundos();
+      if (view === 'tabelas' && typeof renderTabelasView === 'function') renderTabelasView();
+    }
+
+    // Função auxiliar para saber se uma string está vazia e exibir o campo do mês
+    function toggleMesField() {
+      const isMes = document.getElementById('f-tipo').value === 'mes';
+      document.getElementById('f-mes').classList.toggle('hidden', !isMes);
+    }
+
+    // Modal de criar novo mundo (simplificado)
+    function criarNovoMundo() {
+      const nome = prompt("Nome do novo mundo:");
+      if (!nome) return;
+      const desc = prompt("Descrição curta:");
+      
+      fetch('/admin/worlds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nome: nome, descricao: desc || '' })
+      }).then(res => {
+        if(res.ok) {
+          alert("Mundo criado!");
+          if (typeof carregarMundos === 'function') carregarMundos();
+        } else {
+          alert("Erro ao criar mundo.");
+        }
+      });
+    }
+
+    // Upload da capa do mundo
+    async function uploadCapa(input) {
+      if (!input.files || input.files.length === 0) return;
+      const formData = new FormData(); 
+      formData.append('image', input.files[0]);
+      
+      const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
+      if (res.ok) { 
+        const data = await res.json(); 
+        if (typeof mundoAtual !== 'undefined' && mundoAtual) {
+          mundoAtual.capa = data.url;
+          if (typeof salvarMundo === 'function') await salvarMundo();
+          if (typeof toast === 'function') toast('Capa atualizada!', 'success');
+        }
+      }
+    }
+  </script>
 </body>
 </html>

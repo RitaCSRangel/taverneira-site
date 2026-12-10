@@ -1,1233 +1,206 @@
+// --- GERENCIADOR DE MUNDOS ---
 let mundoAtual = null;
-let abaAtual = 'locais';
-let mundosLista = [];
-let localEditando = null;
-let localIndexAtual = -1;
-let faccaoEditando = null;
-let faccaoIndexAtual = -1;
-let lendaEditando = null;
-let lendaIndexAtual = -1;
+let abaMundoAtual = 'locais';
 
-// Variáveis para Pins e Drag&Drop
-let pinEmCriacao = null;
-let pinArrastando = null;
-let dragStartX = 0, dragStartY = 0;
-let pinStartX = 0, pinStartY = 0;
-let isDragging = false;
-let notaAtualId = null;
-
-// --- NAVEGAÇÃO GLOBAL ---
-function navGlobal(view) {
-  const views = ['taverna', 'mundos', 'tabelas'];
-  views.forEach(v => {
-    const el = document.getElementById('view-' + v);
-    if (!el) return;
-    el.classList.toggle('hidden', v !== view);
-    if (v === 'mundos') el.classList.toggle('flex', v === view);
-  });
-
-  const btnTav = document.getElementById('btn-nav-taverna');
-  const btnMun = document.getElementById('btn-nav-mundos');
-  const btnTab = document.getElementById('btn-nav-tabelas');
-
-  const baseClass = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all';
-  const activeClass = 'nav-btn active text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all';
-
-  if (btnTav) btnTav.className = baseClass;
-  if (btnMun) btnMun.className = baseClass;
-  if (btnTab) btnTab.className = baseClass;
-
-  if (view === 'taverna') { if (btnTav) btnTav.className = activeClass; }
-  if (view === 'mundos')  { if (btnMun) btnMun.className = activeClass; carregarMundos(); }
-  if (view === 'tabelas') { if (btnTab) btnTab.className = activeClass; if (typeof renderTabelasView === 'function') renderTabelasView(); }
-}
-// --- GERENCIAMENTO DE MUNDOS ---
+// Carrega a lista de mundos na tela principal
 async function carregarMundos() {
-  if (mundoAtual) return;
   const res = await fetch('/admin/worlds');
-  mundosLista = await res.json();
-  
-  document.getElementById('seletor-mundos').classList.remove('hidden');
-  document.getElementById('mundo-header').classList.add('hidden');
-  document.getElementById('mundo-abas').classList.add('hidden');
-  document.getElementById('mundo-conteudo').classList.add('hidden');
-
+  const mundos = await res.json();
   const container = document.getElementById('lista-mundos');
-  if (mundosLista.length === 0) {
-    container.innerHTML = '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum mundo criado. Clique em "+ Criar Mundo" para começar.</p>';
-    return;
-  }
+  
+  if (!container) return; // Evita erro se não estiver na tela certa
 
-  container.innerHTML = mundosLista.map(m => `
-    <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirMundo('${m.id}')">
-      <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${m.capa || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=800&auto=format&fit=crop'}');"></div>
-      <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10"></div>
-      <div class="absolute inset-0 p-6 flex flex-col justify-end">
-        <h3 class="font-serif text-2xl text-white mb-2 leading-tight drop-shadow-md">${m.nome}</h3>
-        <p class="text-sm text-[#cbd5e1] line-clamp-2 drop-shadow">${m.descricao || 'Nenhuma descrição fornecida.'}</p>
+  container.innerHTML = mundos.map(m => `
+    <div class="glass p-4 rounded-xl cursor-pointer hover:border-blue-500/50 transition relative group" onclick="abrirMundo(${m.id})">
+      <div class="h-40 bg-black/50 rounded-lg mb-3 overflow-hidden">
+        ${m.capa ? `<img src="${m.capa}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-xs text-[#94a3b8]">Sem Capa</div>`}
       </div>
+      <h3 class="font-serif text-white text-xl">${m.nome}</h3>
+      <p class="text-xs text-[#94a3b8] line-clamp-2">${m.descricao || 'Nenhuma descrição.'}</p>
     </div>
-  `).join('');
+  `).join('') || '<p class="text-[#94a3b8] italic">Nenhum mundo criado.</p>';
 }
 
-function abrirModalNovoMundo() {
-  const html = `
-    <div class="space-y-4">
-      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome do Mundo</label><input type="text" id="m-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white" placeholder="Ex: Namiria..."></div>
-      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição Curta</label><textarea id="m-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none" placeholder="Uma breve introdução..."></textarea></div>
-    </div>
-  `;
-  abrirModal('Criar Novo Mundo', html, async () => {
-    const nome = document.getElementById('m-nome').value;
-    const descricao = document.getElementById('m-desc').value;
-    if (!nome) return toast('O nome é obrigatório.', 'error');
-    const res = await fetch('/admin/worlds', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome, descricao }) });
-    if (res.ok) { toast('Mundo criado!', 'success'); fecharModal(); carregarMundos(); }
-  });
-}
-
+// Abre o mundo selecionado
 async function abrirMundo(id) {
   const res = await fetch(`/admin/worlds/${id}`);
-  if (!res.ok) return toast('Erro ao carregar mundo', 'error');
   mundoAtual = await res.json();
-  document.getElementById('seletor-mundos').classList.add('hidden');
+  
+  document.getElementById('view-mundos').classList.add('hidden');
   document.getElementById('mundo-header').classList.remove('hidden');
   document.getElementById('mundo-abas').classList.remove('hidden');
-  document.getElementById('mundo-conteudo').classList.remove('hidden');
   document.getElementById('mundo-nome-titulo').textContent = mundoAtual.nome;
+  
   mudarAbaMundo('locais');
 }
 
-function fecharMundo() { mundoAtual = null; carregarMundos(); }
-
-function mudarAbaMundo(aba) {
-  abaAtual = aba;
-  document.querySelectorAll('.aba-mundo').forEach(b => { b.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition'; });
-  const btnAtivo = document.querySelector(`.aba-mundo[data-aba="${aba}"]`);
-  if(btnAtivo) btnAtivo.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-white bg-blue-600/20 border border-blue-500/30 transition';
-  renderizarAbaMundo();
+// Fecha o mundo e volta para a lista
+function fecharMundo() {
+  mundoAtual = null;
+  document.getElementById('view-mundos').classList.remove('hidden');
+  document.getElementById('mundo-header').classList.add('hidden');
+  document.getElementById('mundo-abas').classList.add('hidden');
+  document.getElementById('conteudo-mundo').innerHTML = '';
+  carregarMundos();
 }
 
+// Salva o mundo no banco (chamado após apagar ou adicionar algo)
 async function salvarMundo() {
-  try {
-    const res = await fetch(`/admin/worlds/${mundoAtual.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mundoAtual) });
-    if (res.ok) toast('Salvo com sucesso!', 'success');
-    else toast('Erro ao salvar. Verifique o console.', 'error');
-  } catch (e) {
-    toast('Erro de conexão ao salvar.', 'error');
-  }
-}
-
-function renderizarAbaMundo() {
-  const c = document.getElementById('mundo-conteudo');
-  c.innerHTML = '';
   if (!mundoAtual) return;
-  if (abaAtual === 'locais') renderLocais(c);
-  if (abaAtual === 'faccoes') renderFaccoes(c);
-  if (abaAtual === 'lendas') renderLendas(c);
-  if (abaAtual === 'mapa') renderMapa(c);
-  if (abaAtual === 'linhaTempo') renderLinhaTempo(c);
-  if (abaAtual === 'campanhas') renderCampanhasMundo(c);
+  await fetch(`/admin/worlds/${mundoAtual.id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(mundoAtual)
+  });
 }
 
-// --- MODAL DINÂMICO E UPLOADS ---
-function abrirModal(titulo, htmlConteudo, onSave) {
-  document.getElementById('modal-dinamico-titulo').textContent = titulo;
-  document.getElementById('modal-dinamico-conteudo').innerHTML = htmlConteudo;
-  document.getElementById('modal-dinamico-btn').classList.remove('hidden');
-  document.getElementById('modal-dinamico-btn').onclick = onSave;
-  document.getElementById('modal-dinamico').classList.remove('hidden');
-  document.getElementById('modal-dinamico').classList.add('flex');
-}
-function fecharModal() {
-  document.getElementById('modal-dinamico').classList.add('hidden');
-  document.getElementById('modal-dinamico').classList.remove('flex');
-}
-
-async function uploadCapa(input) {
-  if (!input.files || input.files.length === 0) return;
-  const formData = new FormData(); formData.append('capa', input.files[0]);
-  const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload-capa`, { method: 'POST', body: formData });
-  if (res.ok) { const data = await res.json(); mundoAtual.capa = data.url; toast('Capa atualizada!', 'success'); }
-}
-
-async function uploadImgTempLocal(input) {
-  if (!input.files || input.files.length === 0) return;
-  const formData = new FormData(); formData.append('image', input.files[0]);
-  const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
-  if (res.ok) {
-    const data = await res.json();
-    document.getElementById('l-img-url').value = data.url;
-    document.getElementById('l-img-preview').src = data.url;
-    toast('Imagem carregada!', 'success');
-  }
-}
-
-async function uploadImgTempFaccao(input) {
-  if (!input.files || input.files.length === 0) return;
-  const formData = new FormData(); formData.append('image', input.files[0]);
-  const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
-  if (res.ok) {
-    const data = await res.json();
-    document.getElementById('fac-img-url').value = data.url;
-    document.getElementById('fac-img-preview').src = data.url;
-    toast('Imagem carregada!', 'success');
-  }
-}
-
-async function uploadImgTempLenda(input) {
-  if (!input.files || input.files.length === 0) return;
-  const formData = new FormData(); formData.append('image', input.files[0]);
-  const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
-  if (res.ok) {
-    const data = await res.json();
-    document.getElementById('lend-img-url').value = data.url;
-    document.getElementById('lend-img-preview').src = data.url;
-    toast('Imagem carregada!', 'success');
-  }
-}
-
-// ==========================================
-// ABA: LOCAIS
-// ==========================================
-function renderLocais(c) {
-  const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=400&auto=format&fit=crop';
+// Muda entre as abas (Locais, Facções, etc)
+function mudarAbaMundo(aba) {
+  abaMundoAtual = aba;
   
-  c.innerHTML = `
-    <div class="flex justify-between items-center mb-6">
-      <h3 class="text-lg font-serif text-white">Locais</h3>
-      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarLocal()">+ Novo Local</button>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${mundoAtual.locais.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum local criado.</p>' : ''}
-      
-      ${mundoAtual.locais.map((l, i) => `
-        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLocal(${i})">
-          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${l.imagem || fallbackImg}');"></div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
-          <div class="absolute inset-0 p-5 flex flex-col justify-end">
-            <h4 class="font-serif text-2xl text-white drop-shadow-md">${l.nome}</h4>
-            <p class="text-xs text-[#cbd5e1] line-clamp-2 mt-2">${l.descricao || 'Sem descrição...'}</p>
+  // Atualiza o botão ativo
+  document.querySelectorAll('.aba-mundo').forEach(b => {
+    b.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition';
+  });
+  const btnAtivo = document.querySelector(`.aba-mundo[data-aba="${aba}"]`);
+  if (btnAtivo) btnAtivo.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-white bg-blue-600/20 border border-blue-500/30 transition';
+
+  const container = document.getElementById('conteudo-mundo');
+  let html = '';
+
+  if (aba === 'locais') {
+    html = `
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-serif text-white">Locais</h2>
+        <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('locais')">+ Novo Local</button>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        ${(mundoAtual.locais || []).map((l, i) => `
+          <div class="glass p-4 rounded-xl border border-white/10 flex flex-col h-48 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'locais', ${i})">
+            <h3 class="font-serif text-lg text-white">${l.nome}</h3>
+            <p class="text-xs text-[#94a3b8] mt-2 line-clamp-3">${l.descricao || 'Sem descrição.'}</p>
           </div>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-
-function abrirVisualLocal(index) {
-  const l = mundoAtual.locais[index];
-  localIndexAtual = index;
-  const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&auto=format&fit=crop';
-  
-  document.getElementById('vl-img').src = l.imagem || fallbackImg;
-  document.getElementById('vl-nome').textContent = l.nome;
-  document.getElementById('vl-desc').textContent = l.descricao || 'Nenhuma descrição registrada.';
-
-  document.getElementById('vl-lista-eventos').innerHTML = (l.eventos || []).map(ev => `
-    <div class="bg-black/30 p-3 rounded border border-white/5">
-      <h5 class="text-sm font-medium text-blue-400 mb-1">${ev.nome}</h5>
-      <p class="text-xs text-[#94a3b8]">${ev.detalhes}</p>
-    </div>
-  `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
-
-  const renderLinks = (arr) => arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${nome}</span>`).join('');
-  
-  document.getElementById('vl-links-personagens').innerHTML = renderLinks(l.personagens || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum personagem.</span>';
-  document.getElementById('vl-links-locais').innerHTML = renderLinks(l.locaisInteresse || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum local.</span>';
-  document.getElementById('vl-links-faccoes').innerHTML = renderLinks(l.faccoes || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhuma facção.</span>';
-  document.getElementById('vl-links-lendas').innerHTML = renderLinks(l.lendas || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhuma lenda.</span>';
-
-  document.getElementById('modal-view-local').classList.remove('hidden');
-  document.getElementById('modal-view-local').classList.add('flex');
-}
-
-function fecharVisualLocal() {
-  document.getElementById('modal-view-local').classList.add('hidden');
-  document.getElementById('modal-view-local').classList.remove('flex');
-}
-
-function mudarParaEdicaoLocal() {
-  fecharVisualLocal();
-  editarLocal(localIndexAtual);
-}
-
-function editarLocal(index = -1) {
-  const isNovo = index === -1;
-  if (isNovo) {
-    localEditando = { nome:'', descricao:'', imagem:'', eventos:[], personagens:[], locaisInteresse:[], faccoes:[], lendas:[] };
-  } else {
-    localEditando = JSON.parse(JSON.stringify(mundoAtual.locais[index]));
-    if (!localEditando.eventos) localEditando.eventos = [];
-    if (!localEditando.personagens) localEditando.personagens = [];
-    if (!localEditando.locaisInteresse) localEditando.locaisInteresse = [];
-    if (!localEditando.faccoes) localEditando.faccoes = [];
-    if (!localEditando.lendas) localEditando.lendas = [];
-  }
-
-  const input = (id, label, val, type='text') => `
-    <div>
-      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
-      <input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
-    </div>`;
-  const textarea = (id, label, val) => `
-    <div>
-      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
-      <textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea>
-    </div>`;
-
-  const outrosLocais = mundoAtual.locais.filter((_, i) => i !== index);
-
-  const createLinkSection = (title, arrayName, optionsArray) => {
-    return `
-      <div class="mb-4 bg-black/20 p-4 rounded-lg border border-white/5">
-        <h4 class="text-[10px] text-[#94a3b8] uppercase tracking-widest mb-2 font-bold">${title}</h4>
-        <div id="lista-${arrayName}" class="mb-3 flex flex-wrap gap-2"></div>
-        <div class="relative">
-          <select id="select-${arrayName}" onchange="addLinkLocal('${arrayName}')" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 appearance-none cursor-pointer hover:border-white/30 transition">
-            <option value="">+ Adicionar ${title}...</option>
-            ${optionsArray.map(opt => `<option value="${opt.nome}">${opt.nome}</option>`).join('')}
-          </select>
-          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#94a3b8]">
-            <svg class="fill-current h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
-          </div>
-        </div>
+        `).join('') || '<p class="text-[#94a3b8] italic">Nenhum local.</p>'}
       </div>
     `;
-  };
-
-  const html = `
-    <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
-      <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10">
-        <img id="l-img-preview" src="${localEditando.imagem || 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=200&auto=format&fit=crop'}" class="w-full h-full object-cover">
+  } 
+  else if (aba === 'faccoes') {
+    html = `
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-serif text-white">Facções</h2>
+        <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('faccoes')">+ Nova Facção</button>
       </div>
-      <div class="flex-1 space-y-2">
-        <div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Imagem</label><input type="file" id="l-img-file" accept="image/*" onchange="uploadImgTempLocal(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
-        <div><input type="text" id="l-img-url" value="${localEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL de imagem..."></div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        ${(mundoAtual.faccoes || []).map((f, i) => `
+          <div class="glass p-4 rounded-xl border border-white/10 flex flex-col h-48 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'faccoes', ${i})">
+            <h3 class="font-serif text-lg text-white">${f.nome}</h3>
+            <p class="text-xs text-[#94a3b8] mt-2 line-clamp-3">${f.descricao || 'Sem descrição.'}</p>
+          </div>
+        `).join('') || '<p class="text-[#94a3b8] italic">Nenhuma facção.</p>'}
       </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4">
-      ${input('l-nome', 'Nome do Local', localEditando.nome)}
-      ${textarea('l-desc', 'Descrição', localEditando.descricao)}
-    </div>
-
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Eventos</h3>
-      <div id="lista-eventos" class="mb-3 space-y-2"></div>
-      <div class="flex flex-col gap-2 p-3 bg-black/20 rounded-lg border border-white/5">
-        <input type="text" id="ev-nome" placeholder="Nome do evento" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-        <textarea id="ev-detalhes" placeholder="Detalhes do que aconteceu" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 h-16 resize-none"></textarea>
-        <button onclick="addEventoLocal()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-1.5 rounded-lg transition text-xs self-end mt-1">Adicionar Evento</button>
+    `;
+  }
+  else if (aba === 'lendas') {
+    html = `
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-serif text-white">Lendas</h2>
+        <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('lendas')">+ Nova Lenda</button>
       </div>
-    </div>
-
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Conexões</h3>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        ${(mundoAtual.lendas || []).map((l, i) => `
+          <div class="glass p-4 rounded-xl border border-white/10 flex flex-col h-48 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'lendas', ${i})">
+            <h3 class="font-serif text-lg text-white">${l.nome}</h3>
+            <p class="text-xs text-[#94a3b8] mt-2 line-clamp-3">${l.descricao || 'Sem descrição.'}</p>
+          </div>
+        `).join('') || '<p class="text-[#94a3b8] italic">Nenhuma lenda.</p>'}
+      </div>
+    `;
+  }
+  else if (aba === 'linhaTempo') {
+    html = `
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-serif text-white">Linha do Tempo</h2>
+        <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('linhaTempo')">+ Novo Evento</button>
+      </div>
+      <div class="space-y-4">
+        ${(mundoAtual.linhaTempo || []).map((e, i) => `
+          <div class="glass p-4 rounded-xl border border-white/10 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'linhaTempo', ${i})">
+            <span class="text-xs text-blue-400 font-bold">${e.data || 'Data não definida'}</span>
+            <h3 class="font-serif text-lg text-white mt-1">${e.titulo}</h3>
+            <p class="text-xs text-[#94a3b8] mt-2">${e.descricao || ''}</p>
+          </div>
+        `).join('') || '<p class="text-[#94a3b8] italic">Nenhum evento.</p>'}
+      </div>
+    `;
+  }
+  else if (aba === 'campanhas') {
+    html = `
+      <div class="flex justify-between items-center mb-4">
+        <h2 class="text-xl font-serif text-white">Campanhas</h2>
+        <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="criarCampanha()">+ Nova Campanha</button>
+      </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${createLinkSection('Personagens', 'personagens', mundoAtual.personagens || [])}
-        ${createLinkSection('Locais de Interesse', 'locaisInteresse', outrosLocais)}
-        ${createLinkSection('Facções', 'faccoes', mundoAtual.faccoes || [])}
-        ${createLinkSection('Lendas', 'lendas', mundoAtual.lendas || [])}
-      </div>
-    </div>
-  `;
-
-  abrirModal(isNovo ? 'Novo Local' : 'Editar Local', html, () => {
-    const novoNome = document.getElementById('l-nome').value;
-    const nomeAntigo = localEditando.nome;
-
-    localEditando.nome = novoNome;
-    localEditando.descricao = document.getElementById('l-desc').value;
-    localEditando.imagem = document.getElementById('l-img-url').value;
-
-    if (!isNovo && nomeAntigo !== novoNome) {
-      mundoAtual.faccoes.forEach(fac => {
-        if (fac.locais) fac.locais = fac.locais.map(l => l === nomeAntigo ? novoNome : l);
-      });
-      mundoAtual.lendas.forEach(lend => {
-        if (lend.locais) lend.locais = lend.locais.map(l => l === nomeAntigo ? novoNome : l);
-      });
-    }
-
-    const originalLocal = isNovo ? null : mundoAtual.locais[index];
-    localEditando.faccoes.forEach(faccaoNome => {
-      const fac = mundoAtual.faccoes.find(f => f.nome === faccaoNome);
-      if (fac) {
-        if (!fac.locais) fac.locais = [];
-        if (!fac.locais.includes(localEditando.nome)) fac.locais.push(localEditando.nome);
-      }
-    });
-    if (originalLocal && originalLocal.faccoes) {
-      originalLocal.faccoes.forEach(faccaoNome => {
-        if (!localEditando.faccoes.includes(faccaoNome)) {
-          const fac = mundoAtual.faccoes.find(f => f.nome === faccaoNome);
-          if (fac && fac.locais) fac.locais = fac.locais.filter(l => l !== originalLocal.nome);
-        }
-      });
-    }
-
-    localEditando.lendas.forEach(lendaNome => {
-      const lend = mundoAtual.lendas.find(l => l.nome === lendaNome);
-      if (lend) {
-        if (!lend.locais) lend.locais = [];
-        if (!lend.locais.includes(localEditando.nome)) lend.locais.push(localEditando.nome);
-      }
-    });
-    if (originalLocal && originalLocal.lendas) {
-      originalLocal.lendas.forEach(lendaNome => {
-        if (!localEditando.lendas.includes(lendaNome)) {
-          const lend = mundoAtual.lendas.find(l => l.nome === lendaNome);
-          if (lend && lend.locais) lend.locais = lend.locais.filter(l => l !== originalLocal.nome);
-        }
-      });
-    }
-
-    if (isNovo) mundoAtual.locais.push(localEditando);
-    else mundoAtual.locais[index] = localEditando;
-    
-    salvarMundo(); fecharModal(); renderizarAbaMundo();
-  });
-
-  renderListasLocal();
-}
-
-function renderListasLocal() {
-  const divEv = document.getElementById('lista-eventos');
-  if (divEv) {
-    divEv.innerHTML = localEditando.eventos.map((ev, i) => `
-      <div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white">
-        <div><span class="font-medium text-blue-400">${ev.nome}</span> - <span class="text-xs text-[#94a3b8]">${ev.detalhes}</span></div>
-        <button onclick="removerListaLocal('eventos', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button>
-      </div>
-    `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
-  }
-
-  const renderLinkList = (arrayName) => {
-    const container = document.getElementById(`lista-${arrayName}`);
-    if (!container) return;
-    container.innerHTML = localEditando[arrayName].map((nome, i) => `
-      <span class="flex items-center gap-1 bg-blue-900/30 text-blue-200 px-3 py-1 rounded-full text-xs border border-blue-500/30 shadow-sm">
-        ${nome} <button onclick="removerListaLocal('${arrayName}', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-1 text-sm leading-none">&times;</button>
-      </span>
-    `).join('');
-  };
-
-  renderLinkList('personagens');
-  renderLinkList('locaisInteresse');
-  renderLinkList('faccoes');
-  renderLinkList('lendas');
-}
-
-function addEventoLocal() {
-  const nome = document.getElementById('ev-nome').value.trim();
-  const detalhes = document.getElementById('ev-detalhes').value.trim();
-  if (!nome) return toast('O nome do evento é obrigatório.', 'error');
-  localEditando.eventos.push({ nome, detalhes });
-  document.getElementById('ev-nome').value = ''; document.getElementById('ev-detalhes').value = '';
-  renderListasLocal();
-}
-
-function addLinkLocal(arrayName) {
-  const select = document.getElementById(`select-${arrayName}`);
-  const valor = select.value;
-  if (!valor) return;
-  if (!localEditando[arrayName].includes(valor)) {
-    localEditando[arrayName].push(valor);
-    renderListasLocal();
-  } else {
-    toast('Este item já está vinculado.', 'error');
-  }
-  select.value = '';
-}
-
-function removerListaLocal(arrayName, index) {
-  localEditando[arrayName].splice(index, 1);
-  renderListasLocal();
-}
-
-// ==========================================
-// ABA: FACÇÕES
-// ==========================================
-function renderFaccoes(c) {
-  const fallbackImg = 'https://images.unsplash.com/photo-1594122230689-45899d9e6f69?q=80&w=400&auto=format&fit=crop';
-  
-  c.innerHTML = `
-    <div class="flex justify-between items-center mb-6">
-      <h3 class="text-lg font-serif text-white">Facções</h3>
-      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarFaccao()">+ Nova Facção</button>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${mundoAtual.faccoes.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma facção criada.</p>' : ''}
-      
-      ${mundoAtual.faccoes.map((f, i) => `
-        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualFaccao(${i})">
-          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${f.imagem || fallbackImg}');"></div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
-          <div class="absolute inset-0 p-5 flex flex-col justify-end">
-            <h4 class="font-serif text-2xl text-white drop-shadow-md">${f.nome}</h4>
-            <p class="text-xs text-[#cbd5e1] line-clamp-2 mt-2">${f.descricao || 'Sem descrição...'}</p>
+        ${(mundoAtual.campanhas || []).map((c, i) => `
+          <div class="glass p-4 rounded-xl border border-white/10 cursor-pointer hover:border-blue-500/50 transition" onclick="abrirCampanhaMundo(${i})">
+            <h3 class="font-serif text-xl text-white">${c.nome}</h3>
+            <p class="text-xs text-blue-400 mt-1">Campanha</p>
           </div>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-
-function abrirVisualFaccao(index) {
-  const f = mundoAtual.faccoes[index];
-  faccaoIndexAtual = index;
-  const fallbackImg = 'https://images.unsplash.com/photo-1594122230689-45899d9e6f69?q=80&w=800&auto=format&fit=crop';
-  
-  document.getElementById('vf-img').src = f.imagem || fallbackImg;
-  document.getElementById('vf-nome').textContent = f.nome;
-  document.getElementById('vf-desc').textContent = f.descricao || 'Nenhuma descrição registrada.';
-
-  document.getElementById('vf-lista-objetivos').innerHTML = (f.objetivos || []).map(obj => `
-    <div class="bg-black/30 p-3 rounded border border-white/5 text-sm text-[#cbd5e1] border-l-2 border-l-blue-500">
-      ${obj}
-    </div>
-  `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum objetivo traçado.</span>';
-
-  const renderLinks = (arr) => arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${nome}</span>`).join('');
-  
-  document.getElementById('vf-links-membros').innerHTML = renderLinks(f.membros || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum membro.</span>';
-  document.getElementById('vf-links-locais').innerHTML = renderLinks(f.locais || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum local.</span>';
-
-  document.getElementById('modal-view-faccao').classList.remove('hidden');
-  document.getElementById('modal-view-faccao').classList.add('flex');
-}
-
-function fecharVisualFaccao() {
-  document.getElementById('modal-view-faccao').classList.add('hidden');
-  document.getElementById('modal-view-faccao').classList.remove('flex');
-}
-
-function mudarParaEdicaoFaccao() {
-  fecharVisualFaccao();
-  editarFaccao(faccaoIndexAtual);
-}
-
-function editarFaccao(index = -1) {
-  const isNovo = index === -1;
-  if (isNovo) {
-    faccaoEditando = { nome:'', descricao:'', imagem:'', objetivos:[], membros:[], locais:[] };
-  } else {
-    faccaoEditando = JSON.parse(JSON.stringify(mundoAtual.faccoes[index]));
-    if (!faccaoEditando.objetivos) faccaoEditando.objetivos = [];
-    if (!faccaoEditando.membros) faccaoEditando.membros = [];
-    if (!faccaoEditando.locais) faccaoEditando.locais = [];
-  }
-
-  const input = (id, label, val, type='text') => `
-    <div>
-      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
-      <input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
-    </div>`;
-  const textarea = (id, label, val) => `
-    <div>
-      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
-      <textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea>
-    </div>`;
-
-  const createLinkSection = (title, arrayName, optionsArray) => {
-    return `
-      <div class="mb-4 bg-black/20 p-4 rounded-lg border border-white/5">
-        <h4 class="text-[10px] text-[#94a3b8] uppercase tracking-widest mb-2 font-bold">${title}</h4>
-        <div id="lista-faccao-${arrayName}" class="mb-3 flex flex-wrap gap-2"></div>
-        <div class="relative">
-          <select id="select-faccao-${arrayName}" onchange="addLinkFaccao('${arrayName}')" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 appearance-none cursor-pointer hover:border-white/30 transition">
-            <option value="">+ Adicionar ${title}...</option>
-            ${optionsArray.map(opt => `<option value="${opt.nome}">${opt.nome}</option>`).join('')}
-          </select>
-          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#94a3b8]">
-            <svg class="fill-current h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
-          </div>
-        </div>
+        `).join('') || '<p class="text-[#94a3b8] italic">Nenhuma campanha.</p>'}
       </div>
     `;
-  };
-
-  const html = `
-    <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
-      <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10">
-        <img id="fac-img-preview" src="${faccaoEditando.imagem || 'https://images.unsplash.com/photo-1594122230689-45899d9e6f69?q=80&w=200&auto=format&fit=crop'}" class="w-full h-full object-cover">
-      </div>
-      <div class="flex-1 space-y-2">
-        <div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Imagem</label><input type="file" id="fac-img-file" accept="image/*" onchange="uploadImgTempFaccao(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
-        <div><input type="text" id="fac-img-url" value="${faccaoEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL de imagem..."></div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4">
-      ${input('fac-nome', 'Nome da Facção', faccaoEditando.nome)}
-      ${textarea('fac-desc', 'Descrição', faccaoEditando.descricao)}
-    </div>
-
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Objetivos</h3>
-      <div id="fac-lista-objetivos" class="mb-3 space-y-2"></div>
-      <div class="flex gap-2 p-3 bg-black/20 rounded-lg border border-white/5">
-        <input type="text" id="fac-obj-desc" placeholder="Descreva um objetivo" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-        <button onclick="addObjetivoFaccao()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg transition">+</button>
-      </div>
-    </div>
-
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Conexões</h3>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${createLinkSection('Membros', 'membros', mundoAtual.personagens || [])}
-        ${createLinkSection('Locais', 'locais', mundoAtual.locais || [])}
-      </div>
-    </div>
-  `;
-
-  abrirModal(isNovo ? 'Nova Facção' : 'Editar Facção', html, () => {
-    const novoNome = document.getElementById('fac-nome').value;
-    const nomeAntigo = faccaoEditando.nome;
-
-    faccaoEditando.nome = novoNome;
-    faccaoEditando.descricao = document.getElementById('fac-desc').value;
-    faccaoEditando.imagem = document.getElementById('fac-img-url').value;
-
-    if (!isNovo && nomeAntigo !== novoNome) {
-      mundoAtual.locais.forEach(loc => {
-        if (loc.faccoes) loc.faccoes = loc.faccoes.map(f => f === nomeAntigo ? novoNome : f);
-      });
-    }
-
-    const originalFaccao = isNovo ? null : mundoAtual.faccoes[index];
-    
-    faccaoEditando.locais.forEach(localNome => {
-      const loc = mundoAtual.locais.find(l => l.nome === localNome);
-      if (loc) {
-        if (!loc.faccoes) loc.faccoes = [];
-        if (!loc.faccoes.includes(faccaoEditando.nome)) loc.faccoes.push(faccaoEditando.nome);
-      }
-    });
-
-    if (originalFaccao && originalFaccao.locais) {
-      originalFaccao.locais.forEach(localNome => {
-        if (!faccaoEditando.locais.includes(localNome)) {
-          const loc = mundoAtual.locais.find(l => l.nome === localNome);
-          if (loc && loc.faccoes) loc.faccoes = loc.faccoes.filter(f => f !== originalFaccao.nome);
-        }
-      });
-    }
-
-    if (isNovo) mundoAtual.faccoes.push(faccaoEditando);
-    else mundoAtual.faccoes[index] = faccaoEditando;
-    
-    salvarMundo(); fecharModal(); renderizarAbaMundo();
-  });
-
-  renderListasFaccao();
-}
-
-function renderListasFaccao() {
-  const divObj = document.getElementById('fac-lista-objetivos');
-  if (divObj) {
-    divObj.innerHTML = faccaoEditando.objetivos.map((obj, i) => `
-      <div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white">
-        <span class="text-[#cbd5e1]">${obj}</span>
-        <button onclick="removerListaFaccao('objetivos', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button>
-      </div>
-    `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum objetivo traçado.</span>';
   }
-
-  const renderLinkList = (arrayName) => {
-    const container = document.getElementById(`lista-faccao-${arrayName}`);
-    if (!container) return;
-    container.innerHTML = faccaoEditando[arrayName].map((nome, i) => `
-      <span class="flex items-center gap-1 bg-blue-900/30 text-blue-200 px-3 py-1 rounded-full text-xs border border-blue-500/30 shadow-sm">
-        ${nome} <button onclick="removerListaFaccao('${arrayName}', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-1 text-sm leading-none">&times;</button>
-      </span>
-    `).join('');
-  };
-
-  renderLinkList('membros');
-  renderLinkList('locais');
-}
-
-function addObjetivoFaccao() {
-  const desc = document.getElementById('fac-obj-desc').value.trim();
-  if (!desc) return;
-  faccaoEditando.objetivos.push(desc);
-  document.getElementById('fac-obj-desc').value = '';
-  renderListasFaccao();
-}
-
-function addLinkFaccao(arrayName) {
-  const select = document.getElementById(`select-faccao-${arrayName}`);
-  const valor = select.value;
-  if (!valor) return;
-  if (!faccaoEditando[arrayName].includes(valor)) {
-    faccaoEditando[arrayName].push(valor);
-    renderListasFaccao();
-  } else {
-    toast('Este item já está vinculado.', 'error');
-  }
-  select.value = '';
-}
-
-function removerListaFaccao(arrayName, index) {
-  faccaoEditando[arrayName].splice(index, 1);
-  renderListasFaccao();
-}
-
-// ==========================================
-// ABA: LENDAS
-// ==========================================
-function renderLendas(c) {
-  const fallbackImg = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=400&auto=format&fit=crop';
-  
-  c.innerHTML = `
-    <div class="flex justify-between items-center mb-6">
-      <h3 class="text-lg font-serif text-white">Lendas</h3>
-      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarLenda()">+ Nova Lenda</button>
-    </div>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${mundoAtual.lendas.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma lenda criada.</p>' : ''}
-      
-      ${mundoAtual.lendas.map((l, i) => `
-        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLenda(${i})">
-          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${l.imagem || fallbackImg}');"></div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
-          <div class="absolute inset-0 p-5 flex flex-col justify-end">
-            <h4 class="font-serif text-2xl text-white drop-shadow-md">${l.nome}</h4>
-            <p class="text-xs text-[#cbd5e1] line-clamp-2 mt-2">${l.descricao || 'Sem descrição...'}</p>
-          </div>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-
-function abrirVisualLenda(index) {
-  const l = mundoAtual.lendas[index];
-  lendaIndexAtual = index;
-  const fallbackImg = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=800&auto=format&fit=crop';
-  
-  document.getElementById('vlend-img').src = l.imagem || fallbackImg;
-  document.getElementById('vlend-nome').textContent = l.nome;
-  document.getElementById('vlend-desc').textContent = l.descricao || 'Nenhuma descrição registrada.';
-
-  const renderLinks = (arr) => arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${nome}</span>`).join('');
-  document.getElementById('vlend-links-locais').innerHTML = renderLinks(l.locais || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum local.</span>';
-
-  document.getElementById('modal-view-lenda').classList.remove('hidden');
-  document.getElementById('modal-view-lenda').classList.add('flex');
-}
-
-function fecharVisualLenda() {
-  document.getElementById('modal-view-lenda').classList.add('hidden');
-  document.getElementById('modal-view-lenda').classList.remove('flex');
-}
-
-function mudarParaEdicaoLenda() {
-  fecharVisualLenda();
-  editarLenda(lendaIndexAtual);
-}
-
-function editarLenda(index = -1) {
-  const isNovo = index === -1;
-  if (isNovo) {
-    lendaEditando = { nome:'', descricao:'', imagem:'', locais:[] };
-  } else {
-    lendaEditando = JSON.parse(JSON.stringify(mundoAtual.lendas[index]));
-    if (!lendaEditando.locais) lendaEditando.locais = [];
-  }
-
-  const input = (id, label, val, type='text') => `
-    <div>
-      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
-      <input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
-    </div>`;
-  const textarea = (id, label, val) => `
-    <div>
-      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label>
-      <textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-32 resize-none">${val || ''}</textarea>
-    </div>`;
-
-  const createLinkSection = (title, arrayName, optionsArray) => {
-    return `
-      <div class="mb-4 bg-black/20 p-4 rounded-lg border border-white/5">
-        <h4 class="text-[10px] text-[#94a3b8] uppercase tracking-widest mb-2 font-bold">${title}</h4>
-        <div id="lend-lista-${arrayName}" class="mb-3 flex flex-wrap gap-2"></div>
-        <div class="relative">
-          <select id="lend-select-${arrayName}" onchange="addLinkLenda('${arrayName}')" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 appearance-none cursor-pointer hover:border-white/30 transition">
-            <option value="">+ Adicionar ${title}...</option>
-            ${optionsArray.map(opt => `<option value="${opt.nome}">${opt.nome}</option>`).join('')}
-          </select>
-          <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-[#94a3b8]">
-            <svg class="fill-current h-3 w-3" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
-          </div>
-        </div>
+  else if (aba === 'mapa') {
+    html = `
+      <div class="glass p-4 rounded-xl border border-white/10 text-center">
+        <h2 class="text-xl font-serif text-white mb-4">Mapa do Mundo</h2>
+        ${mundoAtual.mapaUrl ? `<img src="${mundoAtual.mapaUrl}" class="max-w-full h-auto mx-auto rounded-lg">` : '<p class="text-[#94a3b8] italic">Nenhum mapa enviado.</p>'}
       </div>
     `;
-  };
-
-  const html = `
-    <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
-      <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10">
-        <img id="lend-img-preview" src="${lendaEditando.imagem || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=200&auto=format&fit=crop'}" class="w-full h-full object-cover">
-      </div>
-      <div class="flex-1 space-y-2">
-        <div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Imagem</label><input type="file" id="lend-img-file" accept="image/*" onchange="uploadImgTempLenda(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
-        <div><input type="text" id="lend-img-url" value="${lendaEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL de imagem..."></div>
-      </div>
-    </div>
-
-    <div class="grid grid-cols-1 gap-4">
-      ${input('lend-nome', 'Nome da Lenda', lendaEditando.nome)}
-      ${textarea('lend-desc', 'Descrição', lendaEditando.descricao)}
-    </div>
-
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Conexões</h3>
-      <div class="grid grid-cols-1 gap-4">
-        ${createLinkSection('Locais', 'locais', mundoAtual.locais || [])}
-      </div>
-    </div>
-  `;
-
-  abrirModal(isNovo ? 'Nova Lenda' : 'Editar Lenda', html, () => {
-    const novoNome = document.getElementById('lend-nome').value;
-    const nomeAntigo = lendaEditando.nome;
-
-    lendaEditando.nome = novoNome;
-    lendaEditando.descricao = document.getElementById('lend-desc').value;
-    lendaEditando.imagem = document.getElementById('lend-img-url').value;
-
-    if (!isNovo && nomeAntigo !== novoNome) {
-      mundoAtual.locais.forEach(loc => {
-        if (loc.lendas) loc.lendas = loc.lendas.map(l => l === nomeAntigo ? novoNome : l);
-      });
-    }
-
-    const originalLenda = isNovo ? null : mundoAtual.lendas[index];
-    
-    lendaEditando.locais.forEach(localNome => {
-      const loc = mundoAtual.locais.find(l => l.nome === localNome);
-      if (loc) {
-        if (!loc.lendas) loc.lendas = [];
-        if (!loc.lendas.includes(lendaEditando.nome)) loc.lendas.push(lendaEditando.nome);
-      }
-    });
-
-    if (originalLenda && originalLenda.locais) {
-      originalLenda.locais.forEach(localNome => {
-        if (!lendaEditando.locais.includes(localNome)) {
-          const loc = mundoAtual.locais.find(l => l.nome === localNome);
-          if (loc && loc.lendas) loc.lendas = loc.lendas.filter(l => l !== originalLenda.nome);
-        }
-      });
-    }
-
-    if (isNovo) mundoAtual.lendas.push(lendaEditando);
-    else mundoAtual.lendas[index] = lendaEditando;
-    
-    salvarMundo(); fecharModal(); renderizarAbaMundo();
-  });
-
-  renderListasLenda();
-}
-
-function renderListasLenda() {
-  const renderLinkList = (arrayName) => {
-    const container = document.getElementById(`lend-lista-${arrayName}`);
-    if (!container) return;
-    container.innerHTML = lendaEditando[arrayName].map((nome, i) => `
-      <span class="flex items-center gap-1 bg-blue-900/30 text-blue-200 px-3 py-1 rounded-full text-xs border border-blue-500/30 shadow-sm">
-        ${nome} <button onclick="removerListaLenda('${arrayName}', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-1 text-sm leading-none">&times;</button>
-      </span>
-    `).join('');
-  };
-
-  renderLinkList('locais');
-}
-
-function addLinkLenda(arrayName) {
-  const select = document.getElementById(`lend-select-${arrayName}`);
-  const valor = select.value;
-  if (!valor) return;
-  if (!lendaEditando[arrayName].includes(valor)) {
-    lendaEditando[arrayName].push(valor);
-    renderListasLenda();
-  } else {
-    toast('Este item já está vinculado.', 'error');
-  }
-  select.value = '';
-}
-
-function removerListaLenda(arrayName, index) {
-  lendaEditando[arrayName].splice(index, 1);
-  renderListasLenda();
-}
-
-// ==========================================
-// ABA: CAMPANHAS (NOVA)
-// ==========================================
-function renderCampanhasMundo(c) {
-  // Se tiver uma campanha aberta, renderiza a visão interna dela
-  if (campanhaAtual) {
-    renderizarAbaCampanha(c);
-    return;
   }
 
-  // Caso contrário, renderiza a lista de cartas
-  const fallbackImg = 'https://images.unsplash.com/photo-1543722530-d2c3201371e7?q=80&w=400&auto=format&fit=crop'; // Imagem genérica de aventura/campanha
-  const campanhas = mundoAtual.campanhas || [];
-
-  c.innerHTML = `
-    <div class="flex justify-between items-center mb-6">
-      <h3 class="text-lg font-serif text-white">Campanhas do Mundo</h3>
-      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="criarNovaCampanhaMundo()">+ Nova Campanha</button>
-    </div>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${campanhas.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma campanha criada.</p>' : ''}
-      
-      ${campanhas.map((cp, i) => `
-        <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirCampanhaMundo(${i})">
-          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${cp.imagem || fallbackImg}');"></div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10"></div>
-          <div class="absolute inset-0 p-6 flex flex-col justify-end">
-            <h3 class="font-serif text-2xl text-white mb-2 leading-tight drop-shadow-md">${cp.nome}</h3>
-            <p class="text-sm text-[#cbd5e1] line-clamp-2 drop-shadow">${cp.descricao || 'Nenhuma descrição fornecida.'}</p>
-          </div>
-        </div>
-      `).join('')}
-    </div>
-  `;
+  container.innerHTML = html;
 }
 
-function criarNovaCampanhaMundo() {
-  const html = `
-    <div class="space-y-4">
-      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Campanha</label><input type="text" id="cp-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white" placeholder="Ex: A Fúria do Dragão..."></div>
-      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição Curta</label><textarea id="cp-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none" placeholder="Um breve resumo..."></textarea></div>
-      <div>
-        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">URL da Imagem de Fundo (Opcional)</label>
-        <input type="text" id="cp-img" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-xs" placeholder="https://...">
-      </div>
-    </div>
-  `;
+// Adiciona um item simples (apenas pede o nome por prompt para facilitar)
+async function addItemSimples(tipo) {
+  const nome = prompt(`Nome do novo item (${tipo}):`);
+  if (!nome) return;
 
-  abrirModal('Criar Nova Campanha', html, async () => {
-    const nome = document.getElementById('cp-nome').value;
-    const descricao = document.getElementById('cp-desc').value;
-    const imagem = document.getElementById('cp-img').value;
-    if (!nome) return toast('O nome é obrigatório.', 'error');
-
-    if (!mundoAtual.campanhas) mundoAtual.campanhas = [];
-    mundoAtual.campanhas.push({ 
-      id: Date.now().toString(), 
-      nome, 
-      descricao, 
-      imagem,
-      npcs: [], 
-      aventuras: [] 
-    });
-    
-    await salvarMundo();
-    fecharModal();
-    renderizarAbaMundo();
-  });
-}
-
-// ==========================================
-// MAPA E LINHA DO TEMPO
-// ==========================================
-function renderMapa(c) {
-  const pins = mundoAtual.mapa.pins || [];
+  if (!mundoAtual[tipo]) mundoAtual[tipo] = [];
+  mundoAtual[tipo].push({ nome: nome, descricao: '' });
   
-  c.innerHTML = `
-    <div class="flex justify-between items-center mb-4">
-      <h3 class="text-lg font-serif text-white">Mapa do Mundo</h3>
-      <div><input type="file" id="upload-mapa" class="hidden" accept="image/*" onchange="uploadMapa(this)"><button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="document.getElementById('upload-mapa').click()">Upload de Imagem</button></div>
-    </div>
-    
-    <!-- Legenda -->
-    <div class="flex gap-4 mb-2 text-xs text-[#94a3b8]">
-      <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500 border border-white"></span> Localização</span>
-      <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500 border border-white"></span> Nota</span>
-    </div>
-
-    <div class="relative bg-black/50 rounded-lg overflow-hidden border border-white/10 min-h-[400px]" id="container-mapa" onclick="abrirModalNovoPin(event)">
-      ${mundoAtual.mapa.imagem ? `<img src="${mundoAtual.mapa.imagem}" class="w-full h-auto object-contain select-none pointer-events-none" id="img-mapa">` : '<div class="absolute inset-0 flex items-center justify-center text-[#94a3b8]">Nenhum mapa enviado.</div>'}
-      
-      ${pins.map((p) => {
-        const cor = p.tipo === 'nota' ? 'bg-blue-500' : 'bg-red-500';
-        return `
-        <div class="map-pin absolute transform -translate-x-1/2 -translate-y-1/2 cursor-grab active:cursor-grabbing z-10 hover:z-20 group"
-             style="left: ${p.x}%; top: ${p.y}%;" 
-             data-id="${p.id}"
-             onmousedown="iniciarDrag(event, '${p.id}')"
-             oncontextmenu="excluirPinContexto(event, '${p.id}')"
-             onclick="event.stopPropagation(); abrirPin('${p.id}')">
-          
-          <!-- O Pin em si -->
-          <div class="w-4 h-4 ${cor} border-2 border-white rounded-full shadow-lg group-hover:scale-125 transition-transform"></div>
-          
-          <!-- Tooltip do Nome -->
-          <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-1 bg-black/80 text-white text-[10px] px-2 py-0.5 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-40">${p.nome || p.localNome}</div>
-        </div>
-        `;
-      }).join('')}
-    </div>
-  `;
-}
-
-function excluirPinContexto(event, id) {
-  event.preventDefault(); // Impede o menu do navegador
-  event.stopPropagation();
-  
-  if (confirm('Deseja excluir este pin do mapa?')) {
-    mundoAtual.mapa.pins = mundoAtual.mapa.pins.filter(p => p.id !== id);
-    salvarMundo();
-    renderizarAbaMundo();
-    toast('Pin excluído!', 'success');
-  }
-}
-
-function abrirModalNovoPin(e) {
-  if (!mundoAtual.mapa.imagem) return;
-  const rect = document.getElementById('container-mapa').getBoundingClientRect();
-  const x = ((e.clientX - rect.left) / rect.width) * 100;
-  const y = ((e.clientY - rect.top) / rect.height) * 100;
-  
-  pinEmCriacao = { x, y };
-  
-  document.getElementById('pin-select-local').innerHTML = '<option value="">Selecione um local...</option>' + 
-    (mundoAtual.locais || []).map(l => `<option value="${l.nome}">${l.nome}</option>`).join('');
-
-  document.querySelector('input[name="pin-tipo"][value="local"]').checked = true;
-  togglePinFields();
-  document.getElementById('pin-nota-titulo').value = '';
-  document.getElementById('pin-nota-desc').value = '';
-
-  resetBtnPin();
-
-  document.getElementById('modal-pin').classList.remove('hidden');
-  document.getElementById('modal-pin').classList.add('flex');
-}
-
-function togglePinFields() {
-  const tipo = document.querySelector('input[name="pin-tipo"]:checked').value;
-  document.getElementById('pin-campo-local').classList.toggle('hidden', tipo !== 'local');
-  document.getElementById('pin-campo-nota').classList.toggle('hidden', tipo !== 'nota');
-}
-
-async function salvarPin() {
-  if (!pinEmCriacao) return;
-  const tipo = document.querySelector('input[name="pin-tipo"]:checked').value;
-  
-  let novoPin = { id: Date.now().toString(), x: pinEmCriacao.x, y: pinEmCriacao.y, tipo };
-  
-  if (tipo === 'local') {
-    const localNome = document.getElementById('pin-select-local').value;
-    if (!localNome) return toast('Selecione um local.', 'error');
-    novoPin.localNome = localNome;
-    novoPin.nome = localNome;
-  } else {
-    const titulo = document.getElementById('pin-nota-titulo').value;
-    if (!titulo) return toast('Digite o título da nota.', 'error');
-    novoPin.nome = titulo;
-    novoPin.descricao = document.getElementById('pin-nota-desc').value;
-  }
-
-  if (!mundoAtual.mapa.pins) mundoAtual.mapa.pins = [];
-  mundoAtual.mapa.pins.push(novoPin);
   await salvarMundo();
-  
-  document.getElementById('modal-pin').classList.add('hidden');
-  renderizarAbaMundo();
+  mudarAbaMundo(abaMundoAtual);
 }
 
-function abrirPin(id) {
-  if (isDragging) return; 
-  const pin = mundoAtual.mapa.pins.find(p => p.id === id);
-  if (!pin) return;
+// MENU DE BOTÃO DIREITO E EXCLUSÃO
+let menuAtivo = false;
+function abrirMenuContexto(e, tipo, index) {
+  e.preventDefault();
+  const menu = document.getElementById('menu-contexto');
+  menu.style.left = `${e.pageX}px`;
+  menu.style.top = `${e.pageY}px`;
+  menu.classList.remove('hidden');
+  menuAtivo = true;
 
-  if (pin.tipo === 'local') {
-    const index = mundoAtual.locais.findIndex(l => l.nome === pin.localNome);
-    if (index !== -1) {
-      abrirVisualLocal(index);
-    } else {
-      toast('Local não encontrado (pode ter sido deletado).', 'error');
+  document.getElementById('btn-apagar-item').onclick = async () => {
+    if (!confirm('Tem certeza que deseja apagar este item?')) return;
+    
+    if (mundoAtual && mundoAtual[tipo]) {
+      mundoAtual[tipo].splice(index, 1); // Remove do array
+      await salvarMundo(); // Salva no banco
+      mudarAbaMundo(abaMundoAtual); // Redesenha a tela
     }
-  } else {
-    notaAtualId = id;
-    document.getElementById('nota-titulo-view').textContent = pin.nome;
-    document.getElementById('nota-desc-view').textContent = pin.descricao || 'Sem descrição.';
-    document.getElementById('modal-nota').classList.remove('hidden');
-    document.getElementById('modal-nota').classList.add('flex');
-  }
-}
-
-function iniciarDrag(e, id) {
-  if (e.button !== 0) return; 
-  e.stopPropagation();
-  
-  const pinEl = e.currentTarget;
-  const pinData = mundoAtual.mapa.pins.find(p => p.id === id);
-  if (!pinData) return;
-
-  pinArrastando = pinData;
-  const containerRect = document.getElementById('container-mapa').getBoundingClientRect();
-  
-  dragStartX = e.clientX;
-  dragStartY = e.clientY;
-  pinStartX = pinData.x;
-  pinStartY = pinData.y;
-  
-  isDragging = false;
-
-  function moverDrag(ev) {
-    const dx = ev.clientX - dragStartX;
-    const dy = ev.clientY - dragStartY;
-
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) isDragging = true;
-
-    if (isDragging) {
-      const newX = Math.max(0, Math.min(100, pinStartX + (dx / containerRect.width) * 100));
-      const newY = Math.max(0, Math.min(100, pinStartY + (dy / containerRect.height) * 100));
-      pinEl.style.left = `${newX}%`;
-      pinEl.style.top = `${newY}%`;
-      pinArrastando.x = newX;
-      pinArrastando.y = newY;
-    }
-  }
-
-  function finalizarDrag() {
-    document.removeEventListener('mousemove', moverDrag);
-    document.removeEventListener('mouseup', finalizarDrag);
-    if (isDragging) {
-      salvarMundo();
-      setTimeout(() => { isDragging = false; }, 100);
-    }
-  }
-
-  document.addEventListener('mousemove', moverDrag);
-  document.addEventListener('mouseup', finalizarDrag);
-}
-
-function deletarNotaAtual() {
-  if (!notaAtualId) return;
-  if (!confirm('Deseja excluir esta nota?')) return;
-  mundoAtual.mapa.pins = mundoAtual.mapa.pins.filter(p => p.id !== notaAtualId);
-  salvarMundo();
-  document.getElementById('modal-nota').classList.add('hidden');
-  renderizarAbaMundo();
-  toast('Nota excluída!', 'success');
-}
-
-function editarNotaAtual() {
-  const pin = mundoAtual.mapa.pins.find(p => p.id === notaAtualId);
-  if (!pin) return;
-  
-  document.getElementById('modal-nota').classList.add('hidden');
-  
-  pinEmCriacao = { x: pin.x, y: pin.y };
-  document.querySelector('input[name="pin-tipo"][value="nota"]').checked = true;
-  togglePinFields();
-  document.getElementById('pin-nota-titulo').value = pin.nome;
-  document.getElementById('pin-nota-desc').value = pin.descricao || '';
-
-  const btnSalvar = document.getElementById('btn-salvar-pin');
-  btnSalvar.textContent = 'Salvar Alterações';
-  btnSalvar.onclick = async () => {
-    pin.nome = document.getElementById('pin-nota-titulo').value;
-    pin.descricao = document.getElementById('pin-nota-desc').value;
-    await salvarMundo();
-    document.getElementById('modal-pin').classList.add('hidden');
-    renderizarAbaMundo();
-    resetBtnPin();
+    menu.classList.add('hidden');
+    menuAtivo = false;
   };
-
-  document.getElementById('modal-pin').classList.remove('hidden');
-  document.getElementById('modal-pin').classList.add('flex');
 }
 
-function resetBtnPin() {
-  const btnSalvar = document.getElementById('btn-salvar-pin');
-  btnSalvar.textContent = 'Adicionar Pin';
-  btnSalvar.onclick = salvarPin;
-}
-
-function fecharModalPin() {
-  document.getElementById('modal-pin').classList.add('hidden');
-  resetBtnPin();
-}
-
-async function uploadMapa(input) {
-  if (!input.files || input.files.length === 0) return;
-  const formData = new FormData(); formData.append('mapa', input.files[0]);
-  const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, { method: 'POST', body: formData });
-  if (res.ok) { const data = await res.json(); mundoAtual.mapa.imagem = data.url; renderizarAbaMundo(); toast('Mapa atualizado!', 'success'); }
-}
-
-function renderLinhaTempo(c) {
-  c.innerHTML = `
-    <div class="flex justify-between items-center mb-4">
-      <h3 class="text-lg font-serif text-white">Linha do Tempo</h3>
-      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="editarEvento()">+ Novo Evento</button>
-    </div>
-    <div class="relative border-l border-white/10 ml-4 space-y-8 pb-4">
-      ${mundoAtual.linhaTempo.length === 0 ? '<p class="text-[#94a3b8] italic text-sm pl-6">Nenhum evento registrado.</p>' : ''}
-      ${mundoAtual.linhaTempo.map((e, i) => `
-        <div class="relative pl-6 cursor-pointer group" onclick="editarEvento(${i})">
-          <div class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full group-hover:scale-125 transition"></div>
-          <span class="text-xs text-blue-400 font-mono">${e.data}</span>
-          <h4 class="text-white font-serif mt-1">${e.nome}</h4>
-          <p class="text-sm text-[#94a3b8] mt-1">${e.descricao}</p>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-function editarEvento(index = -1) {
-  const isNovo = index === -1;
-  const e = isNovo ? { data:'', nome:'', descricao:'' } : mundoAtual.linhaTempo[index];
-  const html = `
-    <div class="space-y-4">
-      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Data / Era</label><input type="text" id="e-data" value="${e.data || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
-      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome do Evento</label><input type="text" id="e-nome" value="${e.nome || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
-      <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição</label><textarea id="e-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24">${e.descricao || ''}</textarea></div>
-    </div>
-  `;
-  abrirModal(isNovo ? 'Novo Evento' : 'Editar Evento', html, () => {
-    const novo = { data: document.getElementById('e-data').value, nome: document.getElementById('e-nome').value, descricao: document.getElementById('e-desc').value };
-    if (isNovo) mundoAtual.linhaTempo.push(novo); else mundoAtual.linhaTempo[index] = novo;
-    salvarMundo(); fecharModal(); renderizarAbaMundo();
-  });
-}
-
-// ==========================================
-// FERRAMENTAS
-// ==========================================
-function abrirTabelasRolagem() {
-  const tabelas = {
-    "NPCs (Aparência)": ["Um homem alto e magro", "Uma mulher de cabelos prateados", "Um anão de barba ruiva", "Uma elfa com cicatriz no olho", "Um ser encapuzado e misterioso"],
-    "Acontecimentos (Viagem)": ["Encontro com mercadores", "Emboscada de bandidos", "Tempestade repentina", "Um santuário abandonado", "Um viajante ferido pedindo ajuda"]
-  };
-  const html = Object.entries(tabelas).map(([nome, itens]) => `
-    <div class="mb-4 bg-black/20 p-4 rounded-lg border border-white/5">
-      <h4 class="font-serif text-white mb-2">${nome}</h4>
-      <button class="bg-blue-600 hover:bg-blue-500 text-white text-xs py-1 px-3 rounded mb-3" onclick="rolarTabela('${nome}')">Rolar 1d${itens.length}</button>
-      <p id="result-${nome.replace(/\s/g, '')}" class="text-lg text-blue-400 font-medium">...</p>
-    </div>
-  `).join('');
-  document.getElementById('modal-dinamico-titulo').textContent = 'Tabelas de Rolagem';
-  document.getElementById('modal-dinamico-conteudo').innerHTML = html;
-  document.getElementById('modal-dinamico-btn').classList.add('hidden');
-  document.getElementById('modal-dinamico').classList.remove('hidden');
-  document.getElementById('modal-dinamico').classList.add('flex');
-  window._tabelasRolagem = tabelas;
-}
-function rolarTabela(nome) {
-  const tabela = window._tabelasRolagem[nome];
-  const resultado = tabela[Math.floor(Math.random() * tabela.length)];
-  document.getElementById(`result-${nome.replace(/\s/g, '')}`).textContent = resultado;
-}
+// Fecha o menu se clicar em qualquer outro lugar
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('menu-contexto');
+  if (menu && !menu.contains(e.target) && menuAtivo) {
+    menu.classList.add('hidden');
+    menuAtivo = false;
+  }
+});
