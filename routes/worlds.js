@@ -84,8 +84,8 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// UPLOAD DE IMAGEM
-router.post('/upload', upload.single('image'), (req, res) => {
+// UPLOAD DE IMAGEM (Aceita com ou sem ID do mundo)
+const uploadHandler = (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ error: 'Nenhuma imagem enviada' });
     res.json({ url: `/uploads/${req.file.filename}` });
@@ -93,6 +93,9 @@ router.post('/upload', upload.single('image'), (req, res) => {
     console.error('Erro no upload:', error);
     res.status(500).json({ error: 'Erro ao fazer upload da imagem.' });
   }
-});
+};
+
+router.post('/upload', upload.single('image'), uploadHandler);
+router.post('/:id/upload', upload.single('image'), uploadHandler);
 
 module.exports = router;
