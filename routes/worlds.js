@@ -9,11 +9,9 @@ const { requireAdmin } = require('./auth');
 // ==========================================
 // CONFIGURAÇÃO DE UPLOAD (MULTER)
 // ==========================================
-// Usa o volume persistente (DATA_DIR) se disponível, senão usa a pasta local
 const baseDir = process.env.DATA_DIR ? process.env.DATA_DIR : path.join(__dirname, '..');
 const uploadDir = path.join(baseDir, 'uploads');
 
-// Cria a pasta caso não exista
 if (!fs.existsSync(uploadDir)) {
   try {
     fs.mkdirSync(uploadDir, { recursive: true });
@@ -29,9 +27,9 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-// Middleware para capturar erros do Multer (evita que o servidor caia com erro 500)
+// Aceita QUALQUER nome de campo (image, mapa, foto, etc.)
 const uploadMiddleware = (req, res, next) => {
-  upload.single('image')(req, res, (err) => {
+  upload.any()(req, res, (err) => {
     if (err) {
       console.error('❌ ERRO NO MULTER (Upload):', err);
       return res.status(500).json({ error: 'Falha ao salvar imagem: ' + err.message });
@@ -111,13 +109,16 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// UPLOAD DE IMAGEM
+// UPLOAD DE IMAGEM (Agora lê a lista de arquivos do upload.any())
 const uploadHandler = (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'Nenhuma imagem enviada.' });
+    // Quando usamos upload.any(), os arquivos ficam em req.files (um array)
+    if (!req.files || req.files.length === 0) {
+      return res.status(400).json({ error: 'Nenhuma imagem enviada.' });
+    }
     
-    // Retorna a URL pública que será configurada no server.js
-    res.json({ url: `/uploads/${req.file.filename}` });
+    const file = req.files[0]; // Pega o primeiro arquivo enviado
+    res.json({ url: `/uploads/${file.filename}` });
   } catch (error) {
     console.error('Erro no upload:', error);
     res.status(500).json({ error: 'Erro ao processar a imagem.' });
