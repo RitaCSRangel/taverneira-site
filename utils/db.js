@@ -1,84 +1,156 @@
-const fs = require('fs/promises');
-const path = require('path');
+const mysql = require('mysql2/promise');
 const crypto = require('crypto');
 const { Jogador } = require('./jogador');
 
-const DATA_DIR = process.env.DATA_DIR || (process.env.NODE_ENV === 'production' ? '/data' : path.join(__dirname, '..', 'data'));
-const SEED_DIR = path.join(__dirname, '..', 'assets');
-const SEED_FILES = { itens: path.join(SEED_DIR, 'itens.seed.json') };
-
-const FILES = {
-  jogadores: path.join(DATA_DIR, 'jogadores.json'),
-  itens:     path.join(DATA_DIR, 'itens.json'),
-  minigames: path.join(DATA_DIR, 'minigames.json'),
-  mundos:    path.join(DATA_DIR, 'mundos.json') // NOVO
-};
+// Conexão com o MySQL usando as variáveis de ambiente do ZentenxNode
+const pool = mysql.createPool({
+  host: process.env.DB_HOST,
+  user: process.env.DB_USER,
+  password: process.env.DB_PASSWORD,
+  database: process.env.DB_NAME,
+  waitForConnections: true,
+  connectionLimit: 10
+});
 
 class DB {
   constructor() {
     this.jogadores = {};
     this.itens = { permanentes: [], mes: [], especiais: [] };
     this.minigames = [];
-    this.mundos = {}; // NOVO
+    this.mundos = {};
     this._queue = Promise.resolve();
   }
 
   async load() {
-    await fs.mkdir(DATA_DIR, { recursive: true });
+    try {
+      // 1. Carrega Jogadores
+      const [jogadoresRows] = await pool.query('SELECT * FROM jogadores');
+      for (const row of jogadoresRows) {
+        const dados = typeof row.dados === 'string' ? JSON.parse(row.dados) : row.dados;
+        this.jogadores[dados.id] = new Jogador(dados);
+      }
 
-    if (!(await this._exists(FILES.itens)) && (await this._exists(SEED_FILES.itens))) {
-      try { await fs.copyFile(SEED_FILES.itens, FILES.itens); } catch (err) {}
+      // 2. Carrega Itens
+      const [itensRows] = await pool.query('SELECT * FROM itens');
+      for (const row of itensRows) {
+        const dados = typeof row.dados === 'string' ? JSON.parse(row.dados) : row.dados;
+        if (this.itens[row.categoria]) {
+          this.itens[row.categoria].push(dados);
+        }
+      }
+
+      // 3. Carrega Minigames
+      const [minigamesRows] = await pool.query('SELECT * FROM minigames');
+      for (const row of minigamesRows) {
+        const dados = typeof row.dados === 'string' ? JSON.parse(row.dados) : row.dados;
+        this.minigames.push(dados);
+      }
+
+      // 4. Carrega Mundos
+      const [mundosRows] = await pool.query('SELECT * FROM mundos');
+      for (const row of mundosRows) {
+        const dados = typeof row.dados === 'string' ? JSON.parse(row.dados) : row.dados;
+        this.mundos[dados.id] = dados;
+      }
+
+      console.log(`✅ [db] carregado do MySQL — ${Object.keys(this.jogadores).length} jogador(es), ${Object.keys(this.mundos).length} mundo(s).`);
+    } catch (err) {
+      console.error('❌ [db.load] Erro ao carregar do MySQL:', err);
     }
-
-    this.jogadores = await this._read(FILES.jogadores, {});
-    const itensLidos = await this._read(FILES.itens, { permanentes: [], mes: [], especiais: [] });
-    this.itens = {
-      permanentes: itensLidos.permanentes || [],
-      mes:         itensLidos.mes         || [],
-      especiais:   itensLidos.especiais   || []
-    };
-    this.minigames = await this._read(FILES.minigames, []);
-    this.mundos = await this._read(FILES.mundos, {}); // NOVO
-
-    for (const id of Object.keys(this.jogadores)) {
-      this.jogadores[id] = new Jogador(this.jogadores[id]);
-    }
-
-    console.log(`[db] carregado — ${Object.keys(this.jogadores).length} jogador(es), ${Object.keys(this.mundos).length} mundo(s).`);
   }
 
-  async _exists(file) { try { await fs.access(file); return true; } catch { return false; } }
-  async _read(file, fallback) {
-    try { return JSON.parse(await fs.readFile(file, 'utf-8')); } 
-    catch (err) { if (err.code !== 'ENOENT') console.error(err); return fallback; }
-  }
-  async _writeAtomic(file, data) {
-    const tmp = file + '.tmp';
-    await fs.writeFile(tmp, data);
-    await fs.rename(tmp, file);
-  }
-
+  // Salva todo o estado da memória para o MySQL
   save() {
-    const run = this._queue.then(async () => {
-      const jogadoresRaw = {};
-      for (const [id, j] of Object.entries(this.jogadores)) jogadoresRaw[id] = j.toJSON();
-      await this._writeAtomic(FILES.jogadores, JSON.stringify(jogadoresRaw, null, 2));
-      await this._writeAtomic(FILES.itens,     JSON.stringify(this.itens,     null, 2));
-      await this._writeAtomic(FILES.minigames, JSON.stringify(this.minigames, null, 2));
-      await this._writeAtomic(FILES.mundos,    JSON.stringify(this.mundos,    null, 2)); // NOVO
+    this._queue = this._queue.then(async () => {
+      const conn = await pool.getConnection();
+      try {
+        await conn.beginTransaction();
+
+        // 1. Salva Jogadores
+        await conn.query('DELETE FROM jogadores');
+        for (const j of Object.values(this.jogadores)) {
+          await conn.query('INSERT INTO jogadores (id, dados) VALUES (?, ?)', [j.id, JSON.stringify(j.toJSON())]);
+        }
+
+        // 2. Salva Itens
+        await conn.query('DELETE FROM itens');
+        const todasCategorias = ['permanentes', 'mes', 'especiais'];
+        for (const cat of todasCategorias) {
+          for (const item of this.itens[cat]) {
+            await conn.query('INSERT INTO itens (id, categoria, dados) VALUES (?, ?, ?)', [String(item.id), cat, JSON.stringify(item)]);
+          }
+        }
+
+        // 3. Salva Minigames
+        await conn.query('DELETE FROM minigames');
+        for (const mg of this.minigames) {
+          await conn.query('INSERT INTO minigames (id, dados) VALUES (?, ?)', [mg.id || crypto.randomUUID(), JSON.stringify(mg)]);
+        }
+
+        // 4. Salva Mundos
+        await conn.query('DELETE FROM mundos');
+        for (const m of Object.values(this.mundos)) {
+          await conn.query('INSERT INTO mundos (id, dados) VALUES (?, ?)', [m.id, JSON.stringify(m)]);
+        }
+
+        await conn.commit();
+      } catch (err) {
+        await conn.rollback();
+        console.error('❌ [db.save] Erro ao salvar no MySQL:', err);
+      } finally {
+        conn.release();
+      }
+    }).catch((err) => {
+        console.error(`[db.save] falha na fila:`, err);
     });
-    this._queue = run.catch((err) => console.error(`[db.save] falha:`, err));
-    return run;
+    return this._queue;
   }
 
-  // ... (mantenha os métodos de Jogador e Itens que já existiam) ...
+  // --- MÉTODOS ABAIXO SÃO EXATAMENTE IGUAIS AOS DO SEU ARQUIVO ORIGINAL ---
+
   getJogador(id) { return this.jogadores[id] || null; }
-  getJogadorPorNome(username) { const alvo = username.toLowerCase(); return Object.values(this.jogadores).find(j => j.username.toLowerCase() === alvo) || null; }
-  criarJogador(username, passwordHash, isAdmin = false) { const id = crypto.randomUUID(); this.jogadores[id] = new Jogador({ id, username, passwordHash, isAdmin, bolsinha: 0, faltas: 0, mochila: [], historicoRPs: [], historicoItens: [] }); this.save(); return this.jogadores[id]; }
-  getTodosItens() { return { permanentes: this.itens.permanentes || [], mes: this.itens.mes || [], especiais: this.itens.especiais || [] }; }
-  getItemPorId(id) { const todos = [...(this.itens.permanentes || []), ...(this.itens.mes || []), ...(this.itens.especiais || [])]; return todos.find(i => String(i.id) === String(id)) || null; }
-  getItemPorNome(nome) { const todos = [...(this.itens.permanentes || []), ...(this.itens.mes || []), ...(this.itens.especiais || [])]; return todos.find(i => i.nome.toLowerCase() === nome.toLowerCase()) || null; }
-  addItem(item, tipo) { item.id = this._nextItemId(); item.tipo = tipo; this.itens[tipo].push(item); this.save(); return item; }
+
+  getJogadorPorNome(username) {
+    const alvo = username.toLowerCase();
+    return Object.values(this.jogadores).find(j => j.username.toLowerCase() === alvo) || null;
+  }
+
+  criarJogador(username, passwordHash, isAdmin = false) {
+    const id = crypto.randomUUID();
+    this.jogadores[id] = new Jogador({
+      id, username, passwordHash, isAdmin,
+      bolsinha: 0, faltas: 0, mochila: [], historicoRPs: [], historicoItens: []
+    });
+    this.save();
+    return this.jogadores[id];
+  }
+
+  getTodosItens() {
+    return { 
+      permanentes: this.itens.permanentes || [], 
+      mes: this.itens.mes || [],
+      especiais: this.itens.especiais || []
+    };
+  }
+
+  getItemPorId(id) {
+    const todos = [...(this.itens.permanentes || []), ...(this.itens.mes || []), ...(this.itens.especiais || [])];
+    return todos.find(i => String(i.id) === String(id)) || null;
+  }
+
+  getItemPorNome(nome) {
+    const todos = [...(this.itens.permanentes || []), ...(this.itens.mes || []), ...(this.itens.especiais || [])];
+    return todos.find(i => i.nome.toLowerCase() === nome.toLowerCase()) || null;
+  }
+
+  addItem(item, tipo) {
+    item.id = this._nextItemId();
+    item.tipo = tipo;
+    this.itens[tipo].push(item);
+    this.save();
+    return item;
+  }
+
   updateItem(id, updates) {
     let itemEncontrado = null; let tipoAntigo = null; let indexAntigo = -1;
     for (const tipo of ['permanentes', 'mes', 'especiais']) {
@@ -98,8 +170,19 @@ class DB {
     }
     this.save(); return itemEncontrado;
   }
-  deleteItem(id) { for (const tipo of ['permanentes', 'mes', 'especiais']) { const list = this.itens[tipo]; const idx = list.findIndex(i => String(i.id) === String(id)); if (idx !== -1) { list.splice(idx, 1); this.save(); return true; } } return false; }
-  _nextItemId() { const todos = [...(this.itens.permanentes || []), ...(this.itens.mes || []), ...(this.itens.especiais || [])]; return todos.length ? Math.max(...todos.map(i => Number(i.id) || 0)) + 1 : 1; }
+
+  deleteItem(id) {
+    for (const tipo of ['permanentes', 'mes', 'especiais']) {
+      const list = this.itens[tipo]; const idx = list.findIndex(i => String(i.id) === String(id));
+      if (idx !== -1) { list.splice(idx, 1); this.save(); return true; }
+    }
+    return false;
+  }
+
+  _nextItemId() {
+    const todos = [...(this.itens.permanentes || []), ...(this.itens.mes || []), ...(this.itens.especiais || [])];
+    return todos.length ? Math.max(...todos.map(i => Number(i.id) || 0)) + 1 : 1;
+  }
 }
 
 const db = new DB();
