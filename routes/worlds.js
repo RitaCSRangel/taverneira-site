@@ -1,77 +1,49 @@
 const express = require('express');
+const router = express.Router();
 const multer = require('multer');
 const path = require('path');
-const crypto = require('crypto');
-const { requireAdmin } = require('../middleware/auth');
+const fs = require('fs');
 const { db } = require('../utils/db');
+const { requireAdmin } = require('./auth');
 
-const router = express.Router();
-router.use(requireAdmin);
+const uploadDir = path.join(__dirname, '../public/uploads');
+if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
 const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '..', 'public', 'uploads'));
-  },
-  filename: function (req, file, cb) {
-    const ext = path.extname(file.originalname);
-    cb(null, crypto.randomUUID() + ext);
-  }
+  destination: (req, file, cb) => cb(null, uploadDir),
+  filename: (req, file, cb) => cb(null, Date.now() + path.extname(file.originalname))
 });
-const upload = multer({ storage: storage });
+const upload = multer({ storage });
 
-router.post('/', (req, res) => {
-  const { nome, descricao } = req.body;
-  if (!nome) return res.status(400).json({ error: 'Nome é obrigatório.' });
-  
-  const id = crypto.randomUUID();
-  db.mundos[id] = {
-    id, nome, descricao: descricao || '', capa: null,
-    personagens: [], locais: [], faccoes: [], lendas: [],
-    mapa: { imagem: null, pins: [] }, linhaTempo: [], campanhas: []
-  };
-  db.save();
-  res.json({ ok: true, mundo: db.mundos[id] });
+router.use(requireAdmin);
+
+router.get('/', async (req, res) => res.json(await db.getMundos()));
+router.get('/:id', async (req, res) => {
+  const m = await db.getMundoPorId(req.params.id);
+  if (!m) return res.status(404).json({ error: 'Mundo não encontrado' });
+  res.json(m);
 });
 
-router.get('/', (req, res) => {
-  res.json(Object.values(db.mundos).map(m => ({ id: m.id, nome: m.nome, descricao: m.descricao, capa: m.capa })));
+router.post('/', async (req, res) => {
+  const { nome, ...dados } = req.body;
+  const id = await db.criarMundo(nome, dados);
+  res.json({ id, success: true });
 });
 
-router.get('/:id', (req, res) => {
-  const mundo = db.mundos[req.params.id];
-  if (!mundo) return res.status(404).json({ error: 'Mundo não encontrado.' });
-  res.json(mundo);
+router.put('/:id', async (req, res) => {
+  const { nome, ...dados } = req.body;
+  await db.atualizarMundo(req.params.id, nome, dados);
+  res.json({ success: true });
 });
 
-router.put('/:id', (req, res) => {
-  const mundo = db.mundos[req.params.id];
-  if (!mundo) return res.status(404).json({ error: 'Mundo não encontrado.' });
-  Object.assign(mundo, req.body, { id: req.params.id });
-  db.save();
-  res.json({ ok: true });
+router.delete('/:id', async (req, res) => {
+  await db.deletarMundo(req.params.id);
+  res.json({ success: true });
 });
 
-// NOVO: Upload genérico de imagem (usado para os personagens)
 router.post('/upload', upload.single('image'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Nenhum arquivo enviado.' });
-  res.json({ ok: true, url: '/uploads/' + req.file.filename });
-});
-
-// Rotas antigas de upload (mantidas por compatibilidade)
-router.post('/:id/upload', upload.single('mapa'), (req, res) => {
-  const mundo = db.mundos[req.params.id];
-  if (!mundo || !req.file) return res.status(400).json({ error: 'Erro no upload.' });
-  mundo.mapa.imagem = '/uploads/' + req.file.filename;
-  db.save();
-  res.json({ ok: true, url: mundo.mapa.imagem });
-});
-
-router.post('/:id/upload-capa', upload.single('capa'), (req, res) => {
-  const mundo = db.mundos[req.params.id];
-  if (!mundo || !req.file) return res.status(400).json({ error: 'Erro no upload.' });
-  mundo.capa = '/uploads/' + req.file.filename;
-  db.save();
-  res.json({ ok: true, url: mundo.capa });
+  if (!req.file) return res.status(400).json({ error: 'Nenhuma imagem enviada' });
+  res.json({ url: `/uploads/${req.file.filename}` });
 });
 
 module.exports = router;

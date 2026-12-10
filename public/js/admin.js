@@ -160,8 +160,7 @@ async function carregarTransacoes() {
       </td>
       <td class="p-3 text-right text-[#94a3b8] text-sm">${tx.saldo} RP</td>
       <td class="p-3 text-center">
-        <button class="text-xs px-2 py-1 bg-white/5 text-red-400 border border-white/10 rounded hover:bg-red-400/10 transition" onclick="deletarTransacao('${tx.userId}', '${encodeURIComponent(tx.data)}')" title="Excluir">Excluir</button>
-      </td>
+<button class="..." onclick="deletarTransacao(${tx.id})" title="Excluir">Excluir</button>      </td>
     </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-[#94a3b8] italic text-sm">O histórico está vazio.</td></tr>';
 }
 
