@@ -1,21 +1,18 @@
-// --- GERENCIADOR DE MUNDOS ---
 let mundoAtual = null;
 let abaMundoAtual = 'locais';
 let menuAtivo = false;
 
-// Garante que as listas existam para não dar erro de undefined
+// Essa função garante que o mundo NUNCA fique sem as listas, evitando tela em branco
 function garantirListas() {
   if (!mundoAtual) return;
-  if (!mundoAtual.locais) mundoAtual.locais = [];
-  if (!mundoAtual.faccoes) mundoAtual.faccoes = [];
-  if (!mundoAtual.lendas) mundoAtual.lendas = [];
-  if (!mundoAtual.linhaTempo) mundoAtual.linhaTempo = [];
-  if (!mundoAtual.campanhas) mundoAtual.campanhas = [];
-  if (!mundoAtual.personagens) mundoAtual.personagens = [];
-  if (!mundoAtual.mapa) mundoAtual.mapa = { pins: [] };
+  mundoAtual.locais = mundoAtual.locais || [];
+  mundoAtual.faccoes = mundoAtual.faccoes || [];
+  mundoAtual.lendas = mundoAtual.lendas || [];
+  mundoAtual.linhaTempo = mundoAtual.linhaTempo || [];
+  mundoAtual.campanhas = mundoAtual.campanhas || [];
+  mundoAtual.personagens = mundoAtual.personagens || [];
 }
 
-// Carrega a lista de mundos na tela principal
 async function carregarMundos() {
   try {
     const res = await fetch('/admin/worlds');
@@ -28,7 +25,7 @@ async function carregarMundos() {
     if (!container) return;
 
     container.innerHTML = mundos.map(m => `
-      <div class="glass p-4 rounded-xl cursor-pointer hover:border-blue-500/50 transition relative group" onclick="abrirMundo(${m.id})">
+      <div class="glass p-4 rounded-xl cursor-pointer hover:border-blue-500/50 transition relative group" onclick="abrirMundo('${m.id}')">
         <div class="h-40 bg-black/50 rounded-lg mb-3 overflow-hidden flex items-center justify-center">
           ${m.capa ? `<img src="${m.capa}" class="w-full h-full object-cover">` : `<span class="text-xs text-[#94a3b8]">Sem Capa</span>`}
         </div>
@@ -37,34 +34,33 @@ async function carregarMundos() {
       </div>
     `).join('') || '<p class="text-[#94a3b8] italic col-span-3 text-center py-8">Nenhum mundo criado ainda.</p>';
   } catch (err) {
-    console.error("Erro ao carregar mundos:", err);
+    alert("Erro ao carregar a lista de mundos. Verifique se o servidor está rodando.");
   }
 }
 
-// Abre o mundo selecionado
 async function abrirMundo(id) {
   try {
     const res = await fetch(`/admin/worlds/${id}`);
+    if (!res.ok) return alert("Erro no servidor ao buscar o mundo.");
+    
     mundoAtual = await res.json();
-    garantirListas();
+    garantirListas(); // Impede que a tela fique em branco
     
     document.getElementById('tela-lista-mundos').classList.add('hidden');
     document.getElementById('tela-mundo-aberto').classList.remove('hidden');
-    document.getElementById('mundo-nome-titulo').textContent = mundoAtual.nome;
+    document.getElementById('mundo-nome-titulo').textContent = mundoAtual.nome || 'Mundo sem nome';
     
     mudarAbaMundo('locais');
   } catch (err) {
-    console.error("Erro ao abrir mundo:", err);
+    alert("Erro de conexão ao abrir o mundo.");
   }
 }
 
-// Fecha o mundo
 function fecharMundo() {
   mundoAtual = null;
   carregarMundos();
 }
 
-// Salva o mundo no banco
 async function salvarMundo() {
   if (!mundoAtual) return;
   try {
@@ -74,16 +70,14 @@ async function salvarMundo() {
       body: JSON.stringify(mundoAtual)
     });
   } catch (err) {
-    console.error("Erro ao salvar mundo:", err);
+    alert("Erro ao salvar os dados do mundo no banco.");
   }
 }
 
-// Muda entre as abas
 function mudarAbaMundo(aba) {
   abaMundoAtual = aba;
   garantirListas();
   
-  // Atualiza a cor dos botões das abas
   document.querySelectorAll('.aba-mundo').forEach(b => {
     b.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition';
   });
@@ -91,7 +85,8 @@ function mudarAbaMundo(aba) {
   if (btnAtivo) btnAtivo.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-white bg-blue-600/20 border border-blue-500/30 transition';
 
   const container = document.getElementById('conteudo-mundo');
-  if (!container) return;
+  if (!container) return alert("Erro interno: container do mundo não encontrado.");
+  
   let html = '';
 
   if (aba === 'locais') {
@@ -169,7 +164,6 @@ function mudarAbaMundo(aba) {
         ${mundoAtual.campanhas.map((c, i) => `
           <div class="glass p-4 rounded-xl border border-white/10 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'campanhas', ${i})">
             <h3 class="font-serif text-xl text-white">${c.nome}</h3>
-            <p class="text-xs text-blue-400 mt-1">Campanha</p>
           </div>
         `).join('') || '<p class="text-[#94a3b8] italic">Nenhuma campanha.</p>'}
       </div>
@@ -191,9 +185,8 @@ function mudarAbaMundo(aba) {
   container.innerHTML = html;
 }
 
-// Adiciona um item
 async function addItemSimples(tipo) {
-  const nome = prompt(`Nome do novo item (${tipo}):`);
+  const nome = prompt(`Nome do novo item:`);
   if (!nome) return;
 
   if (!mundoAtual[tipo]) mundoAtual[tipo] = [];
@@ -209,7 +202,6 @@ async function addItemSimples(tipo) {
   mudarAbaMundo(abaMundoAtual);
 }
 
-// Upload do Mapa
 async function uploadMapaMundo(input) {
   if (!input.files || input.files.length === 0) return;
   const formData = new FormData(); 
@@ -222,17 +214,17 @@ async function uploadMapaMundo(input) {
       mundoAtual.mapaUrl = data.url;
       await salvarMundo();
       mudarAbaMundo('mapa');
-      if (typeof toast === 'function') toast('Mapa atualizado!', 'success');
     }
   } catch (e) {
     alert("Erro ao fazer upload do mapa.");
   }
 }
 
-// MENU DE BOTÃO DIREITO
 function abrirMenuContexto(e, tipo, index) {
   e.preventDefault();
   const menu = document.getElementById('menu-contexto');
+  if(!menu) return alert("Erro: Menu de contexto não encontrado no HTML.");
+  
   menu.style.left = `${e.pageX}px`;
   menu.style.top = `${e.pageY}px`;
   menu.classList.remove('hidden');
@@ -251,7 +243,6 @@ function abrirMenuContexto(e, tipo, index) {
   };
 }
 
-// Fecha o menu ao clicar fora
 document.addEventListener('click', (e) => {
   const menu = document.getElementById('menu-contexto');
   if (menu && !menu.contains(e.target) && menuAtivo) {
