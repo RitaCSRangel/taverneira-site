@@ -41,6 +41,7 @@ function navGlobal(view) {
   if (view === 'mundos') { if (btnMun) btnMun.className = activeClass; carregarMundos(); }
   if (view === 'tabelas') { if (btnTab) btnTab.className = activeClass; if (typeof renderTabelasView === 'function') renderTabelasView(); }
 }
+
 // --- GERENCIAMENTO DE MUNDOS ---
 async function carregarMundos() {
   if (mundoAtual) return;
@@ -59,7 +60,7 @@ async function carregarMundos() {
   }
 
   container.innerHTML = mundosLista.map(m => `
-    <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirMundo('${m.id}')">
+    <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirMundo('${m.id}')" oncontextmenu="abrirMenuContexto(event, 'mundo', '${m.id}')">
       <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${m.capa || 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=800&auto=format&fit=crop'}');"></div>
       <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10"></div>
       <div class="absolute inset-0 p-6 flex flex-col justify-end">
@@ -202,7 +203,7 @@ function renderLocais(c) {
       ${mundoAtual.locais.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum local criado.</p>' : ''}
       
       ${mundoAtual.locais.map((l, i) => `
-        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLocal(${i})">
+        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLocal(${i})" oncontextmenu="abrirMenuContexto(event, 'local', ${i})">
           <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${l.imagem || fallbackImg}');"></div>
           <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
           <div class="absolute inset-0 p-5 flex flex-col justify-end">
@@ -461,7 +462,7 @@ function renderFaccoes(c) {
       ${mundoAtual.faccoes.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma facção criada.</p>' : ''}
       
       ${mundoAtual.faccoes.map((f, i) => `
-        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualFaccao(${i})">
+        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualFaccao(${i})" oncontextmenu="abrirMenuContexto(event, 'faccao', ${i})">
           <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${f.imagem || fallbackImg}');"></div>
           <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
           <div class="absolute inset-0 p-5 flex flex-col justify-end">
@@ -690,7 +691,7 @@ function renderLendas(c) {
       ${mundoAtual.lendas.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma lenda criada.</p>' : ''}
       
       ${mundoAtual.lendas.map((l, i) => `
-        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLenda(${i})">
+        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLenda(${i})" oncontextmenu="abrirMenuContexto(event, 'lenda', ${i})">
           <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${l.imagem || fallbackImg}');"></div>
           <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
           <div class="absolute inset-0 p-5 flex flex-col justify-end">
@@ -866,17 +867,15 @@ function removerListaLenda(arrayName, index) {
 }
 
 // ==========================================
-// ABA: CAMPANHAS (NOVA)
+// ABA: CAMPANHAS
 // ==========================================
 function renderCampanhasMundo(c) {
-  // Se tiver uma campanha aberta, renderiza a visão interna dela
   if (campanhaAtual) {
     renderizarAbaCampanha(c);
     return;
   }
 
-  // Caso contrário, renderiza a lista de cartas
-  const fallbackImg = 'https://images.unsplash.com/photo-1543722530-d2c3201371e7?q=80&w=400&auto=format&fit=crop'; // Imagem genérica de aventura/campanha
+  const fallbackImg = 'https://images.unsplash.com/photo-1543722530-d2c3201371e7?q=80&w=400&auto=format&fit=crop';
   const campanhas = mundoAtual.campanhas || [];
 
   c.innerHTML = `
@@ -889,8 +888,8 @@ function renderCampanhasMundo(c) {
       ${campanhas.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma campanha criada.</p>' : ''}
       
       ${campanhas.map((cp, i) => `
-        <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirCampanhaMundo(${i})">
-          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${cp.imagem || fallbackImg}');"></div>
+        <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirCampanhaMundo(${i})" oncontextmenu="abrirMenuContexto(event, 'campanha', ${i})">
+          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${cp.capa || fallbackImg}');"></div>
           <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10"></div>
           <div class="absolute inset-0 p-6 flex flex-col justify-end">
             <h3 class="font-serif text-2xl text-white mb-2 leading-tight drop-shadow-md">${cp.nome}</h3>
@@ -940,7 +939,7 @@ function criarNovaCampanhaMundo() {
 // MAPA E LINHA DO TEMPO
 // ==========================================
 function renderMapa(c) {
-  const pins = mundoAtual.mapa.pins || [];
+  const pins = mundoAtual.mapa?.pins || [];
 
   c.innerHTML = `
     <div class="flex justify-between items-center mb-4">
@@ -955,7 +954,7 @@ function renderMapa(c) {
     </div>
 
     <div class="relative bg-black/50 rounded-lg overflow-hidden border border-white/10 min-h-[400px]" id="container-mapa" onclick="abrirModalNovoPin(event)">
-      ${mundoAtual.mapa.imagem ? `<img src="${mundoAtual.mapa.imagem}" class="w-full h-auto object-contain select-none pointer-events-none" id="img-mapa">` : '<div class="absolute inset-0 flex items-center justify-center text-[#94a3b8]">Nenhum mapa enviado.</div>'}
+      ${mundoAtual.mapa?.imagem ? `<img src="${mundoAtual.mapa.imagem}" class="w-full h-auto object-contain select-none pointer-events-none" id="img-mapa">` : '<div class="absolute inset-0 flex items-center justify-center text-[#94a3b8]">Nenhum mapa enviado.</div>'}
       
       ${pins.map((p) => {
     const cor = p.tipo === 'nota' ? 'bg-blue-500' : 'bg-red-500';
@@ -964,13 +963,10 @@ function renderMapa(c) {
              style="left: ${p.x}%; top: ${p.y}%;" 
              data-id="${p.id}"
              onmousedown="iniciarDrag(event, '${p.id}')"
-             oncontextmenu="excluirPinContexto(event, '${p.id}')"
+             oncontextmenu="abrirMenuContexto(event, 'pin', '${p.id}')"
              onclick="event.stopPropagation(); abrirPin('${p.id}')">
           
-          <!-- O Pin em si -->
           <div class="w-4 h-4 ${cor} border-2 border-white rounded-full shadow-lg group-hover:scale-125 transition-transform"></div>
-          
-          <!-- Tooltip do Nome -->
           <div class="absolute top-full left-1/2 transform -translate-x-1/2 mt-1 bg-black/80 text-white text-[10px] px-2 py-0.5 rounded whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-40">${p.nome || p.localNome}</div>
         </div>
         `;
@@ -980,7 +976,7 @@ function renderMapa(c) {
 }
 
 function excluirPinContexto(event, id) {
-  event.preventDefault(); // Impede o menu do navegador
+  event.preventDefault(); 
   event.stopPropagation();
 
   if (confirm('Deseja excluir este pin do mapa?')) {
@@ -992,7 +988,7 @@ function excluirPinContexto(event, id) {
 }
 
 function abrirModalNovoPin(e) {
-  if (!mundoAtual.mapa.imagem) return;
+  if (!mundoAtual.mapa?.imagem) return;
   const rect = document.getElementById('container-mapa').getBoundingClientRect();
   const x = ((e.clientX - rect.left) / rect.width) * 100;
   const y = ((e.clientY - rect.top) / rect.height) * 100;
@@ -1165,7 +1161,7 @@ async function uploadMapa(input) {
   if (!input.files || input.files.length === 0) return;
   
   const formData = new FormData(); 
-  formData.append('mapa', input.files[0]); // Envia o arquivo
+  formData.append('mapa', input.files[0]); 
 
   try {
     const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, { 
@@ -1176,17 +1172,14 @@ async function uploadMapa(input) {
     if (res.ok) { 
       const data = await res.json(); 
       
-      // 1. Atualiza a imagem na tela (com verificação para não dar erro)
       const imgElement = document.getElementById('mapa-img') || document.getElementById('img-mapa');
       if (imgElement) {
         imgElement.src = data.url;
       }
       
-      // 2. Salva a URL no objeto do mundo (para ir para o banco de dados)
       if (!mundoAtual.mapa) mundoAtual.mapa = {};
       mundoAtual.mapa.imagem = data.url; 
       
-      // 3. Manda para o MariaDB salvar o JSON atualizado
       salvarMundo(); 
       
       toast('Imagem carregada e salva!', 'success'); 
@@ -1208,7 +1201,7 @@ function renderLinhaTempo(c) {
     <div class="relative border-l border-white/10 ml-4 space-y-8 pb-4">
       ${mundoAtual.linhaTempo.length === 0 ? '<p class="text-[#94a3b8] italic text-sm pl-6">Nenhum evento registrado.</p>' : ''}
       ${mundoAtual.linhaTempo.map((e, i) => `
-        <div class="relative pl-6 cursor-pointer group" onclick="editarEvento(${i})">
+        <div class="relative pl-6 cursor-pointer group" onclick="editarEvento(${i})" oncontextmenu="abrirMenuContexto(event, 'evento', ${i})">
           <div class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 bg-blue-500 rounded-full group-hover:scale-125 transition"></div>
           <span class="text-xs text-blue-400 font-mono">${e.data}</span>
           <h4 class="text-white font-serif mt-1">${e.nome}</h4>
@@ -1218,6 +1211,7 @@ function renderLinhaTempo(c) {
     </div>
   `;
 }
+
 function editarEvento(index = -1) {
   const isNovo = index === -1;
   const e = isNovo ? { data: '', nome: '', descricao: '' } : mundoAtual.linhaTempo[index];
@@ -1257,6 +1251,7 @@ function abrirTabelasRolagem() {
   document.getElementById('modal-dinamico').classList.add('flex');
   window._tabelasRolagem = tabelas;
 }
+
 function rolarTabela(nome) {
   const tabela = window._tabelasRolagem[nome];
   const resultado = tabela[Math.floor(Math.random() * tabela.length)];

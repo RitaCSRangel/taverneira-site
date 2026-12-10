@@ -41,7 +41,7 @@ async function carregarDashboard() {
   document.getElementById('res-itens').textContent = d.resumo.totalItens;
 
   document.getElementById('tabela-jogadores').innerHTML = d.jogadores.map(j => `
-    <tr class="hover:bg-white/5 transition">
+    <tr class="hover:bg-white/5 transition" oncontextmenu="abrirMenuContexto(event, 'jogador_tabela', ${j.id})">
       <td class="p-3 font-medium text-white text-sm">
         ${j.username} ${j.isAdmin ? '<span class="text-[9px] ml-2 bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded border border-blue-500/30 uppercase tracking-wider">GM</span>' : ''}
       </td>
@@ -146,7 +146,7 @@ async function removerItemMochila(itemName) {
 async function carregarTransacoes() {
   const t = await fetch('/admin/transactions?limit=30').then(r => r.json());
   document.getElementById('tabela-transacoes').innerHTML = t.map(tx => `
-    <tr class="hover:bg-white/5 transition">
+    <tr class="hover:bg-white/5 transition" oncontextmenu="abrirMenuContexto(event, 'transacao', ${tx.id})">
       <td class="p-3 text-[#94a3b8] text-xs whitespace-nowrap">${new Date(tx.data).toLocaleString('pt-BR')}</td>
       <td class="p-3 font-medium text-white text-sm">${tx.username}</td>
       <td class="p-3">
@@ -160,14 +160,15 @@ async function carregarTransacoes() {
       </td>
       <td class="p-3 text-right text-[#94a3b8] text-sm">${tx.saldo} RP</td>
       <td class="p-3 text-center">
-<button class="..." onclick="deletarTransacao(${tx.id})" title="Excluir">Excluir</button>      </td>
+        <button class="text-xs px-2 py-1 bg-white/5 text-red-400 border border-white/10 rounded hover:bg-red-400/10 transition" onclick="deletarTransacao(${tx.id})" title="Excluir">Excluir</button>
+      </td>
     </tr>`).join('') || '<tr><td colspan="7" class="p-6 text-center text-[#94a3b8] italic text-sm">O histórico está vazio.</td></tr>';
 }
 
-async function deletarTransacao(userId, dataUrl) {
+async function deletarTransacao(id) {
   if (!confirm('Tem certeza que deseja apagar esta transação do histórico?\n\nAtenção: O saldo do jogador NÃO será alterado, isso apenas apaga o registro.')) return;
 
-  const res = await fetch(`/admin/transactions/${userId}/${dataUrl}`, { method: 'DELETE' });
+  const res = await fetch(`/admin/transactions/${id}`, { method: 'DELETE' });
   
   if (!res.ok) {
     const err = await res.json();

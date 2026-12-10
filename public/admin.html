@@ -8,7 +8,6 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="/css/style.css">
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -183,6 +182,7 @@
          </div>
       </div>
       <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+         <button id="btn-excluir-npc" class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600/20 text-red-400 hover:bg-red-600/40 transition-colors shadow-lg mr-auto">Excluir NPC</button>
          <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualPersonagem()">Fechar</button>
          <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicao()">Editar</button>
       </div>
@@ -235,6 +235,7 @@
          </div>
       </div>
       <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+         <button id="btn-excluir-local" class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600/20 text-red-400 hover:bg-red-600/40 transition-colors shadow-lg mr-auto">Excluir Local</button>
          <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualLocal()">Fechar</button>
          <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoLocal()">Editar</button>
       </div>
@@ -279,6 +280,7 @@
          </div>
       </div>
       <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+         <button id="btn-excluir-faccao" class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600/20 text-red-400 hover:bg-red-600/40 transition-colors shadow-lg mr-auto">Excluir Facção</button>
          <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualFaccao()">Fechar</button>
          <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoFaccao()">Editar</button>
       </div>
@@ -315,13 +317,14 @@
          </div>
       </div>
       <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+         <button id="btn-excluir-lenda" class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600/20 text-red-400 hover:bg-red-600/40 transition-colors shadow-lg mr-auto">Excluir Lenda</button>
          <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualLenda()">Fechar</button>
          <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoLenda()">Editar</button>
       </div>
     </div>
   </div>
 
-    <!-- MODAL VISUAL DO ARCO -->
+  <!-- MODAL VISUAL DO ARCO -->
   <div id="modal-view-arco" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
     <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
       <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
@@ -355,18 +358,20 @@
         <div>
           <div class="flex justify-between items-center mb-2 border-b border-white/10 pb-1">
             <h3 class="text-sm font-serif text-blue-400">Quests</h3>
-<button class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded transition" onclick="editarQuest(arcoIndexAtual)">+ Nova Quest</button>          </div>
+            <button class="bg-blue-600 hover:bg-blue-500 text-white text-xs px-3 py-1.5 rounded transition" onclick="editarQuest(arcoIndexAtual)">+ Nova Quest</button>
+          </div>
           <div id="va-lista-quests" class="space-y-2"></div>
         </div>
       </div>
       <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+        <button id="btn-excluir-arco" class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600/20 text-red-400 hover:bg-red-600/40 transition-colors shadow-lg mr-auto">Excluir Arco</button>
         <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualArco()">Fechar</button>
         <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoArco()">Editar Arco</button>
       </div>
     </div>
   </div>
 
-    <!-- MODAL VISUAL DA QUEST -->
+  <!-- MODAL VISUAL DA QUEST -->
   <div id="modal-view-quest" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
     <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
       <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
@@ -405,13 +410,14 @@
         </div>
       </div>
       <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+        <button id="btn-excluir-quest" class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600/20 text-red-400 hover:bg-red-600/40 transition-colors shadow-lg mr-auto">Excluir Quest</button>
         <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualQuest()">Fechar</button>
         <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoQuest()">Editar Quest</button>
       </div>
     </div>
   </div>
 
-    <!-- MODAL VISUAL DA SESSÃO -->
+  <!-- MODAL VISUAL DA SESSÃO -->
   <div id="modal-view-sessao" class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
     <div class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
       <div class="p-6 border-b border-white/10 flex justify-between items-center bg-black/20">
@@ -437,6 +443,7 @@
         </div>
       </div>
       <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
+        <button id="btn-excluir-sessao" class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600/20 text-red-400 hover:bg-red-600/40 transition-colors shadow-lg mr-auto">Excluir Sessão</button>
         <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5" onclick="fecharVisualSessao()">Fechar</button>
         <button class="px-6 py-2 rounded-lg text-sm font-bold bg-blue-600 text-white hover:bg-blue-500 transition-colors shadow-lg shadow-blue-900/50 flex items-center gap-2" onclick="mudarParaEdicaoSessao()">Editar Sessão</button>
       </div>
@@ -494,6 +501,69 @@
   </div>
 
   <div id="toast" class="fixed bottom-6 right-6 px-6 py-3 rounded-lg text-white shadow-2xl hidden z-50 border border-white/20 font-medium glass"></div>
+
+  <!-- MENU DE BOTÃO DIREITO GLOBAL -->
+  <div id="menu-contexto" class="hidden fixed bg-[#1a1816] border border-white/20 rounded-lg shadow-2xl z-[9999] py-1 w-40 overflow-hidden text-sm">
+    <button id="btn-ctx-excluir" class="w-full text-left px-4 py-2 text-red-400 hover:bg-white/10 transition">Excluir</button>
+  </div>
+
+  <script>
+    // Fecha o menu de contexto
+    document.addEventListener('click', () => {
+      document.getElementById('menu-contexto').classList.add('hidden');
+    });
+
+    // Função universal para abrir o menu de contexto
+    window.abrirMenuContexto = function(e, tipo, index1, index2) {
+      if (e) { e.preventDefault(); e.stopPropagation(); }
+      
+      const menu = document.getElementById('menu-contexto');
+      const btn = document.getElementById('btn-ctx-excluir');
+      
+      btn.onclick = () => {
+        if (tipo === 'mundo') excluirMundoDefinitivo(index1);
+        if (tipo === 'local') excluirItemMundoGenerico('locais', index1);
+        if (tipo === 'faccao') excluirItemMundoGenerico('faccoes', index1);
+        if (tipo === 'lenda') excluirItemMundoGenerico('lendas', index1);
+        if (tipo === 'pin') excluirItemMundoGenerico('pins', index1);
+        if (tipo === 'evento') excluirItemMundoGenerico('linhaTempo', index1);
+        if (tipo === 'campanha') excluirCampanha(index1);
+        if (tipo === 'personagem') excluirPersonagemCampanha(index1);
+        if (tipo === 'arco') excluirArco(index1);
+        if (tipo === 'quest') excluirQuestDefinitivo(index1, index2);
+        if (tipo === 'sessao') excluirSessaoDefinitivo(index1, index2);
+        menu.classList.add('hidden');
+      };
+
+      menu.style.left = e.pageX + 'px';
+      menu.style.top = e.pageY + 'px';
+      menu.classList.remove('hidden');
+    };
+
+    // Função para apagar o Mundo inteiro
+    window.excluirMundoDefinitivo = async function(id) {
+      if (!confirm('⚠️ Tem certeza que deseja EXCLUIR ESTE MUNDO INTEIRO? Todos os locais, campanhas e dados serão perdidos.')) return;
+      const res = await fetch(`/admin/worlds/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        toast('Mundo excluído!', 'success');
+        fecharMundo(); 
+        carregarMundos();
+      } else {
+        toast('Erro ao excluir o mundo.', 'error');
+      }
+    };
+
+    // Função genérica para apagar itens dentro de um mundo
+    window.excluirItemMundoGenerico = function(categoria, index) {
+      if (!confirm(`Tem certeza que deseja excluir este item?`)) return;
+      if (mundoAtual && mundoAtual[categoria]) {
+        mundoAtual[categoria].splice(index, 1);
+        salvarMundo();
+        renderizarAbaMundo();
+        toast('Item excluído com sucesso!', 'success');
+      }
+    };
+  </script>
 
   <script src="/js/api.js"></script>
   <script src="/js/admin.js"></script>
