@@ -9,7 +9,12 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const SESSION_DIR = process.env.DATA_DIR ? path.join(process.env.DATA_DIR, 'sessions') : path.join(__dirname, 'data', 'sessions');
+// Caminhos para os volumes persistentes
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const SESSION_DIR = path.join(DATA_DIR, 'sessions');
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+
+// Sessões
 app.use(session({
   store: new FileStore({ path: SESSION_DIR, ttl: 2592000, retries: 0, logFn: () => {} }),
   secret: config.sessionSecret,
@@ -20,11 +25,18 @@ app.use(session({
 
 app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
 
+// Rotas
 app.use('/auth', require('./routes/auth'));
 app.use('/api', require('./routes/api'));
 app.use('/admin', require('./routes/admin'));
 app.use('/admin/worlds', require('./routes/worlds'));
+
+// Arquivos estáticos padrão (HTML, CSS, JS)
 app.use(express.static(path.join(__dirname, 'public')));
+
+// Rota ESPECIAL para servir as imagens do Volume Persistente
+app.use('/uploads', express.static(UPLOAD_DIR));
+
 app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 (async () => {

@@ -6,9 +6,22 @@ const fs = require('fs');
 const { db } = require('../utils/db');
 const { requireAdmin } = require('./auth');
 
-// Configuração de Upload de Imagens
-const uploadDir = path.join(__dirname, '../public/uploads');
-if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
+// ==========================================
+// CONFIGURAÇÃO DE UPLOAD (MULTER)
+// ==========================================
+// Usa o volume persistente (DATA_DIR) se disponível, senão usa a pasta local
+const baseDir = process.env.DATA_DIR ? process.env.DATA_DIR : path.join(__dirname, '..');
+const uploadDir = path.join(baseDir, 'uploads');
+
+// Cria a pasta caso não exista
+if (!fs.existsSync(uploadDir)) {
+  try {
+    fs.mkdirSync(uploadDir, { recursive: true });
+    console.log('📂 Pasta de uploads criada em:', uploadDir);
+  } catch (e) {
+    console.error('❌ ERRO CRÍTICO: Não foi possível criar a pasta de uploads.', e);
+  }
+}
 
 const storage = multer.diskStorage({
   destination: (req, file, cb) => cb(null, uploadDir),
@@ -16,14 +29,28 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-// Todas as rotas exigem Admin
+// Middleware para capturar erros do Multer (evita que o servidor caia com erro 500)
+const uploadMiddleware = (req, res, next) => {
+  upload.single('image')(req, res, (err) => {
+    if (err) {
+      console.error('❌ ERRO NO MULTER (Upload):', err);
+      return res.status(500).json({ error: 'Falha ao salvar imagem: ' + err.message });
+    }
+    next();
+  });
+};
+
+// ==========================================
+// ROTAS DO SISTEMA
+// ==========================================
+
 router.use(requireAdmin);
 
 // LISTAR MUNDOS
 router.get('/', async (req, res) => {
   try {
     const mundos = await db.getMundos();
-    res.json(mundos); // Envia um Array puro, consertando o erro .map() no frontend
+    res.json(mundos);
   } catch (error) {
     console.error('Erro ao listar mundos:', error);
     res.status(500).json({ error: 'Erro ao carregar mundos.' });
@@ -59,7 +86,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// ATUALIZAR MUNDO (Salvar alterações)
+// ATUALIZAR MUNDO
 router.put('/:id', async (req, res) => {
   try {
     const { nome, ...dados } = req.body;
@@ -84,18 +111,21 @@ router.delete('/:id', async (req, res) => {
   }
 });
 
-// UPLOAD DE IMAGEM (Aceita com ou sem ID do mundo)
+// UPLOAD DE IMAGEM
 const uploadHandler = (req, res) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'Nenhuma imagem enviada' });
+    if (!req.file) return res.status(400).json({ error: 'Nenhuma imagem enviada.' });
+    
+    // Retorna a URL pública que será configurada no server.js
     res.json({ url: `/uploads/${req.file.filename}` });
   } catch (error) {
     console.error('Erro no upload:', error);
-    res.status(500).json({ error: 'Erro ao fazer upload da imagem.' });
+    res.status(500).json({ error: 'Erro ao processar a imagem.' });
   }
 };
 
-router.post('/upload', upload.single('image'), uploadHandler);
-router.post('/:id/upload', upload.single('image'), uploadHandler);
+// Aceita /upload e /:id/upload
+router.post('/upload', uploadMiddleware, uploadHandler);
+router.post('/:id/upload', uploadMiddleware, uploadHandler);
 
 module.exports = router;
