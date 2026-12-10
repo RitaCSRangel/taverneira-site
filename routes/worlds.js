@@ -13,37 +13,45 @@ const upload = multer({ dest: uploadDir });
 
 router.use(requireAdmin);
 
-// Rota para buscar mundos
+// Função para garantir que o mundo tenha todas as propriedades necessárias
+function prepararMundo(m) {
+  let dadosParseados = m.dados;
+  if (typeof m.dados === 'string') {
+    try { dadosParseados = JSON.parse(m.dados); } catch(e) { dadosParseados = {}; }
+  }
+  
+  // Se o mundo não tiver as listas, criamos vazias para não quebrar a tela
+  return { 
+    id: m.id, 
+    nome: m.nome, 
+    ...dadosParseados,
+    locais: dadosParseados.locais || [],
+    faccoes: dadosParseados.faccoes || [],
+    lendas: dadosParseados.lendas || [],
+    personagens: dadosParseados.personagens || [],
+    campanhas: dadosParseados.campanhas || [],
+    mapa: dadosParseados.mapa || { pins: [] },
+    linhaTempo: dadosParseados.linhaTempo || []
+  };
+}
+
+// Rota para buscar todos os mundos (para a tela de galeria)
 router.get('/', async (req, res) => {
   try {
     const mundos = await db.getMundos();
-    res.json(mundos.map(m => {
-      // Garante que o dados seja um objeto JSON
-      let dadosParseados = m.dados;
-      if (typeof m.dados === 'string') {
-        try { dadosParseados = JSON.parse(m.dados); } catch(e) { dadosParseados = {}; }
-      }
-      return { id: m.id, nome: m.nome, ...dadosParseados };
-    }));
+    res.json(mundos.map(prepararMundo));
   } catch (err) {
     console.error("Erro ao buscar mundos:", err);
     res.status(500).json({ error: 'Erro ao buscar mundos' });
   }
 });
 
-// Rota para buscar um mundo específico pelo ID
+// Rota para buscar um mundo específico (quando você clica nele)
 router.get('/:id', async (req, res) => {
   try {
     const [rows] = await db.pool.execute('SELECT * FROM mundos WHERE id = ?', [req.params.id]);
     if (rows.length === 0) return res.status(404).json({ error: 'Mundo não encontrado' });
-    
-    const m = rows[0];
-    let dadosParseados = m.dados;
-    if (typeof m.dados === 'string') {
-      try { dadosParseados = JSON.parse(m.dados); } catch(e) { dadosParseados = {}; }
-    }
-    // Retorna o mundo no formato que o frontend espera
-    res.json({ id: m.id, nome: m.nome, ...dadosParseados });
+    res.json(prepararMundo(rows[0]));
   } catch (err) {
     console.error("Erro ao buscar mundo específico:", err);
     res.status(500).json({ error: 'Erro ao buscar o mundo' });
@@ -53,15 +61,9 @@ router.get('/:id', async (req, res) => {
 // Rota para salvar/criar mundos
 router.post('/', async (req, res) => {
   try {
-    // O frontend pode enviar os dados diretamente no corpo da requisição
     const dados = req.body; 
-    
-    // Pega o nome do mundo (se não tiver, usa um padrão)
     const nome = dados.nome || 'Mundo Sem Nome';
-    
-    // Salva usando a função do db
     await db.salvarMundo(nome, dados);
-    
     res.json({ success: true, message: 'Mundo salvo com sucesso!' });
   } catch (err) {
     console.error("Erro crítico ao salvar mundo:", err);
