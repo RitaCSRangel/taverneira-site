@@ -13,12 +13,18 @@ const upload = multer({ storage: multer.memoryStorage() });
 router.use(requireAdmin);
 
 function prepararMundo(m) {
-  let dadosParseados = m.dados;
-  if (typeof m.dados === 'string') {
-    try { dadosParseados = JSON.parse(m.dados); } catch(e) { dadosParseados = {}; }
+  let dadosParseados = {};
+  
+  if (m.dados) {
+    if (typeof m.dados === 'string') {
+      try { dadosParseados = JSON.parse(m.dados); } catch(e) { dadosParseados = {}; }
+    } else if (typeof m.dados === 'object') {
+      dadosParseados = m.dados;
+    }
   }
   
-  // A CORREÇÃO ESTÁ AQUI: Os dados do banco vêm POR ÚLTIMO para não serem sobrescritos
+  if (!dadosParseados || typeof dadosParseados !== 'object') dadosParseados = {};
+  
   return { 
     ...dadosParseados,
     id: m.id, 
@@ -29,7 +35,7 @@ function prepararMundo(m) {
     personagens: dadosParseados.personagens || [],
     campanhas: dadosParseados.campanhas || [],
     mapa: dadosParseados.mapa || { pins: [] },
-    mapaUrl: dadosParseados.mapaUrl || null,
+    mapaUrl: dadosParseados.mapaUrl || null, // Protege o mapa de ser apagado
     linhaTempo: dadosParseados.linhaTempo || []
   };
 }
