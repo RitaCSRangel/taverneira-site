@@ -1229,6 +1229,34 @@ function editarEvento(index = -1) {
   });
 }
 
+// --- FUNÇÕES DE EXCLUSÃO DIRETA (BOTÕES VERMELHOS) ---
+function excluirLocalDefinitivo(index) {
+  if (!confirm('Tem certeza que deseja excluir este Local? Ele será removido de todas as conexões.')) return;
+  mundoAtual.locais.splice(index, 1);
+  fecharVisualLocal();
+  salvarMundo();
+  renderizarAbaMundo();
+  toast('Local excluído!', 'success');
+}
+
+function excluirFaccaoDefinitiva(index) {
+  if (!confirm('Tem certeza que deseja excluir esta Facção?')) return;
+  mundoAtual.faccoes.splice(index, 1);
+  fecharVisualFaccao();
+  salvarMundo();
+  renderizarAbaMundo();
+  toast('Facção excluída!', 'success');
+}
+
+function excluirLendaDefinitiva(index) {
+  if (!confirm('Tem certeza que deseja excluir esta Lenda?')) return;
+  mundoAtual.lendas.splice(index, 1);
+  fecharVisualLenda();
+  salvarMundo();
+  renderizarAbaMundo();
+  toast('Lenda excluída!', 'success');
+}
+
 // ==========================================
 // FERRAMENTAS
 // ==========================================
