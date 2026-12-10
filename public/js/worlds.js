@@ -1162,19 +1162,40 @@ function fecharModalPin() {
 }
 
 async function uploadMapa(input) {
-  const formData = new FormData(); formData.append('mapa', input.files[0]);
-  const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, { method: 'POST', body: formData });
-  if (res.ok) {
-    const data = await res.json();
-    mundoAtual.mapaImagem = data.url; // Salva a URL no objeto
-    const imgElement = document.getElementById('mapa-img');
-    if (imgElement) {
-      imgElement.src = data.url; // Só executa se o elemento existir
-    }
+  if (!input.files || input.files.length === 0) return;
+  
+  const formData = new FormData(); 
+  formData.append('mapa', input.files[0]); // Envia o arquivo
 
-    // E MAIS IMPORTANTE: Salve a URL no objeto do mundo e mande pro banco!
-    mundoAtual.mapaImagem = data.url;
-    salvarMundo(); // Isso envia o JSON atualizado para o MariaDB    toast('Imagem carregada!', 'success'); 
+  try {
+    const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, { 
+      method: 'POST', 
+      body: formData 
+    });
+    
+    if (res.ok) { 
+      const data = await res.json(); 
+      
+      // 1. Atualiza a imagem na tela (com verificação para não dar erro)
+      const imgElement = document.getElementById('mapa-img') || document.getElementById('img-mapa');
+      if (imgElement) {
+        imgElement.src = data.url;
+      }
+      
+      // 2. Salva a URL no objeto do mundo (para ir para o banco de dados)
+      if (!mundoAtual.mapa) mundoAtual.mapa = {};
+      mundoAtual.mapa.imagem = data.url; 
+      
+      // 3. Manda para o MariaDB salvar o JSON atualizado
+      salvarMundo(); 
+      
+      toast('Imagem carregada e salva!', 'success'); 
+    } else {
+      toast('Erro no servidor ao subir a imagem.', 'error');
+    }
+  } catch (err) {
+    console.error('Erro no upload:', err);
+    toast('Erro de rede ao subir imagem.', 'error');
   }
 }
 

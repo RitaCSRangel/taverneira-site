@@ -9,10 +9,10 @@ const app = express();
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Caminhos persistentes
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const SESSION_DIR = path.join(DATA_DIR, 'sessions');
-const UPLOAD_DIR = path.join(DATA_DIR, 'imagens_mundos'); // Pasta de imagens
+// Define a pasta de uploads fixa
+const UPLOAD_DIR = path.join(DATA_DIR, 'uploads'); 
 
 app.use(session({
   store: new FileStore({ path: SESSION_DIR, ttl: 2592000, retries: 0, logFn: () => {} }),
@@ -31,7 +31,7 @@ app.use('/admin/worlds', require('./routes/worlds'));
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Rota para servir as imagens salvas no disco persistente
+// Rota para servir a imagem exatamente de onde ela foi salva
 app.use('/uploads', express.static(UPLOAD_DIR));
 
 app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
