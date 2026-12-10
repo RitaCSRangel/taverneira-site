@@ -2,7 +2,7 @@ const mysql = require('mysql2/promise');
 const crypto = require('crypto');
 const { Jogador } = require('./jogador');
 
-// Conexão com o MySQL usando as variáveis de ambiente do ZentenxNode
+// Conexão com o MySQL usando as variáveis do ZentenxNode
 const pool = mysql.createPool({
   host: process.env.DB_HOST,
   user: process.env.DB_USER,
@@ -55,11 +55,11 @@ class DB {
 
       console.log(`✅ [db] carregado do MySQL — ${Object.keys(this.jogadores).length} jogador(es), ${Object.keys(this.mundos).length} mundo(s).`);
     } catch (err) {
-      console.error('❌ [db.load] Erro ao carregar do MySQL:', err);
+      console.error('❌ [db.load] Erro fatal ao carregar do MySQL:', err);
+      throw err; // <--- A MÁGICA ESTÁ AQUI: Derruba o servidor se não conectar!
     }
   }
 
-  // Salva todo o estado da memória para o MySQL
   save() {
     this._queue = this._queue.then(async () => {
       const conn = await pool.getConnection();
@@ -106,8 +106,6 @@ class DB {
     return this._queue;
   }
 
-  // --- MÉTODOS ABAIXO SÃO EXATAMENTE IGUAIS AOS DO SEU ARQUIVO ORIGINAL ---
-
   getJogador(id) { return this.jogadores[id] || null; }
 
   getJogadorPorNome(username) {
@@ -115,13 +113,14 @@ class DB {
     return Object.values(this.jogadores).find(j => j.username.toLowerCase() === alvo) || null;
   }
 
-  criarJogador(username, passwordHash, isAdmin = false) {
+  // IMPORTANTE: Transformei em async para garantir que salva antes de prosseguir
+  async criarJogador(username, passwordHash, isAdmin = false) {
     const id = crypto.randomUUID();
     this.jogadores[id] = new Jogador({
       id, username, passwordHash, isAdmin,
       bolsinha: 0, faltas: 0, mochila: [], historicoRPs: [], historicoItens: []
     });
-    this.save();
+    await this.save(); // <--- AGUARDA O SALVAMENTO
     return this.jogadores[id];
   }
 

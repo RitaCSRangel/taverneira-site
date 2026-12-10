@@ -22,7 +22,7 @@ router.post('/register', async (req, res) => {
   const isAdmin = isAdminUsername(username);
 
   const passwordHash = await bcrypt.hash(password, 10);
-  const user = db.criarJogador(username, passwordHash, isAdmin);
+  const user = await db.criarJogador(username, passwordHash, isAdmin);
 
   req.session.userId = user.id;
   res.json({ ok: true, id: user.id, username: user.username, isAdmin: user.isAdmin });
