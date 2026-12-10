@@ -6,6 +6,7 @@ const fs = require('fs');
 const { db } = require('../utils/db');
 const { requireAdmin } = require('./auth');
 
+// Configuração de Upload de Imagens
 const uploadDir = path.join(__dirname, '../public/uploads');
 if (!fs.existsSync(uploadDir)) fs.mkdirSync(uploadDir, { recursive: true });
 
@@ -15,35 +16,80 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
+// Todas as rotas exigem Admin
 router.use(requireAdmin);
 
-router.get('/', async (req, res) => res.json(await db.getMundos()));
+// LISTAR MUNDOS
+router.get('/', async (req, res) => {
+  try {
+    const mundos = await db.getMundos();
+    res.json(mundos);
+  } catch (error) {
+    console.error('Erro ao listar mundos:', error);
+    res.status(500).json({ error: 'Erro ao carregar mundos.' });
+  }
+});
+
+// BUSCAR UM MUNDO
 router.get('/:id', async (req, res) => {
-  const m = await db.getMundoPorId(req.params.id);
-  if (!m) return res.status(404).json({ error: 'Mundo não encontrado' });
-  res.json(m);
+  try {
+    const mundo = await db.getMundoPorId(req.params.id);
+    if (!mundo) return res.status(404).json({ error: 'Mundo não encontrado' });
+    res.json(mundo);
+  } catch (error) {
+    console.error('Erro ao buscar mundo:', error);
+    res.status(500).json({ error: 'Erro ao carregar o mundo.' });
+  }
 });
 
+// CRIAR MUNDO
 router.post('/', async (req, res) => {
-  const { nome, ...dados } = req.body;
-  const id = await db.criarMundo(nome, dados);
-  res.json({ id, success: true });
+  try {
+    const { nome, ...dados } = req.body;
+    if (!nome) return res.status(400).json({ error: 'O nome do mundo é obrigatório.' });
+    
+    const id = await db.criarMundo(nome, dados);
+    res.json({ id, success: true });
+  } catch (error) {
+    console.error('❌ ERRO AO CRIAR MUNDO NO BANCO:', error); // Isso vai aparecer no log!
+    res.status(500).json({ error: 'Erro interno ao criar o mundo.' });
+  }
 });
 
+// ATUALIZAR MUNDO (Salvar alterações)
 router.put('/:id', async (req, res) => {
-  const { nome, ...dados } = req.body;
-  await db.atualizarMundo(req.params.id, nome, dados);
-  res.json({ success: true });
+  try {
+    const { nome, ...dados } = req.body;
+    if (!nome) return res.status(400).json({ error: 'O nome do mundo é obrigatório.' });
+    
+    await db.atualizarMundo(req.params.id, nome, dados);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('❌ ERRO AO ATUALIZAR MUNDO NO BANCO:', error);
+    res.status(500).json({ error: 'Erro interno ao salvar o mundo.' });
+  }
 });
 
+// DELETAR MUNDO
 router.delete('/:id', async (req, res) => {
-  await db.deletarMundo(req.params.id);
-  res.json({ success: true });
+  try {
+    await db.deletarMundo(req.params.id);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Erro ao deletar mundo:', error);
+    res.status(500).json({ error: 'Erro ao deletar o mundo.' });
+  }
 });
 
+// UPLOAD DE IMAGEM
 router.post('/upload', upload.single('image'), (req, res) => {
-  if (!req.file) return res.status(400).json({ error: 'Nenhuma imagem enviada' });
-  res.json({ url: `/uploads/${req.file.filename}` });
+  try {
+    if (!req.file) return res.status(400).json({ error: 'Nenhuma imagem enviada' });
+    res.json({ url: `/uploads/${req.file.filename}` });
+  } catch (error) {
+    console.error('Erro no upload:', error);
+    res.status(500).json({ error: 'Erro ao fazer upload da imagem.' });
+  }
 });
 
 module.exports = router;
