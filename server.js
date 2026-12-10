@@ -26,6 +26,7 @@ app.use('/api', require('./routes/api'));
 app.use('/admin', require('./routes/admin')); // Removida a duplicata
 app.use('/admin/worlds', require('./routes/worlds'));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 app.get('/', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
 
 (async () => {
