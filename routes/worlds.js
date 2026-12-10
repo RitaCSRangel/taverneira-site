@@ -23,7 +23,8 @@ router.use(requireAdmin);
 router.get('/', async (req, res) => {
   try {
     const mundos = await db.getMundos();
-    res.json(mundos);
+    // O frontend espera um objeto com a propriedade "lista"
+    res.json({ lista: mundos }); 
   } catch (error) {
     console.error('Erro ao listar mundos:', error);
     res.status(500).json({ error: 'Erro ao carregar mundos.' });

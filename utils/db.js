@@ -114,15 +114,28 @@ const db = {
   },
 
   // --- MUNDOS ---
+  // --- MUNDOS ---
   getMundos: async () => {
     const [rows] = await pool.execute('SELECT * FROM mundos');
-    return rows.map(r => ({ id: r.id, ...JSON.parse(r.dados) }));
+    return rows.map(r => {
+      let dadosObj = r.dados;
+      if (typeof r.dados === 'string') {
+        try { dadosObj = JSON.parse(r.dados); } catch(e) {}
+      }
+      return { id: r.id, ...dadosObj };
+    });
   },
+  
   getMundoPorId: async (id) => {
     const [rows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [id]);
     if (!rows[0]) return null;
-    return { id: rows[0].id, ...JSON.parse(rows[0].dados) };
+    let dadosObj = rows[0].dados;
+    if (typeof rows[0].dados === 'string') {
+      try { dadosObj = JSON.parse(rows[0].dados); } catch(e) {}
+    }
+    return { id: rows[0].id, ...dadosObj };
   },
+  
   criarMundo: async (nome, dados) => {
     dados.nome = nome;
     const [res] = await pool.execute('INSERT INTO mundos (nome, dados) VALUES (?, ?)', [nome, JSON.stringify(dados)]);
