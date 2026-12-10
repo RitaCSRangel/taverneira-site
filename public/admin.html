@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <link rel="stylesheet" href="/css/style.css">
   <style>
     body { font-family: 'Inter', sans-serif; }
@@ -17,7 +16,7 @@
 <body class="flex h-screen p-4 gap-4">
   
   <!-- MENU LATERAL -->
-  <aside class="glass w-64 flex flex-col p-6 animate-enter" style="animation-delay: 0.1s;">
+  <aside class="glass w-64 flex flex-col p-6 animate-enter">
     <h1 class="text-2xl font-serif text-white mb-8">Painel do Mestre</h1>
     <nav class="flex flex-col gap-2">
       <button id="btn-nav-taverna" class="nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-[#94a3b8] hover:bg-white/5 hover:text-white border-l-2 border-transparent transition-all" onclick="navGlobal('taverna')">Taverna</button>
@@ -31,34 +30,13 @@
   </aside>
 
   <!-- CONTEÚDO PRINCIPAL -->
-  <main class="flex-1 overflow-y-auto pr-2 animate-enter" style="animation-delay: 0.2s;">
+  <main class="flex-1 overflow-y-auto pr-2">
     
     <!-- ABA TAVERNA -->
     <section id="view-taverna" class="hidden">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-        <div class="glass p-6"><p class="text-[11px] text-[#94a3b8] uppercase tracking-widest font-semibold mb-1">Jogadores</p><p class="text-3xl font-serif text-white" id="res-jog">—</p></div>
-        <div class="glass p-6"><p class="text-[11px] text-[#94a3b8] uppercase tracking-widest font-semibold mb-1">RPs em circulação</p><p class="text-3xl font-serif text-blue-400" id="res-rp">—</p></div>
-        <div class="glass p-6"><p class="text-[11px] text-[#94a3b8] uppercase tracking-widest font-semibold mb-1">Total de Itens</p><p class="text-3xl font-serif text-white" id="res-itens">—</p></div>
+      <div class="glass p-6 rounded-xl border border-white/10 text-center text-[#94a3b8]">
+        Painel da Taverna (Carregando...)
       </div>
-      <div class="flex gap-2 mb-6">
-        <button class="tab-btn-tav px-6 py-2 rounded-lg font-medium text-sm text-white bg-blue-600 transition" data-tab="jogadores">Jogadores</button>
-        <button class="tab-btn-tav px-6 py-2 rounded-lg font-medium text-sm text-[#94a3b8] hover:text-white bg-white/5 hover:bg-white/10 transition" data-tab="itens">Inventário Global</button>
-        <button class="tab-btn-tav px-6 py-2 rounded-lg font-medium text-sm text-[#94a3b8] hover:text-white bg-white/5 hover:bg-white/10 transition" data-tab="transacoes">Histórico de Transações</button>
-      </div>
-      
-      <section data-tab-view="jogadores" class="glass p-6">
-        <button class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg mb-4 transition-colors" onclick="novoJogador()">+ Novo Jogador</button>
-        <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-[#94a3b8] border-b border-white/10"><tr><th class="p-3 font-medium">Jogador</th><th class="p-3 font-medium text-center">RP</th><th class="p-3 font-medium text-center">Itens</th><th class="p-3 font-medium text-center">Faltas</th><th class="p-3 font-medium text-center">Ações</th></tr></thead><tbody id="tabela-jogadores" class="divide-y divide-white/5"></tbody></table></div>
-      </section>
-      
-      <section data-tab-view="itens" class="hidden glass p-6">
-        <button class="bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 px-4 rounded-lg mb-4 transition-colors" onclick="novoItem()">+ Criar Item</button>
-        <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-[#94a3b8] border-b border-white/10"><tr><th class="p-3 font-medium">Nome</th><th class="p-3 font-medium text-center">Preço</th><th class="p-3 font-medium text-center">Peso</th><th class="p-3 font-medium text-center">Limite</th><th class="p-3 font-medium text-center">Categoria</th><th class="p-3 font-medium text-center">Ações</th></tr></thead><tbody id="tabela-itens" class="divide-y divide-white/5"></tbody></table></div>
-      </section>
-      
-      <section data-tab-view="transacoes" class="hidden glass p-6">
-        <div class="overflow-x-auto"><table class="w-full text-sm text-left"><thead class="text-[#94a3b8] border-b border-white/10"><tr><th class="p-3 font-medium">Data</th><th class="p-3 font-medium">Jogador</th><th class="p-3 font-medium">Tipo</th><th class="p-3 font-medium">Descrição</th><th class="p-3 font-medium text-right">Valor</th><th class="p-3 font-medium text-center">Ação</th></tr></thead><tbody id="tabela-transacoes" class="divide-y divide-white/5"></tbody></table></div>
-      </section>
     </section>
 
     <!-- ABA MUNDOS -->
@@ -83,7 +61,7 @@
             <p class="text-xs text-[#94a3b8] uppercase tracking-widest mt-1">Gerenciador de Mundo</p>
           </div>
           <div class="flex gap-3 items-center">
-            <input type="file" id="upload-capa" class="hidden" accept="image/*" onchange="uploadCapa(this)">
+            <input type="file" id="upload-capa" class="hidden" accept="image/*" onchange="uploadCapaMundo(this)">
             <button class="text-xs bg-white/5 hover:bg-white/10 px-3 py-1.5 rounded border border-white/10 transition" onclick="document.getElementById('upload-capa').click()">Alterar Capa</button>
             <button class="text-sm text-red-400 hover:text-red-300 transition ml-2" onclick="fecharMundo()">Fechar Mundo</button>
           </div>
@@ -106,7 +84,9 @@
 
     <!-- ABA TABELAS -->
     <section id="view-tabelas" class="hidden flex-col h-full">
-      <div id="conteudo-tabelas"></div>
+      <div class="glass p-6 rounded-xl border border-white/10 text-center text-[#94a3b8]">
+        Tabelas de Rolagem (Em breve)
+      </div>
     </section>
 
   </main>
@@ -119,105 +99,9 @@
     </button>
   </div>
 
-  <!-- MODAL MOCHILA -->
-  <div id="modal-mochila" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-    <div class="glass w-full max-w-2xl p-6 rounded-xl relative max-h-[90vh] overflow-y-auto">
-      <button class="absolute top-4 right-4 text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal-mochila').classList.add('hidden')">Fechar</button>
-      <h2 class="text-2xl font-serif text-white mb-4" id="mochila-title">Mochila</h2>
-      
-      <div class="mb-6 flex gap-2">
-        <select id="add-item-select" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></select>
-        <button class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition" onclick="adicionarItemMochila()">Adicionar</button>
-      </div>
-      
-      <div id="mochila-lista" class="space-y-2"></div>
-    </div>
-  </div>
-
-  <!-- MODAL NOVO JOGADOR -->
-  <div id="modal-jogador" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-    <div class="glass w-full max-w-md p-6 rounded-xl relative">
-      <h2 class="text-2xl font-serif text-white mb-4">Novo Jogador</h2>
-      <div class="space-y-4">
-        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome</label><input type="text" id="j-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
-        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Senha</label><input type="password" id="j-senha" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
-        <div><label class="flex items-center gap-2 text-sm text-white"><input type="checkbox" id="j-admin" class="rounded bg-black/30 border-white/10"> É Administrador?</label></div>
-      </div>
-      <div class="flex justify-end gap-2 mt-6">
-        <button class="px-4 py-2 rounded-lg text-sm text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal-jogador').classList.add('hidden')">Cancelar</button>
-        <button class="px-6 py-2 rounded-lg text-sm bg-blue-600 text-white hover:bg-blue-500" onclick="salvarJogador()">Salvar</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL ITEM -->
-  <div id="modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-    <div class="glass w-full max-w-lg p-6 rounded-xl relative max-h-[90vh] overflow-y-auto">
-      <h2 class="text-2xl font-serif text-white mb-4" id="modal-title">Criar Item</h2>
-      <input type="hidden" id="f-id">
-      
-      <div class="space-y-4">
-        <div class="grid grid-cols-2 gap-4">
-          <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome</label><input type="text" id="f-nome" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
-          <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Preço (RP)</label><input type="number" id="f-preco" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
-        </div>
-        
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo (Aba)</label>
-            <select id="f-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white" onchange="toggleMesField()">
-              <option value="permanentes">Permanente</option>
-              <option value="especiais">Especial</option>
-              <option value="mes">Do Mês</option>
-            </select>
-          </div>
-          <div id="f-mes" class="hidden">
-            <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Mês</label>
-            <select id="f-mes-select" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-              <option value="1">Janeiro</option>
-              <option value="2">Fevereiro</option>
-              <option value="3">Março</option>
-              <option value="4">Abril</option>
-              <option value="5">Maio</option>
-              <option value="6">Junho</option>
-              <option value="7">Julho</option>
-              <option value="8">Agosto</option>
-              <option value="9">Setembro</option>
-              <option value="10">Outubro</option>
-              <option value="11">Novembro</option>
-              <option value="12">Dezembro</option>
-            </select>
-          </div>
-        </div>
-        
-        <div class="grid grid-cols-2 gap-4">
-          <div>
-            <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Peso</label>
-            <select id="f-peso" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-              <option value="normal">Normal</option>
-              <option value="leve">Leve</option>
-              <option value="pesado">Pesado</option>
-            </select>
-          </div>
-          <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Limite de Compra</label><input type="number" id="f-limite" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white" placeholder="Opcional"></div>
-        </div>
-        
-        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição</label><textarea id="f-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none"></textarea></div>
-        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Restrições (Opcional)</label><input type="text" id="f-restr" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
-      </div>
-      
-      <div class="flex justify-end gap-2 mt-6">
-        <button class="px-4 py-2 rounded-lg text-sm text-[#94a3b8] hover:text-white" onclick="document.getElementById('modal').classList.add('hidden')">Cancelar</button>
-        <button class="px-6 py-2 rounded-lg text-sm bg-blue-600 text-white hover:bg-blue-500" onclick="salvarItem()">Salvar</button>
-      </div>
-    </div>
-  </div>
-
   <!-- SCRIPTS -->
   <script src="/js/api.js"></script>
-  <script src="/js/admin.js"></script>
   <script src="/js/worlds.js"></script>
-  <script src="/js/tabelas.js"></script>
   
   <script>
     function navGlobal(view) {
@@ -234,12 +118,6 @@
       document.getElementById('btn-nav-' + view).className = 'nav-btn text-left px-4 py-2.5 rounded-lg text-sm font-medium text-white bg-white/10 border-l-2 border-blue-500 transition-all';
       
       if (view === 'mundos' && typeof carregarMundos === 'function') carregarMundos();
-      if (view === 'tabelas' && typeof renderTabelasView === 'function') renderTabelasView();
-    }
-
-    function toggleMesField() {
-      const isMes = document.getElementById('f-tipo').value === 'mes';
-      document.getElementById('f-mes').classList.toggle('hidden', !isMes);
     }
 
     async function criarNovoMundo() {
@@ -254,17 +132,14 @@
           body: JSON.stringify({ nome: nome, descricao: desc || '' })
         });
         if(res.ok) {
-          if (typeof toast === 'function') toast('Mundo criado!', 'success');
           if (typeof carregarMundos === 'function') carregarMundos();
-        } else {
-          if (typeof toast === 'function') toast('Erro ao criar mundo.', 'error');
         }
       } catch (e) {
         alert("Erro ao criar mundo.");
       }
     }
 
-    async function uploadCapa(input) {
+    async function uploadCapaMundo(input) {
       if (!input.files || input.files.length === 0) return;
       const formData = new FormData(); 
       formData.append('image', input.files[0]);
@@ -273,9 +148,9 @@
         const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
         if (res.ok) { 
           const data = await res.json(); 
-          if (typeof mundoAtual !== 'undefined' && mundoAtual) {
+          if (mundoAtual) {
             mundoAtual.capa = data.url;
-            if (typeof salvarMundo === 'function') await salvarMundo();
+            await salvarMundo();
             if (typeof toast === 'function') toast('Capa atualizada!', 'success');
           }
         }
@@ -284,7 +159,6 @@
       }
     }
 
-    // Inicializa a tela de Mundos por padrão, já que o botão dela está ativo no HTML
     document.addEventListener('DOMContentLoaded', () => {
       navGlobal('mundos');
     });

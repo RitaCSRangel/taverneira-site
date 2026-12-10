@@ -3,14 +3,24 @@ let mundoAtual = null;
 let abaMundoAtual = 'locais';
 let menuAtivo = false;
 
+// Garante que as listas existam para não dar erro de undefined
+function garantirListas() {
+  if (!mundoAtual) return;
+  if (!mundoAtual.locais) mundoAtual.locais = [];
+  if (!mundoAtual.faccoes) mundoAtual.faccoes = [];
+  if (!mundoAtual.lendas) mundoAtual.lendas = [];
+  if (!mundoAtual.linhaTempo) mundoAtual.linhaTempo = [];
+  if (!mundoAtual.campanhas) mundoAtual.campanhas = [];
+  if (!mundoAtual.personagens) mundoAtual.personagens = [];
+  if (!mundoAtual.mapa) mundoAtual.mapa = { pins: [] };
+}
+
 // Carrega a lista de mundos na tela principal
 async function carregarMundos() {
   try {
     const res = await fetch('/admin/worlds');
-    if (!res.ok) throw new Error('Falha ao buscar mundos');
     const mundos = await res.json();
     
-    // Esconde a tela de mundo aberto e mostra a lista
     document.getElementById('tela-mundo-aberto').classList.add('hidden');
     document.getElementById('tela-lista-mundos').classList.remove('hidden');
     
@@ -25,11 +35,9 @@ async function carregarMundos() {
         <h3 class="font-serif text-white text-xl">${m.nome}</h3>
         <p class="text-xs text-[#94a3b8] line-clamp-2 mt-1">${m.descricao || 'Nenhuma descrição.'}</p>
       </div>
-    `).join('') || '<p class="text-[#94a3b8] italic col-span-3 text-center py-8">Nenhum mundo criado ainda. Clique em "+ Criar Mundo" para começar.</p>';
+    `).join('') || '<p class="text-[#94a3b8] italic col-span-3 text-center py-8">Nenhum mundo criado ainda.</p>';
   } catch (err) {
     console.error("Erro ao carregar mundos:", err);
-    const container = document.getElementById('lista-mundos');
-    if (container) container.innerHTML = '<p class="text-red-400 italic text-center py-8">Erro ao carregar mundos. Verifique a conexão.</p>';
   }
 }
 
@@ -37,8 +45,8 @@ async function carregarMundos() {
 async function abrirMundo(id) {
   try {
     const res = await fetch(`/admin/worlds/${id}`);
-    if (!res.ok) throw new Error('Falha ao abrir mundo');
     mundoAtual = await res.json();
+    garantirListas();
     
     document.getElementById('tela-lista-mundos').classList.add('hidden');
     document.getElementById('tela-mundo-aberto').classList.remove('hidden');
@@ -47,17 +55,16 @@ async function abrirMundo(id) {
     mudarAbaMundo('locais');
   } catch (err) {
     console.error("Erro ao abrir mundo:", err);
-    if (typeof toast === 'function') toast('Erro ao abrir o mundo.', 'error');
   }
 }
 
-// Fecha o mundo e volta para a lista
+// Fecha o mundo
 function fecharMundo() {
   mundoAtual = null;
   carregarMundos();
 }
 
-// Salva o mundo no banco (chamado após apagar ou adicionar algo)
+// Salva o mundo no banco
 async function salvarMundo() {
   if (!mundoAtual) return;
   try {
@@ -71,11 +78,12 @@ async function salvarMundo() {
   }
 }
 
-// Muda entre as abas (Locais, Facções, etc)
+// Muda entre as abas
 function mudarAbaMundo(aba) {
   abaMundoAtual = aba;
+  garantirListas();
   
-  // Atualiza o botão ativo
+  // Atualiza a cor dos botões das abas
   document.querySelectorAll('.aba-mundo').forEach(b => {
     b.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition';
   });
@@ -93,7 +101,7 @@ function mudarAbaMundo(aba) {
         <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('locais')">+ Novo Local</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        ${(mundoAtual.locais || []).map((l, i) => `
+        ${mundoAtual.locais.map((l, i) => `
           <div class="glass p-4 rounded-xl border border-white/10 flex flex-col h-48 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'locais', ${i})">
             <h3 class="font-serif text-lg text-white">${l.nome}</h3>
             <p class="text-xs text-[#94a3b8] mt-2 line-clamp-3">${l.descricao || 'Sem descrição.'}</p>
@@ -109,7 +117,7 @@ function mudarAbaMundo(aba) {
         <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('faccoes')">+ Nova Facção</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        ${(mundoAtual.faccoes || []).map((f, i) => `
+        ${mundoAtual.faccoes.map((f, i) => `
           <div class="glass p-4 rounded-xl border border-white/10 flex flex-col h-48 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'faccoes', ${i})">
             <h3 class="font-serif text-lg text-white">${f.nome}</h3>
             <p class="text-xs text-[#94a3b8] mt-2 line-clamp-3">${f.descricao || 'Sem descrição.'}</p>
@@ -125,7 +133,7 @@ function mudarAbaMundo(aba) {
         <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('lendas')">+ Nova Lenda</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        ${(mundoAtual.lendas || []).map((l, i) => `
+        ${mundoAtual.lendas.map((l, i) => `
           <div class="glass p-4 rounded-xl border border-white/10 flex flex-col h-48 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'lendas', ${i})">
             <h3 class="font-serif text-lg text-white">${l.nome}</h3>
             <p class="text-xs text-[#94a3b8] mt-2 line-clamp-3">${l.descricao || 'Sem descrição.'}</p>
@@ -141,7 +149,7 @@ function mudarAbaMundo(aba) {
         <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('linhaTempo')">+ Novo Evento</button>
       </div>
       <div class="space-y-4">
-        ${(mundoAtual.linhaTempo || []).map((e, i) => `
+        ${mundoAtual.linhaTempo.map((e, i) => `
           <div class="glass p-4 rounded-xl border border-white/10 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'linhaTempo', ${i})">
             <span class="text-xs text-blue-400 font-bold">${e.data || 'Data não definida'}</span>
             <h3 class="font-serif text-lg text-white mt-1">${e.nome}</h3>
@@ -158,7 +166,7 @@ function mudarAbaMundo(aba) {
         <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="addItemSimples('campanhas')">+ Nova Campanha</button>
       </div>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${(mundoAtual.campanhas || []).map((c, i) => `
+        ${mundoAtual.campanhas.map((c, i) => `
           <div class="glass p-4 rounded-xl border border-white/10 cursor-context-menu" oncontextmenu="abrirMenuContexto(event, 'campanhas', ${i})">
             <h3 class="font-serif text-xl text-white">${c.nome}</h3>
             <p class="text-xs text-blue-400 mt-1">Campanha</p>
@@ -170,8 +178,12 @@ function mudarAbaMundo(aba) {
   else if (aba === 'mapa') {
     html = `
       <div class="glass p-4 rounded-xl border border-white/10 text-center">
-        <h2 class="text-xl font-serif text-white mb-4">Mapa do Mundo</h2>
-        ${mundoAtual.mapaUrl ? `<img src="${mundoAtual.mapaUrl}" class="max-w-full h-auto mx-auto rounded-lg">` : '<p class="text-[#94a3b8] italic">Nenhum mapa enviado.</p>'}
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-xl font-serif text-white">Mapa do Mundo</h2>
+          <input type="file" id="upload-mapa" class="hidden" accept="image/*" onchange="uploadMapaMundo(this)">
+          <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="document.getElementById('upload-mapa').click()">Upload de Imagem</button>
+        </div>
+        ${mundoAtual.mapaUrl ? `<img src="${mundoAtual.mapaUrl}" class="max-w-full h-auto mx-auto rounded-lg">` : '<p class="text-[#94a3b8] italic py-10">Nenhum mapa enviado.</p>'}
       </div>
     `;
   }
@@ -179,7 +191,7 @@ function mudarAbaMundo(aba) {
   container.innerHTML = html;
 }
 
-// Adiciona um item simples (apenas pede o nome por prompt para facilitar)
+// Adiciona um item
 async function addItemSimples(tipo) {
   const nome = prompt(`Nome do novo item (${tipo}):`);
   if (!nome) return;
@@ -197,7 +209,27 @@ async function addItemSimples(tipo) {
   mudarAbaMundo(abaMundoAtual);
 }
 
-// MENU DE BOTÃO DIREITO E EXCLUSÃO
+// Upload do Mapa
+async function uploadMapaMundo(input) {
+  if (!input.files || input.files.length === 0) return;
+  const formData = new FormData(); 
+  formData.append('image', input.files[0]);
+  
+  try {
+    const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
+    if (res.ok) { 
+      const data = await res.json(); 
+      mundoAtual.mapaUrl = data.url;
+      await salvarMundo();
+      mudarAbaMundo('mapa');
+      if (typeof toast === 'function') toast('Mapa atualizado!', 'success');
+    }
+  } catch (e) {
+    alert("Erro ao fazer upload do mapa.");
+  }
+}
+
+// MENU DE BOTÃO DIREITO
 function abrirMenuContexto(e, tipo, index) {
   e.preventDefault();
   const menu = document.getElementById('menu-contexto');
@@ -210,16 +242,16 @@ function abrirMenuContexto(e, tipo, index) {
     if (!confirm('Tem certeza que deseja apagar este item?')) return;
     
     if (mundoAtual && mundoAtual[tipo]) {
-      mundoAtual[tipo].splice(index, 1); // Remove do array
-      await salvarMundo(); // Salva no banco
-      mudarAbaMundo(abaMundoAtual); // Redesenha a tela
+      mundoAtual[tipo].splice(index, 1);
+      await salvarMundo();
+      mudarAbaMundo(abaMundoAtual);
     }
     menu.classList.add('hidden');
     menuAtivo = false;
   };
 }
 
-// Fecha o menu se clicar em qualquer outro lugar
+// Fecha o menu ao clicar fora
 document.addEventListener('click', (e) => {
   const menu = document.getElementById('menu-contexto');
   if (menu && !menu.contains(e.target) && menuAtivo) {
