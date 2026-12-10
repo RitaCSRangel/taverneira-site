@@ -31,6 +31,25 @@ router.get('/', async (req, res) => {
   }
 });
 
+// Rota para buscar um mundo específico pelo ID
+router.get('/:id', async (req, res) => {
+  try {
+    const [rows] = await db.pool.execute('SELECT * FROM mundos WHERE id = ?', [req.params.id]);
+    if (rows.length === 0) return res.status(404).json({ error: 'Mundo não encontrado' });
+    
+    const m = rows[0];
+    let dadosParseados = m.dados;
+    if (typeof m.dados === 'string') {
+      try { dadosParseados = JSON.parse(m.dados); } catch(e) { dadosParseados = {}; }
+    }
+    // Retorna o mundo no formato que o frontend espera
+    res.json({ id: m.id, nome: m.nome, ...dadosParseados });
+  } catch (err) {
+    console.error("Erro ao buscar mundo específico:", err);
+    res.status(500).json({ error: 'Erro ao buscar o mundo' });
+  }
+});
+
 // Rota para salvar/criar mundos
 router.post('/', async (req, res) => {
   try {
