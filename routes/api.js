@@ -43,36 +43,52 @@ router.post('/mochila/usar', requireAuth, async (req, res) => {
 router.get('/loja', requireAuth, async (req, res) => {
   const itens = await db.getItens();
   const resData = { permanentes: [], especiais: [], mes: [] };
-  
+
   for (let i of itens) {
-    // Verifica se o jogador já atingiu o limite de compra deste item
-    if (i.limite) {
-      const qtdAtual = await db.contarItensJogador(req.user.id, i.id);
-      i.limiteAtingido = qtdAtual >= i.limite;
-    } else {
-      i.limiteAtingido = false;
-    }
+    // REGRA: Se o limite for NULL, o máximo permitido é 1. Se for número, usa o número.
+    const maxPermitido = i.limite !== null ? i.limite : 1;
+    
+    // Conta quantos deste item o jogador já tem na mochila
+    const qtdAtual = await db.contarItensJogador(req.user.id, i.id);
+    
+    // Se a quantidade atual for maior ou igual ao limite, bloqueia a compra
+    i.limiteAtingido = qtdAtual >= maxPermitido;
 
     if (i.tipo === 'especial') resData.especiais.push(i);
     else if (i.tipo === 'mes') resData.mes.push(i);
     else resData.permanentes.push(i);
   }
+  
   res.json(resData);
 });
 
 router.post('/loja/comprar', requireAuth, async (req, res) => {
   const { itemId } = req.body;
-  const [item] = await db.pool.execute('SELECT * FROM itens WHERE id = ?', [itemId]);
-  if (!item[0] || req.user.bolsinha < item[0].preco) return res.status(400).json({ error: 'Saldo insuficiente' });
   
-  await db.ajustarRP(req.user.id, item[0].preco, 'remove', `Comprou: ${item[0].nome}`);
-  await db.addItemMochila(req.user.id, itemId);
-  res.json({ success: true });
-});
+  // 1. Busca o item no banco
+  const [item] = await db.pool.execute('SELECT * FROM itens WHERE id = ?', [itemId]);
+  const itemData = item[0];
+  
+  if (!itemData) return res.status(400).json({ error: 'Item não encontrado.' });
 
-// Minigames básicos apenas para o painel não quebrar
-router.get('/minigames', requireAuth, (req, res) => {
-  res.json([{ id: 'dados', nome: 'Dados da Sorte', descricao: 'Aposte e tente a sorte.', minAposta: 10, maxAposta: 100 }]);
+  // 2. Verifica o limite na mochila
+  const qtdAtual = await db.contarItensJogador(req.user.id, itemId);
+  const maxPermitido = itemData.limite !== null ? itemData.limite : 1;
+  
+  if (qtdAtual >= maxPermitido) {
+    return res.status(400).json({ error: 'Você já atingiu o limite de compra deste item.' });
+  }
+
+  // 3. Verifica se tem saldo
+  if (req.user.bolsinha < itemData.preco) {
+    return res.status(400).json({ error: 'Saldo insuficiente.' });
+  }
+  
+  // 4. Executa a compra (desconta RP e adiciona na mochila)
+  await db.ajustarRP(req.user.id, itemData.preco, 'remove', `Comprou: ${itemData.nome}`);
+  await db.addItemMochila(req.user.id, itemId);
+  
+  res.json({ success: true });
 });
 
 router.post('/minigames/jogar', requireAuth, async (req, res) => {
