@@ -244,12 +244,12 @@ function getHTMLPersonagensCampanha() {
     <div class="flex justify-between items-center mb-6" style="padding-right: 40px;">
       <h3 class="text-lg font-serif text-white">Personagens (NPCs)</h3>
       <div class="flex gap-2">
-        <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2 px-4 rounded-lg transition shadow-lg shadow-emerald-900/50" onclick="abrirGeradorNPC()">✨ Gerar NPC</button>
+        <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2 px-4 rounded-lg transition shadow-lg shadow-emerald-900/50" onclick="abrirGeradorNPC()">Gerar NPC</button>
         <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button>
       </div>
     </div>    
     <!-- Mudança no grid: de 3 colunas no máximo para 4 ou 5 colunas, dependendo da tela -->
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" style="padding-right: 40px;">
       ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-5">Nenhum personagem criado.</p>' : ''}
       
       ${personagens.map((p, i) => `
