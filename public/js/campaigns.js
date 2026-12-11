@@ -14,7 +14,11 @@ let ordenacaoQuest = 'nome';
 
 function formatarData(dataStr) {
   if (!dataStr) return 'Não definida';
-  const parts = dataStr.split('-');
+  
+  // Se a data vier com hora (ex: 2026-10-16T00:00:00.000Z), nós cortamos a hora fora
+  const apenasData = dataStr.split('T')[0]; 
+  const parts = apenasData.split('-');
+  
   if (parts.length !== 3) return dataStr;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
@@ -238,20 +242,33 @@ function getHTMLPersonagensCampanha() {
   const personagens = mundoAtual.personagens || [];
   return `
     <div class="flex justify-between items-center mb-6"><h3 class="text-lg font-serif text-white">Personagens (NPCs)</h3><button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button></div>
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum personagem criado.</p>' : ''}
+    
+    <!-- Mudança no grid: de 3 colunas no máximo para 4 ou 5 colunas, dependendo da tela -->
+    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+      ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-5">Nenhum personagem criado.</p>' : ''}
+      
       ${personagens.map((p, i) => `
-        <div class="relative group h-72 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${i})">
+        <!-- Card reduzido de h-72 para h-52 -->
+        <div class="relative group h-52 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${i})" oncontextmenu="abrirMenuContexto(event, 'personagem', ${i})">
           ${p.imagem ? `<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${p.imagem}');"></div>` : ''}
-          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
-          <div class="absolute inset-0 p-5 flex flex-col justify-end">
-            <h4 class="font-serif text-2xl text-white drop-shadow-md">${p.nome}</h4>
-            <p class="text-xs text-blue-300 font-medium mt-1">Desejo: ${p.desejo || 'Desconhecido'}</p>
-            <div class="flex flex-wrap gap-1 mt-3">
-              ${(p.relacoes || []).slice(0, 2).map(r => `<span class="text-[10px] bg-white/10 px-2 py-0.5 rounded text-white border border-white/20 whitespace-nowrap">${r.alvo}</span>`).join('')}
-              ${(p.relacoes || []).length > 2 ? `<span class="text-[10px] text-[#94a3b8]">+${p.relacoes.length - 2}</span>` : ''}
-              ${!(p.relacoes && p.relacoes.length > 0) ? `<span class="text-[10px] text-[#94a3b8] italic">Sem relações</span>` : ''}
+          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent"></div>
+          <div class="absolute inset-0 p-3 flex flex-col justify-end">
+            
+            <!-- Título reduzido de text-2xl para text-lg -->
+            <h4 class="font-serif text-lg text-white drop-shadow-md truncate">${p.nome}</h4>
+            
+            <!-- Mostra a função se existir, ajustado para ficar compacto -->
+            ${p.funcao ? `<p class="text-[10px] text-amber-400 font-bold uppercase tracking-widest truncate mt-0.5">${p.funcao}</p>` : ''}
+            
+            <p class="text-[11px] text-blue-300 font-medium mt-0.5 truncate">Desejo: ${p.desejo || 'Desconhecido'}</p>
+            
+            <!-- Relações reduzidas -->
+            <div class="flex flex-wrap gap-1 mt-2">
+              ${(p.relacoes || []).slice(0, 1).map(r => `<span class="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-white border border-white/20 whitespace-nowrap truncate max-w-full">${r.alvo}</span>`).join('')}
+              ${(p.relacoes || []).length > 1 ? `<span class="text-[9px] text-[#94a3b8]">+${p.relacoes.length - 1}</span>` : ''}
+              ${!(p.relacoes && p.relacoes.length > 0) ? `<span class="text-[9px] text-[#94a3b8] italic">Sem relações</span>` : ''}
             </div>
+            
           </div>
         </div>
       `).join('')}
@@ -277,6 +294,8 @@ function abrirVisualPersonagemCampanha(index) {
   }
   
   document.getElementById('vp-nome').textContent = p.nome;
+  document.getElementById('vp-funcao').textContent = p.funcao ? `Função: ${p.funcao}` : '';
+  document.getElementById('vp-personalidade').textContent = p.personalidade || 'Não informada.';
   document.getElementById('vp-desejo').textContent = p.desejo ? `Desejo: ${p.desejo}` : '';
   document.getElementById('vp-segredo').textContent = p.segredo || 'Nenhum segredo conhecido.';
   document.getElementById('vp-gostos').textContent = p.gostos || 'Não informado.';
@@ -292,8 +311,7 @@ function abrirVisualPersonagemCampanha(index) {
 
 function editarPersonagemCampanha(index = -1) {
   const isNovo = index === -1;
-  if (isNovo) charEditando = { nome:'', historia:'', desejo:'', segredo:'', gostos:'', desgostos:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[] };
-  else { charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); if (!charEditando.relacoes) charEditando.relacoes = []; if (!charEditando.projetos) charEditando.projetos = []; if (!charEditando.dividas) charEditando.dividas = []; }
+  if (isNovo) charEditando = { nome:'', funcao:'', personalidade:'', historia:'', desejo:'', segredo:'', gostos:'', desgostos:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[] };  else { charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); if (!charEditando.relacoes) charEditando.relacoes = []; if (!charEditando.projetos) charEditando.projetos = []; if (!charEditando.dividas) charEditando.dividas = []; }
   
   const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
   const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
@@ -311,6 +329,8 @@ function editarPersonagemCampanha(index = -1) {
     </div>
     <div class="grid grid-cols-2 gap-4">
       ${input('p-nome', 'Nome', charEditando.nome)}
+      ${input('p-funcao', 'Função', charEditando.funcao)}
+      ${input('p-personalidade', 'Personalidade', charEditando.personalidade)}
       ${input('p-desejo', 'Desejo', charEditando.desejo)}
       ${input('p-segredo', 'Segredo', charEditando.segredo)}
       ${input('p-gostos', 'Gostos', charEditando.gostos)}
@@ -354,7 +374,16 @@ function editarPersonagemCampanha(index = -1) {
     </div>`;
     
   abrirModal(isNovo ? 'Novo Personagem' : 'Editar Personagem', html, () => {
-    charEditando.nome = document.getElementById('p-nome').value; charEditando.desejo = document.getElementById('p-desejo').value; charEditando.segredo = document.getElementById('p-segredo').value; charEditando.gostos = document.getElementById('p-gostos').value; charEditando.desgostos = document.getElementById('p-desgostos').value; charEditando.historia = document.getElementById('p-historia').value; charEditando.notas = document.getElementById('p-notas').value; charEditando.imagem = document.getElementById('p-img-url').value;
+    charEditando.nome = document.getElementById('p-nome').value; 
+    charEditando.funcao = document.getElementById('p-funcao').value; 
+    charEditando.personalidade = document.getElementById('p-personalidade').value; 
+    charEditando.desejo = document.getElementById('p-desejo').value; 
+    charEditando.segredo = document.getElementById('p-segredo').value; 
+    charEditando.gostos = document.getElementById('p-gostos').value; 
+    charEditando.desgostos = document.getElementById('p-desgostos').value; 
+    charEditando.historia = document.getElementById('p-historia').value; 
+    charEditando.notas = document.getElementById('p-notas').value; 
+    charEditando.imagem = document.getElementById('p-img-url').value;
     if (!mundoAtual.personagens) mundoAtual.personagens = [];
     if (isNovo) mundoAtual.personagens.push(charEditando); else mundoAtual.personagens[index] = charEditando;
     salvarMundo(); fecharModal(); renderizarAbaMundo();

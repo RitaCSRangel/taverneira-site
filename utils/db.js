@@ -8,22 +8,26 @@ const pool = mysql.createPool({
   database: process.env.DB_NAME,
   waitForConnections: true,
   connectionLimit: 10,
-  queueLimit: 0
+  queueLimit: 0,
+  dateStrings: true
 });
 
 const db = {
+  pool,
   load: async () => {
     try {
       const conn = await pool.getConnection();
-      console.log('✅ Conectado ao MariaDB com sucesso!');
+      console.log('✅ Conectado ao MariaDB (Modelo Relacional) com sucesso!');
       conn.release();
     } catch (err) {
-      console.error('❌ Erro fatal no banco. Detalhes:', err); 
+      console.error('❌ Erro fatal no banco:', err.message);
       throw err;
     }
   },
 
-  // --- JOGADORES ---
+  // ==========================================
+  // 1. FUNÇÕES DE JOGADORES E LOJA (Mantidas do sistema antigo)
+  // ==========================================
   getJogador: async (id) => {
     const [rows] = await pool.execute('SELECT * FROM jogadores WHERE id = ?', [id]);
     return rows[0] || null;
@@ -42,8 +46,6 @@ const db = {
   toggleAdmin: async (id, isAdmin) => {
     await pool.execute('UPDATE jogadores SET isAdmin = ? WHERE id = ?', [isAdmin, id]);
   },
-
-  // --- RP E TRANSAÇÕES ---
   ajustarRP: async (id, valor, tipo, descricao) => {
     const conn = await pool.getConnection();
     await conn.beginTransaction();
@@ -61,8 +63,6 @@ const db = {
   registrarFalta: async (id, delta) => {
     await pool.execute('UPDATE jogadores SET faltas = faltas + ? WHERE id = ?', [delta, id]);
   },
-  
-  // --- ITENS E LOJA ---
   getItens: async () => {
     const [rows] = await pool.execute('SELECT * FROM itens');
     return rows;
@@ -77,8 +77,6 @@ const db = {
   deletarItem: async (id) => {
     await pool.execute('DELETE FROM itens WHERE id = ?', [id]);
   },
-  
-  // --- MOCHILA ---
   getMochila: async (jogadorId) => {
     const [rows] = await pool.execute('SELECT m.id as id_mochila, i.* FROM mochila m JOIN itens i ON m.item_id = i.id WHERE m.jogador_id = ?', [jogadorId]);
     return rows;
@@ -94,8 +92,6 @@ const db = {
     const [rows] = await pool.execute('SELECT COUNT(*) as qtd FROM mochila WHERE jogador_id = ? AND item_id = ?', [jogadorId, itemId]);
     return rows[0].qtd;
   },
-  
-  // --- DASHBOARD ADMIN ---
   getDashboardAdmin: async () => {
     const [jogadores] = await pool.execute(`
       SELECT j.id, j.username, j.isAdmin, j.bolsinha, j.faltas, COUNT(m.id) as totalItens 
@@ -113,42 +109,178 @@ const db = {
     await pool.execute('DELETE FROM transacoes WHERE id = ?', [id]);
   },
 
-  // --- MUNDOS (CORRIGIDO PARA EVITAR ERRO DE JSON DUPLICADO) ---
-  getMundos: async () => {
-    const [rows] = await pool.execute('SELECT * FROM mundos');
-    return rows.map(r => {
-      let dadosObj = r.dados;
-      // Se o banco retornar string, a gente converte. Se já for objeto, usa direto.
-      if (typeof dadosObj === 'string') {
-        try { dadosObj = JSON.parse(dadosObj); } catch(e) { dadosObj = {}; }
-      }
-      return { id: r.id, ...dadosObj };
-    });
-  },
-  getMundoPorId: async (id) => {
-    const [rows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [id]);
-    if (!rows[0]) return null;
+  // ==========================================
+  // 2. FUNÇÕES RELACIONAIS DE MUNDOS E CAMPANHAS
+  // ==========================================
+  // ==========================================
+  // LER DO BANCO E MONTAR O JSON PARA O FRONTEND
+  // ==========================================
+  getMundoCompleto: async (mundoId) => {
+    const [mRows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [mundoId]);
+    if (mRows.length === 0) return null;
     
-    let dadosObj = rows[0].dados;
-    if (typeof dadosObj === 'string') {
-      try { dadosObj = JSON.parse(dadosObj); } catch(e) { dadosObj = {}; }
+    const mundo = mRows[0];
+    mundo.mapa = typeof mundo.mapa === 'string' ? JSON.parse(mundo.mapa) : mundo.mapa || { imagem: "", pins: [] };
+    mundo.linhaTempo = typeof mundo.linhaTempo === 'string' ? JSON.parse(mundo.linhaTempo) : mundo.linhaTempo || [];
+
+    const [personagens] = await pool.execute('SELECT * FROM personagens WHERE mundo_id = ?', [mundoId]);
+    const [locais] = await pool.execute('SELECT * FROM locais WHERE mundo_id = ?', [mundoId]);
+    const [faccoes] = await pool.execute('SELECT * FROM faccoes WHERE mundo_id = ?', [mundoId]);
+    const [lendas] = await pool.execute('SELECT * FROM lendas WHERE mundo_id = ?', [mundoId]);
+
+    mundo.personagens = personagens.map(p => ({ ...p, relacoes: typeof p.relacoes === 'string' ? JSON.parse(p.relacoes) : p.relacoes, projetos: typeof p.projetos === 'string' ? JSON.parse(p.projetos) : p.projetos, dividas: typeof p.dividas === 'string' ? JSON.parse(p.dividas) : p.dividas }));
+    mundo.locais = locais.map(l => ({ ...l, eventos: typeof l.eventos === 'string' ? JSON.parse(l.eventos) : l.eventos, personagens: [], locaisInteresse: [], faccoes: [], lendas: [] }));
+    mundo.faccoes = faccoes.map(f => ({ ...f, objetivos: typeof f.objetivos === 'string' ? JSON.parse(f.objetivos) : f.objetivos, membros: [], locais: [] }));
+    mundo.lendas = lendas.map(l => ({ ...l, locais: [] }));
+
+    const [campanhas] = await pool.execute('SELECT * FROM campanhas WHERE mundo_id = ?', [mundoId]);
+    mundo.campanhas = [];
+
+    for (let camp of campanhas) {
+      // TRADUZINDO OS NOMES DO BANCO PARA O FRONTEND
+      camp.temNivel = camp.tem_nivel === 1;
+      camp.dataInicio = camp.data_inicio;
+      if (!camp.capa && camp.imagem) camp.capa = camp.imagem; // Correção de imagem
+      
+      const [arcos] = await pool.execute('SELECT * FROM arcos WHERE campanha_id = ?', [camp.id]);
+      camp.arcos = [];
+
+      for (let arco of arcos) {
+        // TRADUZINDO OS NOMES DO BANCO PARA O FRONTEND
+        arco.objetivoGeral = arco.objetivo_geral;
+        arco.nivelMin = arco.nivel_min;
+        arco.nivelMax = arco.nivel_max;
+
+        const [quests] = await pool.execute('SELECT * FROM quests WHERE arco_id = ?', [arco.id]);
+        arco.quests = [];
+
+        for (let q of quests) {
+          // TRADUZINDO OS NOMES DO BANCO PARA O FRONTEND
+          q.objetivoGeral = q.objetivo_geral;
+          q.dataPrevista = q.data_prevista;
+          
+          q.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
+          const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM quests_conexoes WHERE quest_id = ?', [q.id]);
+          conns.forEach(c => { if (q.conexoes[c.tipo]) q.conexoes[c.tipo].push(c.nome_entidade); });
+          arco.quests.push(q);
+        }
+
+        const [sessoes] = await pool.execute('SELECT * FROM sessoes WHERE arco_id = ?', [arco.id]);
+        arco.sessoes = [];
+        for (let s of sessoes) {
+          s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
+          const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM sessoes_conexoes WHERE sessao_id = ?', [s.id]);
+          conns.forEach(c => { if (s.conexoes[c.tipo]) s.conexoes[c.tipo].push(c.nome_entidade); });
+          arco.sessoes.push(s);
+        }
+        camp.arcos.push(arco);
+      }
+      mundo.campanhas.push(camp);
     }
-    return { id: rows[0].id, ...dadosObj };
+
+    return mundo;
   },
-  criarMundo: async (nome, dados) => {
-    dados.nome = nome;
-    const [res] = await pool.execute('INSERT INTO mundos (nome, dados) VALUES (?, ?)', [nome, JSON.stringify(dados)]);
-    return res.insertId;
-  },
-  atualizarMundo: async (id, nome, dados) => {
-    dados.nome = nome;
-    await pool.execute('UPDATE mundos SET nome = ?, dados = ? WHERE id = ?', [nome, JSON.stringify(dados), id]);
-  },
-  deletarMundo: async (id) => {
-    await pool.execute('DELETE FROM mundos WHERE id = ?', [id]);
-  },
-  
-  pool
+
+  // ==========================================
+  // SALVAR O JSON DO FRONTEND NAS TABELAS
+  // ==========================================
+  syncMundoCompleto: async (mundoId, mundoData) => {
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+
+    try {
+      await conn.execute(
+        'UPDATE mundos SET nome = ?, descricao = ?, capa = ?, mapa = ?, linhaTempo = ? WHERE id = ?',
+        [mundoData.nome, mundoData.descricao, mundoData.capa, JSON.stringify(mundoData.mapa || {}), JSON.stringify(mundoData.linhaTempo || []), mundoId]
+      );
+
+      await conn.execute('DELETE FROM campanhas WHERE mundo_id = ?', [mundoId]);
+      await conn.execute('DELETE FROM personagens WHERE mundo_id = ?', [mundoId]);
+      await conn.execute('DELETE FROM locais WHERE mundo_id = ?', [mundoId]);
+      await conn.execute('DELETE FROM faccoes WHERE mundo_id = ?', [mundoId]);
+      await conn.execute('DELETE FROM lendas WHERE mundo_id = ?', [mundoId]);
+
+      for (let p of (mundoData.personagens || [])) {
+        await conn.execute(
+          'INSERT INTO personagens (mundo_id, nome, funcao, personalidade, historia, desejo, segredo, gostos, desgostos, notas, imagem, relacoes, projetos, dividas) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          [mundoId, p.nome, p.funcao || '', p.personalidade || '', p.historia, p.desejo, p.segredo, p.gostos, p.desgostos, p.notas, p.imagem, JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || [])]
+        );
+      }
+      for (let l of (mundoData.locais || [])) {
+        await conn.execute(
+          'INSERT INTO locais (mundo_id, nome, descricao, imagem, eventos) VALUES (?,?,?,?,?)',
+          [mundoId, l.nome, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
+        );
+      }
+      for (let f of (mundoData.faccoes || [])) {
+        await conn.execute(
+          'INSERT INTO faccoes (mundo_id, nome, descricao, imagem, objetivos) VALUES (?,?,?,?,?)',
+          [mundoId, f.nome, f.descricao, f.imagem, JSON.stringify(f.objetivos || [])]
+        );
+      }
+      for (let le of (mundoData.lendas || [])) {
+        await conn.execute(
+          'INSERT INTO lendas (mundo_id, nome, descricao, imagem) VALUES (?,?,?,?)',
+          [mundoId, le.nome, le.descricao, le.imagem]
+        );
+      }
+
+      for (let c of (mundoData.campanhas || [])) {
+        const [campRes] = await conn.execute(
+          'INSERT INTO campanhas (mundo_id, nome, descricao, capa, tem_nivel, nivel, data_inicio) VALUES (?,?,?,?,?,?,?)',
+          [mundoId, c.nome, c.descricao, c.capa || c.imagem || null, c.temNivel ? 1 : 0, c.nivel || 1, c.dataInicio || null]
+        );
+        const campId = campRes.insertId;
+
+        for (let a of (c.arcos || [])) {
+          const [arcoRes] = await conn.execute(
+            'INSERT INTO arcos (campanha_id, nome, objetivo_geral, premissa, conflito, conclusao, status, nivel_min, nivel_max) VALUES (?,?,?,?,?,?,?,?,?)',
+            [campId, a.nome, a.objetivoGeral, a.premissa, a.conflito, a.conclusao, a.status, a.nivelMin, a.nivelMax]
+          );
+          const arcoId = arcoRes.insertId;
+
+          for (let q of (a.quests || [])) {
+            const [questRes] = await conn.execute(
+              'INSERT INTO quests (arco_id, nome, tipo, status, prioridade, nivel, data_prevista, objetivo_geral, premissa, conflito) VALUES (?,?,?,?,?,?,?,?,?,?)',
+              [arcoId, q.nome, q.tipo, q.status, q.prioridade, q.nivel, q.dataPrevista || null, q.objetivoGeral, q.premissa, q.conflito]
+            );
+            const questId = questRes.insertId;
+
+            if (q.conexoes) {
+              for (let tipo of ['personagens', 'locais', 'faccoes', 'lendas']) {
+                for (let nomeEnt of (q.conexoes[tipo] || [])) {
+                  await conn.execute('INSERT IGNORE INTO quests_conexoes (quest_id, tipo, nome_entidade) VALUES (?,?,?)', [questId, tipo, nomeEnt]);
+                }
+              }
+            }
+          }
+
+          for (let s of (a.sessoes || [])) {
+            const [sessaoRes] = await conn.execute(
+              'INSERT INTO sessoes (arco_id, nome, data, anotacoes) VALUES (?,?,?,?)',
+              [arcoId, s.nome, s.data || null, s.anotacoes]
+            );
+            const sessaoId = sessaoRes.insertId;
+
+            if (s.conexoes) {
+              for (let tipo of ['personagens', 'locais', 'faccoes', 'lendas']) {
+                for (let nomeEnt of (s.conexoes[tipo] || [])) {
+                  await conn.execute('INSERT IGNORE INTO sessoes_conexoes (sessao_id, tipo, nome_entidade) VALUES (?,?,?)', [sessaoId, tipo, nomeEnt]);
+                }
+              }
+            }
+          }
+        }
+      }
+      await conn.commit();
+      return true;
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+  }
 };
 
 module.exports = { db };
