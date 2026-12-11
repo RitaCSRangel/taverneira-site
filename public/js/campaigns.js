@@ -1246,15 +1246,39 @@ function renderListaGenerica(arrayName, containerId) {
 // ==========================================
 // GERADOR DE NPCs (ATUALIZADO COM TODOS OS CAMPOS)
 // ==========================================
+// ==========================================
+// GERADOR DE NPCs
+// ==========================================
 let tabelasGeradorCache = {};
 
 async function abrirGeradorNPC() {
-  try {
-    const res = await fetch('/api/gerador/tabelas');
-    tabelasGeradorCache = await res.json();
-  } catch (e) { return toast('Erro ao carregar tabelas', 'error'); }
+  tabelasGeradorCache = {};
 
-  // Todos os campos que o gerador pode preencher
+  // 1. Carrega as Tabelas de Rolagem que o mestre criou na aba "Tabelas"
+  const savedTabelas = localStorage.getItem('tabelasRolagem');
+  if (savedTabelas) {
+    try {
+      const parsed = JSON.parse(savedTabelas);
+      parsed.forEach(t => {
+        // Usa o nome da tabela como categoria e as entradas como valores
+        tabelasGeradorCache[t.nome] = t.entradas; 
+      });
+    } catch (e) { console.error('Erro ao ler tabelas locais', e); }
+  }
+
+  // 2. Adiciona a lista de Nomes direto no código (Fallback)
+  if (!tabelasGeradorCache['Nomes Humanos']) {
+    tabelasGeradorCache['Nomes Humanos'] = [
+      "Aldric", "Edith", "Edric", "Matilda", "Godwin", "Agatha", "Wulfric", "Winifred", 
+      "Aethelred", "Ethel", "Eadmund", "Mildred", "Oswald", "Gertrude", "Oswin", "Maud", 
+      "Leofric", "Eleanor", "Siward", "Isabella", "Thane", "Margaret", "Cedric", "Beatrice", 
+      "Egbert", "Cecily", "Alfred", "Alice", "Harold", "Joan", "Herbert", "Agnes", 
+      "Walter", "Avice", "Roger", "Hawise", "Richard", "Juliana", "Robert", "Petronilla", 
+      "William", "Rohese", "Henry", "Sibyl", "John", "Theodora", "Thomas", "Ursula"
+    ];
+  }
+
+  // Lista de campos para o mapeamento
   const camposParaGerar = [
     { id: 'nome', label: 'Nome' },
     { id: 'funcao', label: 'Função' },
