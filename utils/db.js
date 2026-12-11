@@ -111,6 +111,9 @@ const db = {
   // ==========================================
   // 2. FUNÇÕES RELACIONAIS DE MUNDOS E CAMPANHAS
   // ==========================================
+  // ==========================================
+  // LER DO BANCO E MONTAR O JSON PARA O FRONTEND
+  // ==========================================
   getMundoCompleto: async (mundoId) => {
     const [mRows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [mundoId]);
     if (mRows.length === 0) return null;
@@ -133,15 +136,28 @@ const db = {
     mundo.campanhas = [];
 
     for (let camp of campanhas) {
+      // TRADUZINDO OS NOMES DO BANCO PARA O FRONTEND
       camp.temNivel = camp.tem_nivel === 1;
+      camp.dataInicio = camp.data_inicio;
+      if (!camp.capa && camp.imagem) camp.capa = camp.imagem; // Correção de imagem
+      
       const [arcos] = await pool.execute('SELECT * FROM arcos WHERE campanha_id = ?', [camp.id]);
       camp.arcos = [];
 
       for (let arco of arcos) {
+        // TRADUZINDO OS NOMES DO BANCO PARA O FRONTEND
+        arco.objetivoGeral = arco.objetivo_geral;
+        arco.nivelMin = arco.nivel_min;
+        arco.nivelMax = arco.nivel_max;
+
         const [quests] = await pool.execute('SELECT * FROM quests WHERE arco_id = ?', [arco.id]);
         arco.quests = [];
 
         for (let q of quests) {
+          // TRADUZINDO OS NOMES DO BANCO PARA O FRONTEND
+          q.objetivoGeral = q.objetivo_geral;
+          q.dataPrevista = q.data_prevista;
+          
           q.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
           const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM quests_conexoes WHERE quest_id = ?', [q.id]);
           conns.forEach(c => { if (q.conexoes[c.tipo]) q.conexoes[c.tipo].push(c.nome_entidade); });
@@ -160,9 +176,13 @@ const db = {
       }
       mundo.campanhas.push(camp);
     }
+
     return mundo;
   },
 
+  // ==========================================
+  // SALVAR O JSON DO FRONTEND NAS TABELAS
+  // ==========================================
   syncMundoCompleto: async (mundoId, mundoData) => {
     const conn = await pool.getConnection();
     await conn.beginTransaction();
@@ -207,7 +227,7 @@ const db = {
       for (let c of (mundoData.campanhas || [])) {
         const [campRes] = await conn.execute(
           'INSERT INTO campanhas (mundo_id, nome, descricao, capa, tem_nivel, nivel, data_inicio) VALUES (?,?,?,?,?,?,?)',
-          [mundoId, c.nome, c.descricao, c.capa, c.temNivel ? 1 : 0, c.nivel || 1, c.dataInicio || null]
+          [mundoId, c.nome, c.descricao, c.capa || c.imagem || null, c.temNivel ? 1 : 0, c.nivel || 1, c.dataInicio || null]
         );
         const campId = campRes.insertId;
 

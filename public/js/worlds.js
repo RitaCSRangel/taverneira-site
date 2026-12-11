@@ -987,7 +987,7 @@ function criarNovaCampanhaMundo() {
       id: Date.now().toString(),
       nome,
       descricao,
-      imagem,
+      capa: imagem,
       npcs: [],
       aventuras: []
     });
