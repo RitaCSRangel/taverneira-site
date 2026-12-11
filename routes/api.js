@@ -27,12 +27,20 @@ router.get('/historico', requireAuth, async (req, res) => {
 router.get('/mochila', requireAuth, async (req, res) => {
   const items = await db.getMochila(req.user.id);
   const grupos = { normal: {}, pesado: {}, leve: {} };
+  
   items.forEach(i => {
     const cat = i.peso === 'pesado' ? 'pesado' : i.peso === 'leve' ? 'leve' : 'normal';
     if (!grupos[cat][i.nome]) grupos[cat][i.nome] = { qtd: 0, item: i };
     grupos[cat][i.nome].qtd++;
   });
-  res.json({ espacosOcupados: items.length, maxEspacos: 5, grupos });
+
+  // NOVA LÓGICA: Conta apenas os nomes únicos de itens em cada categoria
+  let totalPilhas = 0;
+  for (const cat of ['normal', 'pesado', 'leve']) {
+    totalPilhas += Object.keys(grupos[cat]).length;
+  }
+
+  res.json({ espacosOcupados: totalPilhas, maxEspacos: 5, grupos });
 });
 
 router.post('/mochila/usar', requireAuth, async (req, res) => {
