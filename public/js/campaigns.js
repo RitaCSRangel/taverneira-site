@@ -285,53 +285,6 @@ function fecharVisualPersonagem() {
   if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
 }
 
-function abrirVisualPersonagemCampanha(index) {
-  const p = mundoAtual.personagens[index];
-  charIndexAtual = index;
-  
-  const imgEl = document.getElementById('vp-img');
-  if (p.imagem) { imgEl.src = p.imagem; imgEl.classList.remove('hidden'); } 
-  else { imgEl.src = ''; imgEl.classList.add('hidden'); }
-  
-  document.getElementById('vp-nome').textContent = p.nome;
-  document.getElementById('vp-funcao').textContent = p.funcao ? `Função: ${p.funcao}` : '';
-  document.getElementById('vp-genero').textContent = p.genero || 'Não informado';
-  document.getElementById('vp-raca').textContent = p.raca || 'Não informada';
-  document.getElementById('vp-idade').textContent = p.idade ? `${p.idade} anos` : 'Desconhecida';
-  document.getElementById('vp-defeito').textContent = p.defeito || 'Nenhum';
-  document.getElementById('vp-objetivo').textContent = p.objetivo || p.desejo || 'Nenhum objetivo.';
-  
-  document.getElementById('vp-segredo').textContent = p.segredo || 'Nenhum segredo conhecido.';
-  document.getElementById('vp-gostos').textContent = p.gostos || 'Não informado.';
-  document.getElementById('vp-desgostos').textContent = p.desgostos || 'Não informado.';
-  
-  document.getElementById('vp-pais').textContent = p.pais || 'Não informado.';
-  document.getElementById('vp-familia').textContent = p.membros_familia || 'Não informado.';
-  document.getElementById('vp-pais-ausentes').textContent = p.pais_ausentes ? `Sim (${p.motivo_ausencia || 'Motivo não informado'})` : 'Não';
-  
-  document.getElementById('vp-estilo').textContent = p.estilo_vida || 'Não informado.';
-  document.getElementById('vp-memorias').textContent = p.memorias_infancia || 'Nenhuma memória registrada.';
-  
-  const renderBadges = (arr) => (arr || []).map(t => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${t}</span>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum.</span>';
-  document.getElementById('vp-tracos-pos').innerHTML = renderBadges(p.tracos_positivos);
-  document.getElementById('vp-tracos-neg').innerHTML = renderBadges(p.tracos_negativos);
-  
-  document.getElementById('vp-eventos-marcantes').innerHTML = (p.eventos_marcantes || []).map(ev => `<div class="bg-black/30 p-2 rounded border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
-
-  document.getElementById('vp-historia').textContent = p.historia || 'Nenhuma história registrada.';
-  document.getElementById('vp-notas').textContent = p.notas || 'Nenhuma nota.';
-  
-  document.getElementById('vp-lista-relacoes').innerHTML = (p.relacoes || []).map(r => `<div class="bg-black/30 p-2 rounded border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>';
-  document.getElementById('vp-lista-projetos').innerHTML = (p.projetos || []).map(proj => `<div class="bg-black/30 p-3 rounded border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>';
-  document.getElementById('vp-lista-dividas').innerHTML = (p.dividas || []).map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>';
-  
-  const btnExcluir = document.getElementById('btn-excluir-npc');
-  if (btnExcluir) btnExcluir.onclick = () => excluirPersonagemCampanha(index);
-
-  document.getElementById('modal-view-personagem').classList.remove('hidden');
-  document.getElementById('modal-view-personagem').classList.add('flex');
-}
-
 async function uploadImgTempCampanha(input) {
   if (!input.files || input.files.length === 0) return;
   const formData = new FormData(); formData.append('image', input.files[0]);
@@ -1113,10 +1066,70 @@ function renderCharts() {
   createPieChart('chart-arcos', validArcos, colors5);
 }
 
+function addListaGenerica(arrayName, inputId) {
+  const val = document.getElementById(inputId).value.trim();
+  if (!val) return;
+  charEditando[arrayName].push(val);
+  document.getElementById(inputId).value = '';
+  renderListaGenerica(arrayName, 'lista-' + arrayName.replace(/_/g, '-'));
+}
+
+function renderListaGenerica(arrayName, containerId) {
+  const div = document.getElementById(containerId);
+  if (!div) return;
+  div.innerHTML = charEditando[arrayName].map((item, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span>${item}</span><button onclick="charEditando['${arrayName}'].splice(${i}, 1); renderListaGenerica('${arrayName}', '${containerId}')" class="text-red-400 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum registro.</span>';
+}
+
+function abrirVisualPersonagemCampanha(index) {
+  const p = mundoAtual.personagens[index];
+  charIndexAtual = index;
+  
+  const imgEl = document.getElementById('vp-img');
+  if (p.imagem) { imgEl.src = p.imagem; imgEl.classList.remove('hidden'); } 
+  else { imgEl.src = ''; imgEl.classList.add('hidden'); }
+  
+  document.getElementById('vp-nome').textContent = p.nome;
+  document.getElementById('vp-funcao').textContent = p.funcao ? `Função: ${p.funcao}` : '';
+  document.getElementById('vp-genero').textContent = p.genero || 'Não informado';
+  document.getElementById('vp-raca').textContent = p.raca || 'Não informada';
+  document.getElementById('vp-idade').textContent = p.idade ? `${p.idade} anos` : 'Desconhecida';
+  document.getElementById('vp-defeito').textContent = p.defeito || 'Nenhum';
+  document.getElementById('vp-objetivo').textContent = p.objetivo || p.desejo || 'Nenhum objetivo.';
+  
+  document.getElementById('vp-segredo').textContent = p.segredo || 'Nenhum segredo conhecido.';
+  document.getElementById('vp-gostos').textContent = p.gostos || 'Não informado.';
+  document.getElementById('vp-desgostos').textContent = p.desgostos || 'Não informado.';
+  
+  document.getElementById('vp-pais').textContent = p.pais || 'Não informado.';
+  document.getElementById('vp-familia').textContent = p.membros_familia || 'Não informado.';
+  
+  document.getElementById('vp-estilo').textContent = p.estilo_vida || 'Não informado.';
+  document.getElementById('vp-memorias').textContent = p.memorias_infancia || 'Nenhuma memória registrada.';
+  
+  const renderBadges = (arr) => (arr || []).map(t => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${t}</span>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum.</span>';
+  document.getElementById('vp-tracos-pos').innerHTML = renderBadges(p.tracos_positivos);
+  document.getElementById('vp-tracos-neg').innerHTML = renderBadges(p.tracos_negativos);
+  
+  document.getElementById('vp-eventos-marcantes').innerHTML = (p.eventos_marcantes || []).map(ev => `<div class="bg-black/30 p-2 rounded border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
+
+  document.getElementById('vp-historia').textContent = p.historia || 'Nenhuma história registrada.';
+  document.getElementById('vp-notas').textContent = p.notas || 'Nenhuma nota.';
+  
+  document.getElementById('vp-lista-relacoes').innerHTML = (p.relacoes || []).map(r => `<div class="bg-black/30 p-2 rounded border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>';
+  document.getElementById('vp-lista-projetos').innerHTML = (p.projetos || []).map(proj => `<div class="bg-black/30 p-3 rounded border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>';
+  document.getElementById('vp-lista-dividas').innerHTML = (p.dividas || []).map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>';
+  
+  const btnExcluir = document.getElementById('btn-excluir-npc');
+  if (btnExcluir) btnExcluir.onclick = () => excluirPersonagemCampanha(index);
+
+  document.getElementById('modal-view-personagem').classList.remove('hidden');
+  document.getElementById('modal-view-personagem').classList.add('flex');
+}
+
 function editarPersonagemCampanha(index = -1, dadosGerados = null) {
   const isNovo = index === -1;
   if (isNovo) {
-    charEditando = dadosGerados ? dadosGerados : { nome:'', funcao:'', genero:'', raca:'', idade:'', objetivo:'', defeito:'', pais:'', membros_familia:'', pais_ausentes:false, motivo_ausencia:'', memorias_infancia:'', estilo_vida:'', gostos:'', desgostos:'', segredo:'', historia:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[], eventos_marcantes:[], tracos_positivos:[], tracos_negativos:[] };
+    charEditando = dadosGerados ? dadosGerados : { nome:'', funcao:'', genero:'', raca:'', idade:'', objetivo:'', defeito:'', pais:'', membros_familia:'', memorias_infancia:'', estilo_vida:'', gostos:'', desgostos:'', segredo:'', historia:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[], eventos_marcantes:[], tracos_positivos:[], tracos_negativos:[] };
   } else { 
     charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); 
     ['relacoes','projetos','dividas','eventos_marcantes','tracos_positivos','tracos_negativos'].forEach(k => { if (!charEditando[k]) charEditando[k] = []; });
@@ -1156,12 +1169,6 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
     <div class="grid grid-cols-2 gap-4">
       ${input('p-pais', 'Pais', charEditando.pais)}
       ${input('p-familia', 'Membros da Família', charEditando.membros_familia)}
-      <div class="flex items-center gap-3">
-        <label class="flex items-center gap-2 text-sm text-white cursor-pointer">
-          <input type="checkbox" id="p-pais-ausentes" ${charEditando.pais_ausentes ? 'checked' : ''} class="rounded bg-black/30 border-white/10 text-blue-500"> Pais Ausentes?
-        </label>
-      </div>
-      ${input('p-motivo', 'Motivo da Ausência', charEditando.motivo_ausencia)}
       ${input('p-estilo', 'Estilo de Vida', charEditando.estilo_vida)}
       <div class="col-span-2">${textarea('p-memorias', 'Memórias de Infância', charEditando.memorias_infancia)}</div>
     </div>
@@ -1206,8 +1213,6 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
     charEditando.defeito = document.getElementById('p-defeito').value;
     charEditando.pais = document.getElementById('p-pais').value;
     charEditando.membros_familia = document.getElementById('p-familia').value;
-    charEditando.pais_ausentes = document.getElementById('p-pais-ausentes').checked;
-    charEditando.motivo_ausencia = document.getElementById('p-motivo').value;
     charEditando.memorias_infancia = document.getElementById('p-memorias').value;
     charEditando.estilo_vida = document.getElementById('p-estilo').value;
     charEditando.gostos = document.getElementById('p-gostos').value; 
@@ -1229,29 +1234,20 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
   renderListaGenerica('eventos_marcantes', 'lista-eventos-marcantes');
 }
 
-function addListaGenerica(arrayName, inputId) {
-  const val = document.getElementById(inputId).value.trim();
-  if (!val) return;
-  charEditando[arrayName].push(val);
-  document.getElementById(inputId).value = '';
-  renderListaGenerica(arrayName, 'lista-' + arrayName.replace(/_/g, '-'));
-}
-
-function renderListaGenerica(arrayName, containerId) {
-  const div = document.getElementById(containerId);
-  if (!div) return;
-  div.innerHTML = charEditando[arrayName].map((item, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span>${item}</span><button onclick="charEditando['${arrayName}'].splice(${i}, 1); renderListaGenerica('${arrayName}', '${containerId}')" class="text-red-400 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum registro.</span>';
-}
-
 // ==========================================
 // GERADOR DE NPCs (TODOS OS CAMPOS)
 // ==========================================
 let tabelasGeradorCache = {};
 
+function salvarPreferenciaGerador(campoId, valorSelecionado) {
+  const prefs = JSON.parse(localStorage.getItem('gerador_npc_prefs')) || {};
+  prefs[campoId] = valorSelecionado;
+  localStorage.setItem('gerador_npc_prefs', JSON.stringify(prefs));
+}
+
 async function abrirGeradorNPC() {
   tabelasGeradorCache = {};
 
-  // 1. Carrega as Tabelas de Rolagem
   const savedTabelas = localStorage.getItem('tabelasRolagem');
   if (savedTabelas) {
     try {
@@ -1260,17 +1256,16 @@ async function abrirGeradorNPC() {
     } catch (e) { console.error('Erro ao ler tabelas locais', e); }
   }
 
-  // 2. Tabelas Padrão (para não ficar vazio)
   if (Object.keys(tabelasGeradorCache).length === 0) {
     tabelasGeradorCache = {
-      'Nomes Humanos': ["Aldric", "Edith", "Edric", "Matilda", "Godwin", "Agatha", "Wulfric", "Winifred"],
+      'Nomes Humanos': ["Aldric", "Edith", "Edric", "Matilda", "Godwin", "Agatha"],
       'Raças': ["Humano", "Elfo", "Anão", "Halfling", "Meio-Orc"],
       'Funções': ["Ferreiro", "Tavernheiro", "Guarda", "Mercador"],
       'Gêneros': ["Masculino", "Feminino", "Neutro"],
       'Defeitos': ["Ganância", "Arrogância", "Medo de altura", "Impulsividade"],
       'Traços Positivos': ["Corajoso", "Leal", "Engenhoso", "Gentil"],
       'Traços Negativos': ["Teimoso", "Avarento", "Fofoqueiro", "Covarde"],
-      'Eventos': ["Sobreviveu a um ataque de goblins", "Perdeu um ente querido", "Ganhou na loteria do reino"],
+      'Eventos': ["Sobreviveu a um ataque", "Perdeu um ente querido", "Ganhou um prêmio"],
       'Gostos': ["Cerveja escura", "Histórias antigas", "Ouro", "Música"],
       'Desgostos': ["Elfos arrogantes", "Barulho", "Trabalho duro", "Magia"]
     };
@@ -1278,7 +1273,7 @@ async function abrirGeradorNPC() {
 
   const prefsSalvas = JSON.parse(localStorage.getItem('gerador_npc_prefs')) || {};
 
-  // LISTA COMPLETA DE CAMPOS (Menos Relações, Projetos e Dívidas)
+  // LISTA DE CAMPOS SEM O MOTIVO AUSENTE E SEM NOTAS
   const camposParaGerar = [
     { id: 'nome', label: 'Nome' },
     { id: 'funcao', label: 'Função' },
@@ -1291,14 +1286,12 @@ async function abrirGeradorNPC() {
     { id: 'defeito', label: 'Defeito' },
     { id: 'pais', label: 'Pais' },
     { id: 'membros_familia', label: 'Membros da Família' },
-    { id: 'motivo_ausencia', label: 'Motivo (Pais Ausentes)' },
     { id: 'memorias_infancia', label: 'Memórias de Infância' },
     { id: 'estilo_vida', label: 'Estilo de Vida' },
     { id: 'tracos_positivos', label: 'Traços Positivos (1-2)' },
     { id: 'tracos_negativos', label: 'Traços Negativos (1-2)' },
     { id: 'eventos_marcantes', label: 'Eventos Marcantes (1-2)' },
-    { id: 'historia', label: 'História' },
-    { id: 'notas', label: 'Notas do Mestre' }
+    { id: 'historia', label: 'História' }
   ];
 
   const html = camposParaGerar.map(campo => {
@@ -1319,16 +1312,9 @@ async function abrirGeradorNPC() {
   document.getElementById('modal-gerador-npc').classList.add('flex');
 }
 
-function salvarPreferenciaGerador(campoId, valorSelecionado) {
-  const prefs = JSON.parse(localStorage.getItem('gerador_npc_prefs')) || {};
-  prefs[campoId] = valorSelecionado;
-  localStorage.setItem('gerador_npc_prefs', JSON.stringify(prefs));
-}
-
 function executarGeracaoNPC() {
   const getRandom = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
   
-  // Função para pegar um único valor
   const pegarValor = (campoId) => {
     const select = document.getElementById('map-' + campoId);
     const categoria = select.value;
@@ -1338,7 +1324,6 @@ function executarGeracaoNPC() {
     return ''; 
   };
 
-  // Função especial para pegar 1 ou 2 valores (para Traços e Eventos)
   const pegarArray = (campoId, maxItens = 2) => {
     const select = document.getElementById('map-' + campoId);
     const categoria = select.value;
@@ -1353,15 +1338,12 @@ function executarGeracaoNPC() {
     return [];
   };
 
-  // Verifica se o mestre mapeou "Motivo de Ausência" para definir se os pais estão ausentes
-  const motivo = pegarValor('motivo_ausencia');
-
   const novoNPC = { 
     nome: pegarValor('nome'), 
     funcao: pegarValor('funcao'), 
     genero: pegarValor('genero'), 
     raca: pegarValor('raca'), 
-    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18, // Idade aleatória
+    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18, 
     objetivo: pegarValor('objetivo'), 
     gostos: pegarValor('gostos'), 
     desgostos: pegarValor('desgostos'), 
@@ -1369,12 +1351,10 @@ function executarGeracaoNPC() {
     defeito: pegarValor('defeito'),
     pais: pegarValor('pais'),
     membros_familia: pegarValor('membros_familia'),
-    motivo_ausencia: motivo,
-    pais_ausentes: motivo !== '', // Se tem motivo, pais_ausentes vira True
     memorias_infancia: pegarValor('memorias_infancia'),
     estilo_vida: pegarValor('estilo_vida'),
     historia: pegarValor('historia'),
-    notas: pegarValor('notas'),
+    notas: '', // Vazio por padrão, já que foi removido do gerador
     imagem: '',
     relacoes: [], projetos: [], dividas: [],
     tracos_positivos: pegarArray('tracos_positivos'),
