@@ -101,6 +101,69 @@ async function abrirMundo(id) {
 
 function fecharMundo() { mundoAtual = null; carregarMundos(); }
 
+// --- ALTERAR DADOS DO MUNDO (NOME, DESCRIÇÃO E CAPA) ---
+function abrirModalAlterarMundo() {
+  const fallbackImg = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=200&auto=format&fit=crop';
+  
+  const html = `
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Capa do Mundo</label>
+        <div class="flex items-center gap-4">
+          <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10">
+            <img id="m-img-preview" src="${mundoAtual.capa || fallbackImg}" class="w-full h-full object-cover">
+          </div>
+          <div class="flex-1 space-y-2">
+            <div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Imagem</label><input type="file" id="m-img-file" accept="image/*" onchange="uploadImgTempMundo(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
+            <div><input type="text" id="m-img-url" value="${mundoAtual.capa || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL..."></div>
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome do Mundo</label>
+        <input type="text" id="m-nome-edit" value="${mundoAtual.nome || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+      </div>
+
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição Curta</label>
+        <textarea id="m-desc-edit" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none">${mundoAtual.descricao || ''}</textarea>
+      </div>
+    </div>
+  `;
+
+  abrirModal('Alterar Mundo', html, async () => {
+    const novoNome = document.getElementById('m-nome-edit').value.trim();
+    if (!novoNome) return toast('O nome do mundo é obrigatório.', 'error');
+    
+    // Atualiza os dados no objeto do frontend
+    mundoAtual.nome = novoNome;
+    mundoAtual.descricao = document.getElementById('m-desc-edit').value;
+    mundoAtual.capa = document.getElementById('m-img-url').value;
+
+    // Atualiza o título na tela do gerenciador
+    document.getElementById('mundo-nome-titulo').textContent = mundoAtual.nome;
+
+    // Salva no banco de dados relacional
+    await salvarMundo();
+    fecharModal();
+    toast('Mundo atualizado com sucesso!', 'success');
+  });
+}
+
+// Função para fazer o upload da imagem do mundo
+async function uploadImgTempMundo(input) {
+  if (!input.files || input.files.length === 0) return;
+  const formData = new FormData(); formData.append('image', input.files[0]);
+  const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
+  if (res.ok) {
+    const data = await res.json();
+    document.getElementById('m-img-url').value = data.url;
+    document.getElementById('m-img-preview').src = data.url;
+    toast('Imagem carregada!', 'success');
+  }
+}
+
 function mudarAbaMundo(aba) {
   abaAtual = aba;
   document.querySelectorAll('.aba-mundo').forEach(b => { b.className = 'aba-mundo px-4 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white bg-white/5 transition'; });
