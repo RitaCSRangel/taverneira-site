@@ -66,11 +66,11 @@ function gerenciarRP(tipo) {
   const btn = document.getElementById('btn-salvar-rp');
 
   if (tipo === 'add') {
-    title.textContent = 'Adicionar RPs';
+    title.textContent = 'Minde RPs';
     btn.textContent = 'Adicionar';
     btn.className = 'px-6 py-2 rounded-lg text-sm font-medium bg-[#059669] text-white hover:bg-[#10b981] transition-colors';
   } else {
-    title.textContent = 'Remover RPs';
+    title.textContent = 'Adios RPs';
     btn.textContent = 'Remover';
     btn.className = 'px-6 py-2 rounded-lg text-sm font-medium bg-[#b91c1c] text-white hover:bg-[#dc2626] transition-colors';
   }
