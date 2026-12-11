@@ -1313,7 +1313,12 @@ async function abrirGeradorNPC() {
 }
 
 function executarGeracaoNPC() {
-  const getRandom = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
+  // CORREÇÃO AQUI: Se for um objeto com a propriedade 'texto', retorna o texto. Se for string, retorna a string.
+  const getRandom = (arr) => {
+    if (!arr || !arr.length) return '';
+    const item = arr[Math.floor(Math.random() * arr.length)];
+    return (typeof item === 'object' && item !== null && item.texto !== undefined) ? item.texto : item;
+  };
   
   const pegarValor = (campoId) => {
     const select = document.getElementById('map-' + campoId);
@@ -1354,7 +1359,7 @@ function executarGeracaoNPC() {
     memorias_infancia: pegarValor('memorias_infancia'),
     estilo_vida: pegarValor('estilo_vida'),
     historia: pegarValor('historia'),
-    notas: '', // Vazio por padrão, já que foi removido do gerador
+    notas: '', // Vazio por padrão
     imagem: '',
     relacoes: [], projetos: [], dividas: [],
     tracos_positivos: pegarArray('tracos_positivos'),
