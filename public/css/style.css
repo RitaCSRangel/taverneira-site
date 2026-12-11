@@ -69,3 +69,73 @@ input:focus, select:focus, textarea:focus {
 .animate-enter {
   animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
+/* =========================================
+   AJUSTES DE LAYOUT E ESPAÇAMENTO (RESPIRO)
+   ========================================= */
+
+/* 1. Container Principal (Separa a Sidebar do Conteúdo) */
+.app-container {
+  display: flex;
+  height: 100vh;
+  /* Cria o respiro ao redor de todo o painel, deixando o fundo aparecer */
+  padding: 24px; 
+  gap: 24px; /* Espaço entre a barra lateral e a área principal */
+  box-sizing: border-box;
+}
+
+/* 2. Barra Lateral (Painel do Mestre) */
+.sidebar {
+  width: 260px;
+  /* Respiro interno para o texto não colar nas bordas */
+  padding: 24px; 
+  display: flex;
+  flex-direction: column;
+  /* Se ela já usa a classe .glass, o fundo e a borda já estão aplicados */
+}
+
+/* 3. Área de Conteúdo Principal (Direita) */
+.main-content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px; /* Espaço entre o Header, as Tabs e os Cards */
+  /* Evita que o conteúdo cole na barra de rolagem */
+  padding-right: 8px; 
+  /* Permite rolar apenas o conteúdo, mantendo a sidebar fixa */
+  overflow-y: auto; 
+}
+
+/* 4. Cabeçalho do Mundo (Namíria) */
+.world-header {
+  /* Aumenta o respiro interno do topo e das laterais */
+  padding: 24px 32px; 
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+/* 5. Menu de Abas (Locais, Facções, Lendas...) */
+.tabs-container {
+  display: flex;
+  gap: 12px; /* Espaço entre os botões das abas */
+  padding-left: 4px; /* Alinha visualmente com o texto abaixo */
+  flex-wrap: wrap;
+}
+
+/* 6. Grid de Personagens */
+.characters-grid {
+  display: grid;
+  /* Cria colunas responsivas com tamanho mínimo de 240px */
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); 
+  gap: 24px; /* Espaço entre os cards (horizontal e vertical) */
+  padding-bottom: 24px; /* Respiro no final da rolagem */
+}
+
+/* 7. Cards Individuais de Personagem */
+.character-card {
+  /* Respiro interno para o texto (Ancião Beaks, etc.) não colar na borda */
+  padding: 24px; 
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
