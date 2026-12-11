@@ -277,6 +277,8 @@ function abrirVisualPersonagemCampanha(index) {
   }
   
   document.getElementById('vp-nome').textContent = p.nome;
+  document.getElementById('vp-funcao').textContent = p.funcao ? `Função: ${p.funcao}` : '';
+  document.getElementById('vp-personalidade').textContent = p.personalidade || 'Não informada.';
   document.getElementById('vp-desejo').textContent = p.desejo ? `Desejo: ${p.desejo}` : '';
   document.getElementById('vp-segredo').textContent = p.segredo || 'Nenhum segredo conhecido.';
   document.getElementById('vp-gostos').textContent = p.gostos || 'Não informado.';
@@ -292,8 +294,7 @@ function abrirVisualPersonagemCampanha(index) {
 
 function editarPersonagemCampanha(index = -1) {
   const isNovo = index === -1;
-  if (isNovo) charEditando = { nome:'', historia:'', desejo:'', segredo:'', gostos:'', desgostos:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[] };
-  else { charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); if (!charEditando.relacoes) charEditando.relacoes = []; if (!charEditando.projetos) charEditando.projetos = []; if (!charEditando.dividas) charEditando.dividas = []; }
+  if (isNovo) charEditando = { nome:'', funcao:'', personalidade:'', historia:'', desejo:'', segredo:'', gostos:'', desgostos:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[] };  else { charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); if (!charEditando.relacoes) charEditando.relacoes = []; if (!charEditando.projetos) charEditando.projetos = []; if (!charEditando.dividas) charEditando.dividas = []; }
   
   const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
   const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
@@ -311,6 +312,8 @@ function editarPersonagemCampanha(index = -1) {
     </div>
     <div class="grid grid-cols-2 gap-4">
       ${input('p-nome', 'Nome', charEditando.nome)}
+      ${input('p-funcao', 'Função', charEditando.funcao)}
+      ${input('p-personalidade', 'Personalidade', charEditando.personalidade)}
       ${input('p-desejo', 'Desejo', charEditando.desejo)}
       ${input('p-segredo', 'Segredo', charEditando.segredo)}
       ${input('p-gostos', 'Gostos', charEditando.gostos)}
@@ -354,7 +357,16 @@ function editarPersonagemCampanha(index = -1) {
     </div>`;
     
   abrirModal(isNovo ? 'Novo Personagem' : 'Editar Personagem', html, () => {
-    charEditando.nome = document.getElementById('p-nome').value; charEditando.desejo = document.getElementById('p-desejo').value; charEditando.segredo = document.getElementById('p-segredo').value; charEditando.gostos = document.getElementById('p-gostos').value; charEditando.desgostos = document.getElementById('p-desgostos').value; charEditando.historia = document.getElementById('p-historia').value; charEditando.notas = document.getElementById('p-notas').value; charEditando.imagem = document.getElementById('p-img-url').value;
+    charEditando.nome = document.getElementById('p-nome').value; 
+    charEditando.funcao = document.getElementById('p-funcao').value; 
+    charEditando.personalidade = document.getElementById('p-personalidade').value; 
+    charEditando.desejo = document.getElementById('p-desejo').value; 
+    charEditando.segredo = document.getElementById('p-segredo').value; 
+    charEditando.gostos = document.getElementById('p-gostos').value; 
+    charEditando.desgostos = document.getElementById('p-desgostos').value; 
+    charEditando.historia = document.getElementById('p-historia').value; 
+    charEditando.notas = document.getElementById('p-notas').value; 
+    charEditando.imagem = document.getElementById('p-img-url').value;
     if (!mundoAtual.personagens) mundoAtual.personagens = [];
     if (isNovo) mundoAtual.personagens.push(charEditando); else mundoAtual.personagens[index] = charEditando;
     salvarMundo(); fecharModal(); renderizarAbaMundo();

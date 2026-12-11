@@ -181,8 +181,8 @@ const db = {
 
       for (let p of (mundoData.personagens || [])) {
         await conn.execute(
-          'INSERT INTO personagens (mundo_id, nome, historia, desejo, segredo, gostos, desgostos, notas, imagem, relacoes, projetos, dividas) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
-          [mundoId, p.nome, p.historia, p.desejo, p.segredo, p.gostos, p.desgostos, p.notas, p.imagem, JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || [])]
+          'INSERT INTO personagens (mundo_id, nome, funcao, personalidade, historia, desejo, segredo, gostos, desgostos, notas, imagem, relacoes, projetos, dividas) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          [mundoId, p.nome, p.funcao || '', p.personalidade || '', p.historia, p.desejo, p.segredo, p.gostos, p.desgostos, p.notas, p.imagem, JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || [])]
         );
       }
       for (let l of (mundoData.locais || [])) {
