@@ -208,8 +208,8 @@ const db = {
       }
       for (let l of (mundoData.locais || [])) {
         await conn.execute(
-          'INSERT INTO locais (mundo_id, nome, descricao, imagem, eventos) VALUES (?,?,?,?,?)',
-          [mundoId, l.nome, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
+          'INSERT INTO locais (mundo_id, nome, tipo, local_principal_nome, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?)',
+          [mundoId, l.nome, l.tipo || 'principal', l.local_principal_nome || null, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
         );
       }
       for (let f of (mundoData.faccoes || [])) {
