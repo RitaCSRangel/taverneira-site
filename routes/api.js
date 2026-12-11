@@ -43,20 +43,27 @@ router.post('/mochila/usar', requireAuth, async (req, res) => {
 router.get('/loja', requireAuth, async (req, res) => {
   const itens = await db.getItens();
   const resData = { permanentes: [], especiais: [], mes: [] };
+  
+  // Pega o mês atual do sistema (1 = Janeiro, 12 = Dezembro)
+  const mesAtual = new Date().getMonth() + 1;
 
   for (let i of itens) {
-    // REGRA: Se o limite for NULL, o máximo permitido é 1. Se for número, usa o número.
+    // 1. REGRA DO LIMITE: Se o limite for NULL, o máximo permitido é 1.
     const maxPermitido = i.limite !== null ? i.limite : 1;
-    
-    // Conta quantos deste item o jogador já tem na mochila
     const qtdAtual = await db.contarItensJogador(req.user.id, i.id);
-    
-    // Se a quantidade atual for maior ou igual ao limite, bloqueia a compra
     i.limiteAtingido = qtdAtual >= maxPermitido;
 
-    if (i.tipo === 'especial') resData.especiais.push(i);
-    else if (i.tipo === 'mes') resData.mes.push(i);
-    else resData.permanentes.push(i);
+    // 2. SEPARAÇÃO E FILTRO DO MÊS
+    if (i.tipo === 'especial') {
+      resData.especiais.push(i);
+    } else if (i.tipo === 'mes') {
+      // A MÁGICA DO MÊS ACONTECE AQUI: Só envia se o mês do item for igual ao mês atual
+      if (i.mes == mesAtual) {
+        resData.mes.push(i);
+      }
+    } else {
+      resData.permanentes.push(i);
+    }
   }
   
   res.json(resData);
