@@ -311,12 +311,14 @@
     </div>
   </div>
 
-  <!-- MODAL VISUAL DO PERSONAGEM -->
+  <!-- MODAL VISUAL DO PERSONAGEM (ATUALIZADO COM TODOS OS CAMPOS) -->
   <div id="modal-view-personagem"
     class="fixed inset-0 bg-black/80 hidden items-center justify-center p-4 z-50 backdrop-blur-md">
     <div
-      class="glass animate-enter w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
-      <div class="h-64 w-full relative bg-black/50">
+      class="glass animate-enter w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden relative rounded-2xl border border-white/10 shadow-2xl">
+      
+      <!-- HEADER -->
+      <div class="h-64 w-full relative bg-black/50 shrink-0">
         <img id="vp-img" class="w-full h-full object-cover opacity-80" src="">
         <div class="absolute inset-0 bg-gradient-to-t from-[#12100E] via-[#12100E]/40 to-transparent"></div>
         <button onclick="fecharVisualPersonagem()"
@@ -324,29 +326,74 @@
         <div class="absolute bottom-6 left-8 right-8 flex justify-between items-end">
           <div>
             <h2 id="vp-nome" class="text-4xl font-serif text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]"></h2>
-            <p id="vp-desejo" class="text-lg text-blue-400 font-medium mt-1 drop-shadow-md"></p>
-            <p id="vp-funcao" class="text-sm text-amber-400 font-bold uppercase tracking-widest mt-1"></p>
+            <p id="vp-funcao" class="text-sm text-amber-400 font-bold uppercase tracking-widest mt-2"></p>
           </div>
         </div>
       </div>
+
+      <!-- BODY -->
       <div class="p-8 flex-1 overflow-y-auto space-y-8 bg-gradient-to-b from-[#12100E] to-[#1a1816]">
-         <div class="grid grid-cols-4 gap-6">
-           <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Segredo</span><p id="vp-segredo" class="text-sm text-red-200 mt-2 italic"></p></div>
-           <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Gostos</span><p id="vp-gostos" class="text-sm text-emerald-200 mt-2"></p></div>
-           <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Desgostos</span><p id="vp-desgostos" class="text-sm text-orange-200 mt-2"></p></div>
-           <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Personalidade</span><p id="vp-personalidade" class="text-sm text-[#cbd5e1] mt-2"></p></div>
-         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+        
+        <!-- PRINCIPAL -->
+        <div>
+          <h3 class="text-sm font-serif text-blue-400 mb-4 border-b border-white/10 pb-1">Principal</h3>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-4">
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Gênero</span><p id="vp-genero" class="text-sm text-[#cbd5e1] mt-2"></p></div>
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Raça</span><p id="vp-raca" class="text-sm text-[#cbd5e1] mt-2"></p></div>
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Idade</span><p id="vp-idade" class="text-sm text-[#cbd5e1] mt-2"></p></div>
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Defeito</span><p id="vp-defeito" class="text-sm text-[#cbd5e1] mt-2"></p></div>
+          </div>
+          
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5 md:col-span-3"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Objetivo</span><p id="vp-objetivo" class="text-sm text-blue-200 mt-2"></p></div>
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Segredo</span><p id="vp-segredo" class="text-sm text-red-200 mt-2 italic"></p></div>
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Gostos</span><p id="vp-gostos" class="text-sm text-emerald-200 mt-2"></p></div>
+            <div class="bg-white/5 p-4 rounded-xl border border-white/5"><span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Desgostos</span><p id="vp-desgostos" class="text-sm text-orange-200 mt-2"></p></div>
+          </div>
+        </div>
+
+        <!-- FAMÍLIA E ORIGEM -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-white/10 pt-6">
           <div>
-            <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">História</h3>
-            <p id="vp-historia" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed"></p>
+            <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Família</h3>
+            <p class="text-sm text-[#cbd5e1] mb-2"><strong class="text-[#94a3b8] text-xs uppercase">Pais:</strong> <span id="vp-pais"></span></p>
+            <p class="text-sm text-[#cbd5e1] mb-2"><strong class="text-[#94a3b8] text-xs uppercase">Membros:</strong> <span id="vp-familia"></span></p>
+            <p class="text-sm text-[#cbd5e1]"><strong class="text-[#94a3b8] text-xs uppercase">Pais Ausentes?</strong> <span id="vp-pais-ausentes"></span></p>
           </div>
           <div>
-            <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Notas do Mestre</h3>
+            <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Origem</h3>
+            <p class="text-sm text-[#cbd5e1] mb-2"><strong class="text-[#94a3b8] text-xs uppercase">Estilo de Vida:</strong> <span id="vp-estilo"></span></p>
+            <p class="text-sm text-[#cbd5e1]"><strong class="text-[#94a3b8] text-xs uppercase">Memórias de Infância:</strong> <span id="vp-memorias"></span></p>
+          </div>
+        </div>
+
+        <!-- PERSONALIDADE -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-white/10 pt-6">
+          <div>
+            <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Traços Positivos</h3>
+            <div id="vp-tracos-pos" class="flex flex-wrap gap-2"></div>
+          </div>
+          <div>
+            <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Traços Negativos</h3>
+            <div id="vp-tracos-neg" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- EVENTOS E HISTÓRIA -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-white/10 pt-6">
+          <div>
+            <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Eventos Marcantes</h3>
+            <div id="vp-eventos-marcantes" class="space-y-2"></div>
+          </div>
+          <div>
+            <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">História / Notas</h3>
+            <p id="vp-historia" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed mb-4"></p>
             <p id="vp-notas" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed italic"></p>
           </div>
         </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+
+        <!-- RELAÇÕES E PROJETOS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-8 border-t border-white/10 pt-6">
           <div>
             <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1">Relações</h3>
             <div id="vp-lista-relacoes" class="space-y-2"></div>
@@ -361,11 +408,11 @@
           </div>
         </div>
       </div>
-      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40">
-        <!-- BOTÃO EXCLUIR VERMELHO VIVO -->
+
+      <!-- FOOTER -->
+      <div class="p-4 border-t border-white/10 flex justify-end gap-3 bg-black/40 shrink-0">
         <button id="btn-excluir-npc"
-          class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600 text-white hover:bg-red-500 transition-colors shadow-lg shadow-red-900/50 mr-auto">Excluir
-          NPC</button>
+          class="px-6 py-2 rounded-lg text-sm font-bold bg-red-600 text-white hover:bg-red-500 transition-colors shadow-lg shadow-red-900/50 mr-auto">Excluir NPC</button>
         <button
           class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors border border-white/10 hover:bg-white/5"
           onclick="fecharVisualPersonagem()">Fechar</button>
@@ -810,7 +857,7 @@
 
       <div class="flex justify-end gap-3 mt-6 pt-4 border-t border-white/10">
         <button class="px-6 py-2 rounded-lg text-sm font-medium text-[#94a3b8] hover:text-white transition-colors" onclick="document.getElementById('modal-gerador-npc').classList.add('hidden')">Cancelar</button>
-        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-colors shadow-lg shadow-emerald-900/50" onclick="executarGeracaoNPC()">✨ Gerar NPC</button>
+        <button class="px-6 py-2 rounded-lg text-sm font-bold bg-emerald-600 text-white hover:bg-emerald-500 transition-colors shadow-lg shadow-emerald-900/50" onclick="executarGeracaoNPC()">Gerar NPC</button>
       </div>
     </div>
   </div>

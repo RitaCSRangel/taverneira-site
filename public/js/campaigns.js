@@ -290,115 +290,46 @@ function abrirVisualPersonagemCampanha(index) {
   charIndexAtual = index;
   
   const imgEl = document.getElementById('vp-img');
-  if (p.imagem) {
-    imgEl.src = p.imagem;
-    imgEl.classList.remove('hidden');
-  } else {
-    imgEl.src = '';
-    imgEl.classList.add('hidden');
-  }
+  if (p.imagem) { imgEl.src = p.imagem; imgEl.classList.remove('hidden'); } 
+  else { imgEl.src = ''; imgEl.classList.add('hidden'); }
   
   document.getElementById('vp-nome').textContent = p.nome;
   document.getElementById('vp-funcao').textContent = p.funcao ? `Função: ${p.funcao}` : '';
-  document.getElementById('vp-personalidade').textContent = p.personalidade || 'Não informada.';
-  document.getElementById('vp-desejo').textContent = p.desejo ? `Desejo: ${p.desejo}` : '';
+  document.getElementById('vp-genero').textContent = p.genero || 'Não informado';
+  document.getElementById('vp-raca').textContent = p.raca || 'Não informada';
+  document.getElementById('vp-idade').textContent = p.idade ? `${p.idade} anos` : 'Desconhecida';
+  document.getElementById('vp-defeito').textContent = p.defeito || 'Nenhum';
+  document.getElementById('vp-objetivo').textContent = p.objetivo || p.desejo || 'Nenhum objetivo.';
+  
   document.getElementById('vp-segredo').textContent = p.segredo || 'Nenhum segredo conhecido.';
   document.getElementById('vp-gostos').textContent = p.gostos || 'Não informado.';
   document.getElementById('vp-desgostos').textContent = p.desgostos || 'Não informado.';
+  
+  document.getElementById('vp-pais').textContent = p.pais || 'Não informado.';
+  document.getElementById('vp-familia').textContent = p.membros_familia || 'Não informado.';
+  document.getElementById('vp-pais-ausentes').textContent = p.pais_ausentes ? `Sim (${p.motivo_ausencia || 'Motivo não informado'})` : 'Não';
+  
+  document.getElementById('vp-estilo').textContent = p.estilo_vida || 'Não informado.';
+  document.getElementById('vp-memorias').textContent = p.memorias_infancia || 'Nenhuma memória registrada.';
+  
+  const renderBadges = (arr) => (arr || []).map(t => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${t}</span>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum.</span>';
+  document.getElementById('vp-tracos-pos').innerHTML = renderBadges(p.tracos_positivos);
+  document.getElementById('vp-tracos-neg').innerHTML = renderBadges(p.tracos_negativos);
+  
+  document.getElementById('vp-eventos-marcantes').innerHTML = (p.eventos_marcantes || []).map(ev => `<div class="bg-black/30 p-2 rounded border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
+
   document.getElementById('vp-historia').textContent = p.historia || 'Nenhuma história registrada.';
   document.getElementById('vp-notas').textContent = p.notas || 'Nenhuma nota.';
+  
   document.getElementById('vp-lista-relacoes').innerHTML = (p.relacoes || []).map(r => `<div class="bg-black/30 p-2 rounded border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>';
   document.getElementById('vp-lista-projetos').innerHTML = (p.projetos || []).map(proj => `<div class="bg-black/30 p-3 rounded border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>';
   document.getElementById('vp-lista-dividas').innerHTML = (p.dividas || []).map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>';
+  
+  const btnExcluir = document.getElementById('btn-excluir-npc');
+  if (btnExcluir) btnExcluir.onclick = () => excluirPersonagemCampanha(index);
+
   document.getElementById('modal-view-personagem').classList.remove('hidden');
   document.getElementById('modal-view-personagem').classList.add('flex');
-}
-
-function editarPersonagemCampanha(index = -1) {
-  const isNovo = index === -1;
-  if (isNovo) {
-    // Se veio dados do gerador, usa eles. Se não, cria um em branco.
-    charEditando = dadosGerados ? dadosGerados : { nome:'', funcao:'', genero:'', raca:'', idade:'', objetivo:'', defeito:'', pais:'', membros_familia:'', pais_ausentes:false, motivo_ausencia:'', memorias_infancia:'', estilo_vida:'', gostos:'', desgostos:'', segredo:'', historia:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[], eventos_marcantes:[], tracos_positivos:[], tracos_negativos:[] };
-  } else { 
-    charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); 
-    ['relacoes','projetos','dividas','eventos_marcantes','tracos_positivos','tracos_negativos'].forEach(k => { if (!charEditando[k]) charEditando[k] = []; });
-  }  
-  const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
-  const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
-  const outrosPersonagens = (mundoAtual.personagens || []).filter((p, i) => i !== index);
-  
-  const html = `
-    <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
-      <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10 flex items-center justify-center">
-        ${charEditando.imagem ? `<img id="p-img-preview" src="${charEditando.imagem}" class="w-full h-full object-cover">` : `<span id="p-img-preview" class="text-[10px] text-[#94a3b8]">Sem Foto</span>`}
-      </div>
-      <div class="flex-1 space-y-2">
-        <div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Foto</label><input type="file" id="p-img-file" accept="image/*" onchange="uploadImgTempCampanha(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
-        <div><input type="text" id="p-img-url" value="${charEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL..."></div>
-      </div>
-    </div>
-    <div class="grid grid-cols-2 gap-4">
-      ${input('p-nome', 'Nome', charEditando.nome)}
-      ${input('p-funcao', 'Função', charEditando.funcao)}
-      ${input('p-personalidade', 'Personalidade', charEditando.personalidade)}
-      ${input('p-desejo', 'Desejo', charEditando.desejo)}
-      ${input('p-segredo', 'Segredo', charEditando.segredo)}
-      ${input('p-gostos', 'Gostos', charEditando.gostos)}
-      ${input('p-desgostos', 'Desgostos', charEditando.desgostos)}
-    </div>
-    <div class="grid grid-cols-1 gap-4 mt-4">
-      ${textarea('p-historia', 'História', charEditando.historia)}
-      ${textarea('p-notas', 'Notas do Mestre', charEditando.notas)}
-    </div>
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Relações</h3>
-      <div id="lista-relacoes" class="mb-3 space-y-2"></div>
-      <div class="flex gap-2">
-        <select id="rel-alvo" class="w-1/2 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-          <option value="">Selecione...</option>
-          ${outrosPersonagens.map(p => `<option value="${p.nome}">${p.nome}</option>`).join('')}
-        </select>
-        <input type="text" id="rel-tipo" placeholder="Tipo" class="w-1/2 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-        <button onclick="addRelacao()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg transition">+</button>
-      </div>
-    </div>
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Projetos</h3>
-      <div id="lista-projetos" class="mb-3 space-y-2"></div>
-      <div class="flex flex-col gap-2 p-3 bg-black/20 rounded-lg border border-white/5">
-        <div class="flex gap-2">
-          <input type="text" id="proj-nome" placeholder="Nome" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-          <input type="number" id="proj-prog" placeholder="0%" min="0" max="100" class="w-20 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-        </div>
-        <input type="text" id="proj-desc" placeholder="Detalhes" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-        <button onclick="addProjeto()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-1.5 rounded-lg transition text-xs self-end mt-1">Adicionar</button>
-      </div>
-    </div>
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Dívidas</h3>
-      <div id="lista-dividas" class="mb-3 space-y-2"></div>
-      <div class="flex gap-2">
-        <input type="text" id="div-desc" placeholder="Descrição da dívida" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-        <button onclick="addDivida()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg transition">+</button>
-      </div>
-    </div>`;
-    
-  abrirModal(isNovo ? 'Novo Personagem' : 'Editar Personagem', html, () => {
-    charEditando.nome = document.getElementById('p-nome').value; 
-    charEditando.funcao = document.getElementById('p-funcao').value; 
-    charEditando.personalidade = document.getElementById('p-personalidade').value; 
-    charEditando.desejo = document.getElementById('p-desejo').value; 
-    charEditando.segredo = document.getElementById('p-segredo').value; 
-    charEditando.gostos = document.getElementById('p-gostos').value; 
-    charEditando.desgostos = document.getElementById('p-desgostos').value; 
-    charEditando.historia = document.getElementById('p-historia').value; 
-    charEditando.notas = document.getElementById('p-notas').value; 
-    charEditando.imagem = document.getElementById('p-img-url').value;
-    if (!mundoAtual.personagens) mundoAtual.personagens = [];
-    if (isNovo) mundoAtual.personagens.push(charEditando); else mundoAtual.personagens[index] = charEditando;
-    salvarMundo(); fecharModal(); renderizarAbaMundo();
-  });
-  renderListasPersonagemCampanha();
 }
 
 async function uploadImgTempCampanha(input) {
@@ -1182,8 +1113,138 @@ function renderCharts() {
   createPieChart('chart-arcos', validArcos, colors5);
 }
 
+function editarPersonagemCampanha(index = -1, dadosGerados = null) {
+  const isNovo = index === -1;
+  if (isNovo) {
+    charEditando = dadosGerados ? dadosGerados : { nome:'', funcao:'', genero:'', raca:'', idade:'', objetivo:'', defeito:'', pais:'', membros_familia:'', pais_ausentes:false, motivo_ausencia:'', memorias_infancia:'', estilo_vida:'', gostos:'', desgostos:'', segredo:'', historia:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[], eventos_marcantes:[], tracos_positivos:[], tracos_negativos:[] };
+  } else { 
+    charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); 
+    ['relacoes','projetos','dividas','eventos_marcantes','tracos_positivos','tracos_negativos'].forEach(k => { if (!charEditando[k]) charEditando[k] = []; });
+    if(!charEditando.objetivo && charEditando.desejo) charEditando.objetivo = charEditando.desejo;
+  }
+  
+  const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
+  const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
+  const outrosPersonagens = (mundoAtual.personagens || []).filter((p, i) => i !== index);
+  
+  const html = `
+    <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
+      <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10 flex items-center justify-center">
+        ${charEditando.imagem ? `<img id="p-img-preview" src="${charEditando.imagem}" class="w-full h-full object-cover">` : `<span id="p-img-preview" class="text-[10px] text-[#94a3b8]">Sem Foto</span>`}
+      </div>
+      <div class="flex-1 space-y-2">
+        <div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Foto</label><input type="file" id="p-img-file" accept="image/*" onchange="uploadImgTempCampanha(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
+        <div><input type="text" id="p-img-url" value="${charEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL..."></div>
+      </div>
+    </div>
+
+    <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1 mt-6">Principal</h3>
+    <div class="grid grid-cols-2 gap-4">
+      ${input('p-nome', 'Nome', charEditando.nome)}
+      ${input('p-funcao', 'Função', charEditando.funcao)}
+      ${input('p-genero', 'Gênero', charEditando.genero)}
+      ${input('p-raca', 'Raça', charEditando.raca)}
+      ${input('p-idade', 'Idade', charEditando.idade, 'number')}
+      ${input('p-defeito', 'Defeito', charEditando.defeito)}
+      ${input('p-gostos', 'Gostos', charEditando.gostos)}
+      ${input('p-desgostos', 'Desgostos', charEditando.desgostos)}
+      ${input('p-segredo', 'Segredo', charEditando.segredo)}
+      <div class="col-span-2">${textarea('p-objetivo', 'Objetivo', charEditando.objetivo)}</div>
+    </div>
+
+    <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1 mt-6">Família & Origem</h3>
+    <div class="grid grid-cols-2 gap-4">
+      ${input('p-pais', 'Pais', charEditando.pais)}
+      ${input('p-familia', 'Membros da Família', charEditando.membros_familia)}
+      <div class="flex items-center gap-3">
+        <label class="flex items-center gap-2 text-sm text-white cursor-pointer">
+          <input type="checkbox" id="p-pais-ausentes" ${charEditando.pais_ausentes ? 'checked' : ''} class="rounded bg-black/30 border-white/10 text-blue-500"> Pais Ausentes?
+        </label>
+      </div>
+      ${input('p-motivo', 'Motivo da Ausência', charEditando.motivo_ausencia)}
+      ${input('p-estilo', 'Estilo de Vida', charEditando.estilo_vida)}
+      <div class="col-span-2">${textarea('p-memorias', 'Memórias de Infância', charEditando.memorias_infancia)}</div>
+    </div>
+
+    <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1 mt-6">Personalidade</h3>
+    <div class="grid grid-cols-2 gap-4">
+      ${textarea('p-tracos-pos', 'Traços Positivos (1 por linha)', charEditando.tracos_positivos.join('\n'))}
+      ${textarea('p-tracos-neg', 'Traços Negativos (1 por linha)', charEditando.tracos_negativos.join('\n'))}
+    </div>
+
+    <h3 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-1 mt-6">História e Notas</h3>
+    <div class="grid grid-cols-1 gap-4">
+      ${textarea('p-historia', 'História', charEditando.historia)}
+      ${textarea('p-notas', 'Notas do Mestre', charEditando.notas)}
+    </div>
+
+    <div class="mt-6 border-t border-white/10 pt-4">
+      <h3 class="text-sm font-serif text-white mb-3">Eventos Marcantes</h3>
+      <div id="lista-eventos-marcantes" class="mb-3 space-y-2"></div>
+      <div class="flex gap-2">
+        <input type="text" id="evento-desc" placeholder="Descrição do evento" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+        <button onclick="addListaGenerica('eventos_marcantes', 'evento-desc')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg">+</button>
+      </div>
+    </div>
+    
+    <div class="mt-8 border-t border-white/10 pt-4">
+      <h3 class="text-sm font-serif text-white mb-3">Dívidas</h3>
+      <div id="lista-dividas" class="mb-3 space-y-2"></div>
+      <div class="flex gap-2">
+        <input type="text" id="div-desc" placeholder="Descrição da dívida" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+        <button onclick="addDivida()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg">+</button>
+      </div>
+    </div>`;
+    
+  abrirModal(isNovo ? 'Novo Personagem' : 'Editar Personagem', html, () => {
+    charEditando.nome = document.getElementById('p-nome').value; 
+    charEditando.funcao = document.getElementById('p-funcao').value;
+    charEditando.genero = document.getElementById('p-genero').value;
+    charEditando.raca = document.getElementById('p-raca').value;
+    charEditando.idade = document.getElementById('p-idade').value;
+    charEditando.objetivo = document.getElementById('p-objetivo').value;
+    charEditando.defeito = document.getElementById('p-defeito').value;
+    charEditando.pais = document.getElementById('p-pais').value;
+    charEditando.membros_familia = document.getElementById('p-familia').value;
+    charEditando.pais_ausentes = document.getElementById('p-pais-ausentes').checked;
+    charEditando.motivo_ausencia = document.getElementById('p-motivo').value;
+    charEditando.memorias_infancia = document.getElementById('p-memorias').value;
+    charEditando.estilo_vida = document.getElementById('p-estilo').value;
+    charEditando.gostos = document.getElementById('p-gostos').value; 
+    charEditando.desgostos = document.getElementById('p-desgostos').value; 
+    charEditando.segredo = document.getElementById('p-segredo').value; 
+    charEditando.historia = document.getElementById('p-historia').value; 
+    charEditando.notas = document.getElementById('p-notas').value; 
+    charEditando.imagem = document.getElementById('p-img-url').value;
+    
+    charEditando.tracos_positivos = document.getElementById('p-tracos-pos').value.split('\n').filter(t => t.trim() !== '');
+    charEditando.tracos_negativos = document.getElementById('p-tracos-neg').value.split('\n').filter(t => t.trim() !== '');
+
+    if (!mundoAtual.personagens) mundoAtual.personagens = [];
+    if (isNovo) mundoAtual.personagens.push(charEditando); else mundoAtual.personagens[index] = charEditando;
+    salvarMundo(); fecharModal(); renderizarAbaMundo();
+  });
+  
+  renderListasPersonagemCampanha();
+  renderListaGenerica('eventos_marcantes', 'lista-eventos-marcantes');
+}
+
+function addListaGenerica(arrayName, inputId) {
+  const val = document.getElementById(inputId).value.trim();
+  if (!val) return;
+  charEditando[arrayName].push(val);
+  document.getElementById(inputId).value = '';
+  renderListaGenerica(arrayName, 'lista-' + arrayName.replace(/_/g, '-'));
+}
+
+function renderListaGenerica(arrayName, containerId) {
+  const div = document.getElementById(containerId);
+  if (!div) return;
+  div.innerHTML = charEditando[arrayName].map((item, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span>${item}</span><button onclick="charEditando['${arrayName}'].splice(${i}, 1); renderListaGenerica('${arrayName}', '${containerId}')" class="text-red-400 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum registro.</span>';
+}
+
 // ==========================================
-// GERADOR DE NPCs
+// GERADOR DE NPCs (ATUALIZADO COM TODOS OS CAMPOS)
 // ==========================================
 let tabelasGeradorCache = {};
 
@@ -1191,25 +1252,26 @@ async function abrirGeradorNPC() {
   try {
     const res = await fetch('/api/gerador/tabelas');
     tabelasGeradorCache = await res.json();
-  } catch (e) { return toast('Erro ao carregar tabelas do banco', 'error'); }
+  } catch (e) { return toast('Erro ao carregar tabelas', 'error'); }
 
-  // Lista de campos que podem ser mapeados
+  // Todos os campos que o gerador pode preencher
   const camposParaGerar = [
     { id: 'nome', label: 'Nome' },
     { id: 'funcao', label: 'Função' },
     { id: 'genero', label: 'Gênero' },
     { id: 'raca', label: 'Raça' },
+    { id: 'objetivo', label: 'Objetivo' },
     { id: 'defeito', label: 'Defeito' },
     { id: 'estilo_vida', label: 'Estilo de Vida' },
-    { id: 'objetivo', label: 'Objetivo' }
+    { id: 'pais', label: 'Pais' },
+    { id: 'memorias_infancia', label: 'Memórias de Infância' }
   ];
 
-  // Monta os dropdowns dinâmicos com as categorias que vieram do banco
   const html = camposParaGerar.map(campo => `
     <div>
       <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${campo.label}</label>
       <select id="map-${campo.id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-        <option value="">-- Escolha a Tabela --</option>
+        <option value="">-- Padrão / Aleatório --</option>
         ${Object.keys(tabelasGeradorCache).map(cat => `<option value="${cat}">${cat}</option>`).join('')}
       </select>
     </div>
@@ -1223,33 +1285,32 @@ async function abrirGeradorNPC() {
 function executarGeracaoNPC() {
   const getRandom = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
   
-  // Função para buscar a categoria selecionada e sortear um valor
   const pegarValor = (campoId) => {
     const select = document.getElementById('map-' + campoId);
     const categoria = select.value;
     if (categoria && tabelasGeradorCache[categoria]) {
       return getRandom(tabelasGeradorCache[categoria]);
     }
-    return ''; // Se o mestre não mapear, deixa em branco
+    return ''; 
   };
 
-  // Cria o objeto base do NPC
   const novoNPC = { 
     nome: pegarValor('nome'), 
     funcao: pegarValor('funcao'), 
     genero: pegarValor('genero'), 
     raca: pegarValor('raca'), 
-    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18, // Idade aleatória entre 18 e 80
+    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18,
     objetivo: pegarValor('objetivo'), 
     defeito: pegarValor('defeito'),
     estilo_vida: pegarValor('estilo_vida'),
-    gostos: '', desgostos: '', segredo: '', pais: '', membros_familia: '', pais_ausentes: false, motivo_ausencia: '', memorias_infancia: '', historia: '', notas: '', imagem: '',
+    pais: pegarValor('pais'),
+    memorias_infancia: pegarValor('memorias_infancia'),
+    gostos: '', desgostos: '', segredo: '', membros_familia: '', pais_ausentes: false, motivo_ausencia: '', historia: '', notas: '', imagem: '',
     relacoes: [], projetos: [], dividas: [], eventos_marcantes: [], tracos_positivos: [], tracos_negativos: []
   };
 
   document.getElementById('modal-gerador-npc').classList.add('hidden');
   
-  // Chama a função de edição passando o NPC pronto
   editarPersonagemCampanha(-1, novoNPC);
   toast('NPC Gerado com sucesso! Revise os dados.', 'success');
 }
