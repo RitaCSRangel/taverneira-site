@@ -1244,71 +1244,91 @@ function renderListaGenerica(arrayName, containerId) {
 }
 
 // ==========================================
-// GERADOR DE NPCs (ATUALIZADO COM TODOS OS CAMPOS)
-// ==========================================
-// ==========================================
-// GERADOR DE NPCs
+// GERADOR DE NPCs (TODOS OS CAMPOS)
 // ==========================================
 let tabelasGeradorCache = {};
 
 async function abrirGeradorNPC() {
   tabelasGeradorCache = {};
 
-  // 1. Carrega as Tabelas de Rolagem que o mestre criou na aba "Tabelas"
+  // 1. Carrega as Tabelas de Rolagem
   const savedTabelas = localStorage.getItem('tabelasRolagem');
   if (savedTabelas) {
     try {
       const parsed = JSON.parse(savedTabelas);
-      parsed.forEach(t => {
-        // Usa o nome da tabela como categoria e as entradas como valores
-        tabelasGeradorCache[t.nome] = t.entradas; 
-      });
+      parsed.forEach(t => { tabelasGeradorCache[t.nome] = t.entradas; });
     } catch (e) { console.error('Erro ao ler tabelas locais', e); }
   }
 
-  // 2. Adiciona a lista de Nomes direto no código (Fallback)
-  if (!tabelasGeradorCache['Nomes Humanos']) {
-    tabelasGeradorCache['Nomes Humanos'] = [
-      "Aldric", "Edith", "Edric", "Matilda", "Godwin", "Agatha", "Wulfric", "Winifred", 
-      "Aethelred", "Ethel", "Eadmund", "Mildred", "Oswald", "Gertrude", "Oswin", "Maud", 
-      "Leofric", "Eleanor", "Siward", "Isabella", "Thane", "Margaret", "Cedric", "Beatrice", 
-      "Egbert", "Cecily", "Alfred", "Alice", "Harold", "Joan", "Herbert", "Agnes", 
-      "Walter", "Avice", "Roger", "Hawise", "Richard", "Juliana", "Robert", "Petronilla", 
-      "William", "Rohese", "Henry", "Sibyl", "John", "Theodora", "Thomas", "Ursula"
-    ];
+  // 2. Tabelas Padrão (para não ficar vazio)
+  if (Object.keys(tabelasGeradorCache).length === 0) {
+    tabelasGeradorCache = {
+      'Nomes Humanos': ["Aldric", "Edith", "Edric", "Matilda", "Godwin", "Agatha", "Wulfric", "Winifred"],
+      'Raças': ["Humano", "Elfo", "Anão", "Halfling", "Meio-Orc"],
+      'Funções': ["Ferreiro", "Tavernheiro", "Guarda", "Mercador"],
+      'Gêneros': ["Masculino", "Feminino", "Neutro"],
+      'Defeitos': ["Ganância", "Arrogância", "Medo de altura", "Impulsividade"],
+      'Traços Positivos': ["Corajoso", "Leal", "Engenhoso", "Gentil"],
+      'Traços Negativos': ["Teimoso", "Avarento", "Fofoqueiro", "Covarde"],
+      'Eventos': ["Sobreviveu a um ataque de goblins", "Perdeu um ente querido", "Ganhou na loteria do reino"],
+      'Gostos': ["Cerveja escura", "Histórias antigas", "Ouro", "Música"],
+      'Desgostos': ["Elfos arrogantes", "Barulho", "Trabalho duro", "Magia"]
+    };
   }
 
-  // Lista de campos para o mapeamento
+  const prefsSalvas = JSON.parse(localStorage.getItem('gerador_npc_prefs')) || {};
+
+  // LISTA COMPLETA DE CAMPOS (Menos Relações, Projetos e Dívidas)
   const camposParaGerar = [
     { id: 'nome', label: 'Nome' },
     { id: 'funcao', label: 'Função' },
     { id: 'genero', label: 'Gênero' },
     { id: 'raca', label: 'Raça' },
     { id: 'objetivo', label: 'Objetivo' },
+    { id: 'gostos', label: 'Gostos' },
+    { id: 'desgostos', label: 'Desgostos' },
+    { id: 'segredo', label: 'Segredo' },
     { id: 'defeito', label: 'Defeito' },
-    { id: 'estilo_vida', label: 'Estilo de Vida' },
     { id: 'pais', label: 'Pais' },
-    { id: 'memorias_infancia', label: 'Memórias de Infância' }
+    { id: 'membros_familia', label: 'Membros da Família' },
+    { id: 'motivo_ausencia', label: 'Motivo (Pais Ausentes)' },
+    { id: 'memorias_infancia', label: 'Memórias de Infância' },
+    { id: 'estilo_vida', label: 'Estilo de Vida' },
+    { id: 'tracos_positivos', label: 'Traços Positivos (1-2)' },
+    { id: 'tracos_negativos', label: 'Traços Negativos (1-2)' },
+    { id: 'eventos_marcantes', label: 'Eventos Marcantes (1-2)' },
+    { id: 'historia', label: 'História' },
+    { id: 'notas', label: 'Notas do Mestre' }
   ];
 
-  const html = camposParaGerar.map(campo => `
-    <div>
-      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${campo.label}</label>
-      <select id="map-${campo.id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-        <option value="">-- Padrão / Aleatório --</option>
-        ${Object.keys(tabelasGeradorCache).map(cat => `<option value="${cat}">${cat}</option>`).join('')}
-      </select>
-    </div>
-  `).join('');
+  const html = camposParaGerar.map(campo => {
+    const prefSalva = prefsSalvas[campo.id] || '';
+    return `
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${campo.label}</label>
+        <select id="map-${campo.id}" onchange="salvarPreferenciaGerador('${campo.id}', this.value)" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+          <option value="" ${prefSalva === '' ? 'selected' : ''}>-- Padrão / Aleatório --</option>
+          ${Object.keys(tabelasGeradorCache).map(cat => `<option value="${cat}" ${prefSalva === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+        </select>
+      </div>
+    `;
+  }).join('');
 
   document.getElementById('gerador-campos').innerHTML = html;
   document.getElementById('modal-gerador-npc').classList.remove('hidden');
   document.getElementById('modal-gerador-npc').classList.add('flex');
 }
 
+function salvarPreferenciaGerador(campoId, valorSelecionado) {
+  const prefs = JSON.parse(localStorage.getItem('gerador_npc_prefs')) || {};
+  prefs[campoId] = valorSelecionado;
+  localStorage.setItem('gerador_npc_prefs', JSON.stringify(prefs));
+}
+
 function executarGeracaoNPC() {
   const getRandom = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
   
+  // Função para pegar um único valor
   const pegarValor = (campoId) => {
     const select = document.getElementById('map-' + campoId);
     const categoria = select.value;
@@ -1318,23 +1338,52 @@ function executarGeracaoNPC() {
     return ''; 
   };
 
+  // Função especial para pegar 1 ou 2 valores (para Traços e Eventos)
+  const pegarArray = (campoId, maxItens = 2) => {
+    const select = document.getElementById('map-' + campoId);
+    const categoria = select.value;
+    if (categoria && tabelasGeradorCache[categoria]) {
+      const qtd = Math.floor(Math.random() * maxItens) + 1; 
+      let resultado = [];
+      for(let i=0; i<qtd; i++) {
+        resultado.push(getRandom(tabelasGeradorCache[categoria]));
+      }
+      return [...new Set(resultado)]; 
+    }
+    return [];
+  };
+
+  // Verifica se o mestre mapeou "Motivo de Ausência" para definir se os pais estão ausentes
+  const motivo = pegarValor('motivo_ausencia');
+
   const novoNPC = { 
     nome: pegarValor('nome'), 
     funcao: pegarValor('funcao'), 
     genero: pegarValor('genero'), 
     raca: pegarValor('raca'), 
-    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18,
+    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18, // Idade aleatória
     objetivo: pegarValor('objetivo'), 
+    gostos: pegarValor('gostos'), 
+    desgostos: pegarValor('desgostos'), 
+    segredo: pegarValor('segredo'), 
     defeito: pegarValor('defeito'),
-    estilo_vida: pegarValor('estilo_vida'),
     pais: pegarValor('pais'),
+    membros_familia: pegarValor('membros_familia'),
+    motivo_ausencia: motivo,
+    pais_ausentes: motivo !== '', // Se tem motivo, pais_ausentes vira True
     memorias_infancia: pegarValor('memorias_infancia'),
-    gostos: '', desgostos: '', segredo: '', membros_familia: '', pais_ausentes: false, motivo_ausencia: '', historia: '', notas: '', imagem: '',
-    relacoes: [], projetos: [], dividas: [], eventos_marcantes: [], tracos_positivos: [], tracos_negativos: []
+    estilo_vida: pegarValor('estilo_vida'),
+    historia: pegarValor('historia'),
+    notas: pegarValor('notas'),
+    imagem: '',
+    relacoes: [], projetos: [], dividas: [],
+    tracos_positivos: pegarArray('tracos_positivos'),
+    tracos_negativos: pegarArray('tracos_negativos'),
+    eventos_marcantes: pegarArray('eventos_marcantes')
   };
 
   document.getElementById('modal-gerador-npc').classList.add('hidden');
   
   editarPersonagemCampanha(-1, novoNPC);
-  toast('NPC Gerado com sucesso! Revise os dados.', 'success');
+  toast('NPC Gerado com sucesso!', 'success');
 }
