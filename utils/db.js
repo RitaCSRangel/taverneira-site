@@ -25,7 +25,91 @@ const db = {
   },
 
   // ==========================================
-  // LER DO BANCO E MONTAR O JSON PARA O FRONTEND
+  // 1. FUNÇÕES DE JOGADORES E LOJA (Mantidas do sistema antigo)
+  // ==========================================
+  getJogador: async (id) => {
+    const [rows] = await pool.execute('SELECT * FROM jogadores WHERE id = ?', [id]);
+    return rows[0] || null;
+  },
+  getJogadorPorNome: async (username) => {
+    const [rows] = await pool.execute('SELECT * FROM jogadores WHERE username = ?', [username]);
+    return rows[0] || null;
+  },
+  criarJogador: async (username, password, isAdmin) => {
+    const [res] = await pool.execute('INSERT INTO jogadores (username, password, isAdmin) VALUES (?, ?, ?)', [username, password, isAdmin]);
+    return res.insertId;
+  },
+  deletarJogador: async (id) => {
+    await pool.execute('DELETE FROM jogadores WHERE id = ?', [id]);
+  },
+  toggleAdmin: async (id, isAdmin) => {
+    await pool.execute('UPDATE jogadores SET isAdmin = ? WHERE id = ?', [isAdmin, id]);
+  },
+  ajustarRP: async (id, valor, tipo, descricao) => {
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+      const [rows] = await conn.execute('SELECT bolsinha FROM jogadores WHERE id = ? FOR UPDATE', [id]);
+      let novoSaldo = rows[0].bolsinha + (tipo === 'add' ? valor : -valor);
+      if (novoSaldo < 0) novoSaldo = 0;
+      
+      await conn.execute('UPDATE jogadores SET bolsinha = ? WHERE id = ?', [novoSaldo, id]);
+      await conn.execute('INSERT INTO transacoes (jogador_id, tipo, descricao, valor, saldo) VALUES (?, ?, ?, ?, ?)', [id, tipo, descricao, valor, novoSaldo]);
+      await conn.commit();
+      return novoSaldo;
+    } catch (e) { await conn.rollback(); throw e; } finally { conn.release(); }
+  },
+  registrarFalta: async (id, delta) => {
+    await pool.execute('UPDATE jogadores SET faltas = faltas + ? WHERE id = ?', [delta, id]);
+  },
+  getItens: async () => {
+    const [rows] = await pool.execute('SELECT * FROM itens');
+    return rows;
+  },
+  criarItem: async (i) => {
+    const [res] = await pool.execute('INSERT INTO itens (nome, preco, peso, limite, tipo, mes, descricao, restricoes, tipoItem) VALUES (?,?,?,?,?,?,?,?,?)', [i.nome, i.preco, i.peso, i.limite, i.tipo, i.mes, i.descricao, i.restricoes, i.tipoItem]);
+    return res.insertId;
+  },
+  editarItem: async (id, i) => {
+    await pool.execute('UPDATE itens SET nome=?, preco=?, peso=?, limite=?, tipo=?, mes=?, descricao=?, restricoes=? WHERE id=?', [i.nome, i.preco, i.peso, i.limite, i.tipo, i.mes, i.descricao, i.restricoes, id]);
+  },
+  deletarItem: async (id) => {
+    await pool.execute('DELETE FROM itens WHERE id = ?', [id]);
+  },
+  getMochila: async (jogadorId) => {
+    const [rows] = await pool.execute('SELECT m.id as id_mochila, i.* FROM mochila m JOIN itens i ON m.item_id = i.id WHERE m.jogador_id = ?', [jogadorId]);
+    return rows;
+  },
+  addItemMochila: async (jogadorId, itemId) => {
+    await pool.execute('INSERT INTO mochila (jogador_id, item_id) VALUES (?, ?)', [jogadorId, itemId]);
+  },
+  removeItemMochilaPorNome: async (jogadorId, itemNome) => {
+    const [rows] = await pool.execute('SELECT m.id FROM mochila m JOIN itens i ON m.item_id = i.id WHERE m.jogador_id = ? AND i.nome = ? LIMIT 1', [jogadorId, itemNome]);
+    if (rows.length > 0) await pool.execute('DELETE FROM mochila WHERE id = ?', [rows[0].id]);
+  },
+  contarItensJogador: async (jogadorId, itemId) => {
+    const [rows] = await pool.execute('SELECT COUNT(*) as qtd FROM mochila WHERE jogador_id = ? AND item_id = ?', [jogadorId, itemId]);
+    return rows[0].qtd;
+  },
+  getDashboardAdmin: async () => {
+    const [jogadores] = await pool.execute(`
+      SELECT j.id, j.username, j.isAdmin, j.bolsinha, j.faltas, COUNT(m.id) as totalItens 
+      FROM jogadores j LEFT JOIN mochila m ON j.id = m.jogador_id GROUP BY j.id
+    `);
+    const [totais] = await pool.execute('SELECT SUM(bolsinha) as totalRP FROM jogadores');
+    const [itens] = await pool.execute('SELECT COUNT(*) as totalItens FROM mochila');
+    return { jogadores, resumo: { totalJogadores: jogadores.length, totalRP: totais[0].totalRP || 0, totalItens: itens[0].totalItens || 0 } };
+  },
+  getTransacoesAdmin: async () => {
+    const [rows] = await pool.execute('SELECT t.*, j.username FROM transacoes t JOIN jogadores j ON t.jogador_id = j.id ORDER BY t.data DESC LIMIT 50');
+    return rows;
+  },
+  deletarTransacao: async (id) => {
+    await pool.execute('DELETE FROM transacoes WHERE id = ?', [id]);
+  },
+
+  // ==========================================
+  // 2. FUNÇÕES RELACIONAIS DE MUNDOS E CAMPANHAS
   // ==========================================
   getMundoCompleto: async (mundoId) => {
     const [mRows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [mundoId]);
@@ -35,7 +119,6 @@ const db = {
     mundo.mapa = typeof mundo.mapa === 'string' ? JSON.parse(mundo.mapa) : mundo.mapa || { imagem: "", pins: [] };
     mundo.linhaTempo = typeof mundo.linhaTempo === 'string' ? JSON.parse(mundo.linhaTempo) : mundo.linhaTempo || [];
 
-    // Buscar Entidades Básicas
     const [personagens] = await pool.execute('SELECT * FROM personagens WHERE mundo_id = ?', [mundoId]);
     const [locais] = await pool.execute('SELECT * FROM locais WHERE mundo_id = ?', [mundoId]);
     const [faccoes] = await pool.execute('SELECT * FROM faccoes WHERE mundo_id = ?', [mundoId]);
@@ -46,7 +129,6 @@ const db = {
     mundo.faccoes = faccoes.map(f => ({ ...f, objetivos: typeof f.objetivos === 'string' ? JSON.parse(f.objetivos) : f.objetivos, membros: [], locais: [] }));
     mundo.lendas = lendas.map(l => ({ ...l, locais: [] }));
 
-    // Buscar Campanhas, Arcos, Quests e Sessões
     const [campanhas] = await pool.execute('SELECT * FROM campanhas WHERE mundo_id = ?', [mundoId]);
     mundo.campanhas = [];
 
@@ -78,53 +160,43 @@ const db = {
       }
       mundo.campanhas.push(camp);
     }
-
     return mundo;
   },
 
-  // ==========================================
-  // SALVAR O JSON DO FRONTEND NAS TABELAS
-  // ==========================================
   syncMundoCompleto: async (mundoId, mundoData) => {
     const conn = await pool.getConnection();
     await conn.beginTransaction();
 
     try {
-      // 1. Atualiza os dados do Mundo
       await conn.execute(
         'UPDATE mundos SET nome = ?, descricao = ?, capa = ?, mapa = ?, linhaTempo = ? WHERE id = ?',
         [mundoData.nome, mundoData.descricao, mundoData.capa, JSON.stringify(mundoData.mapa || {}), JSON.stringify(mundoData.linhaTempo || []), mundoId]
       );
 
-      // 2. Deleta os dados antigos para recriar do zero (Isso garante que itens excluídos sumam)
       await conn.execute('DELETE FROM campanhas WHERE mundo_id = ?', [mundoId]);
       await conn.execute('DELETE FROM personagens WHERE mundo_id = ?', [mundoId]);
       await conn.execute('DELETE FROM locais WHERE mundo_id = ?', [mundoId]);
       await conn.execute('DELETE FROM faccoes WHERE mundo_id = ?', [mundoId]);
       await conn.execute('DELETE FROM lendas WHERE mundo_id = ?', [mundoId]);
 
-      // 3. Insere NPCs, Locais, Facções, Lendas
       for (let p of (mundoData.personagens || [])) {
         await conn.execute(
           'INSERT INTO personagens (mundo_id, nome, historia, desejo, segredo, gostos, desgostos, notas, imagem, relacoes, projetos, dividas) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)',
           [mundoId, p.nome, p.historia, p.desejo, p.segredo, p.gostos, p.desgostos, p.notas, p.imagem, JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || [])]
         );
       }
-
       for (let l of (mundoData.locais || [])) {
         await conn.execute(
           'INSERT INTO locais (mundo_id, nome, descricao, imagem, eventos) VALUES (?,?,?,?,?)',
           [mundoId, l.nome, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
         );
       }
-
       for (let f of (mundoData.faccoes || [])) {
         await conn.execute(
           'INSERT INTO faccoes (mundo_id, nome, descricao, imagem, objetivos) VALUES (?,?,?,?,?)',
           [mundoId, f.nome, f.descricao, f.imagem, JSON.stringify(f.objetivos || [])]
         );
       }
-
       for (let le of (mundoData.lendas || [])) {
         await conn.execute(
           'INSERT INTO lendas (mundo_id, nome, descricao, imagem) VALUES (?,?,?,?)',
@@ -132,7 +204,6 @@ const db = {
         );
       }
 
-      // 4. Insere Campanhas, Arcos, Quests e Sessões
       for (let c of (mundoData.campanhas || [])) {
         const [campRes] = await conn.execute(
           'INSERT INTO campanhas (mundo_id, nome, descricao, capa, tem_nivel, nivel, data_inicio) VALUES (?,?,?,?,?,?,?)',
@@ -180,23 +251,15 @@ const db = {
           }
         }
       }
-
       await conn.commit();
       return true;
     } catch (err) {
       await conn.rollback();
-      console.error('❌ Erro ao sincronizar mundo:', err);
       throw err;
     } finally {
       conn.release();
     }
-  },
-
-  // Manter as outras funções (jogadores, loja, etc) intactas...
-  getJogador: async (id) => { const [r] = await pool.execute('SELECT * FROM jogadores WHERE id = ?', [id]); return r[0] || null; },
-  getJogadorPorNome: async (username) => { const [r] = await pool.execute('SELECT * FROM jogadores WHERE username = ?', [username]); return r[0] || null; },
-  criarJogador: async (u, p, a) => { const [r] = await pool.execute('INSERT INTO jogadores (username, password, isAdmin) VALUES (?,?,?)', [u, p, a]); return r.insertId; },
-  // ... (mantenha as funções de Itens, Mochila, Transações e Minigames que já estavam funcionando)
+  }
 };
 
 module.exports = { db };
