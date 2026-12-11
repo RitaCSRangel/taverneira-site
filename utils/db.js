@@ -202,8 +202,8 @@ const db = {
 
       for (let p of (mundoData.personagens || [])) {
         await conn.execute(
-          'INSERT INTO personagens (mundo_id, nome, funcao, personalidade, historia, desejo, segredo, gostos, desgostos, notas, imagem, relacoes, projetos, dividas) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-          [mundoId, p.nome, p.funcao || '', p.personalidade || '', p.historia, p.desejo, p.segredo, p.gostos, p.desgostos, p.notas, p.imagem, JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || [])]
+          'INSERT INTO personagens (mundo_id, nome, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, pais_ausentes, motivo_ausencia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          [mundoId, p.nome, p.funcao || '', p.genero || '', p.raca || '', p.idade || null, p.objetivo || '', p.defeito || '', p.pais || '', p.membros_familia || '', p.pais_ausentes ? 1 : 0, p.motivo_ausencia || '', p.memorias_infancia || '', p.estilo_vida || '', p.gostos || '', p.desgostos || '', p.segredo || '', p.historia || '', p.notas || '', p.imagem || '', JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || []), JSON.stringify(p.eventos_marcantes || []), JSON.stringify(p.tracos_positivos || []), JSON.stringify(p.tracos_negativos || [])]
         );
       }
       for (let l of (mundoData.locais || [])) {

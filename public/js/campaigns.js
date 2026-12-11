@@ -241,8 +241,13 @@ function editarDataInicio() {
 function getHTMLPersonagensCampanha() {
   const personagens = mundoAtual.personagens || [];
   return `
-    <div class="flex justify-between items-center mb-6"><h3 class="text-lg font-serif text-white">Personagens (NPCs)</h3><button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button></div>
-    
+    <div class="flex justify-between items-center mb-6" style="padding-right: 40px;">
+      <h3 class="text-lg font-serif text-white">Personagens (NPCs)</h3>
+      <div class="flex gap-2">
+        <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2 px-4 rounded-lg transition shadow-lg shadow-emerald-900/50" onclick="abrirGeradorNPC()">✨ Gerar NPC</button>
+        <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button>
+      </div>
+    </div>    
     <!-- Mudança no grid: de 3 colunas no máximo para 4 ou 5 colunas, dependendo da tela -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
       ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-5">Nenhum personagem criado.</p>' : ''}
@@ -311,8 +316,13 @@ function abrirVisualPersonagemCampanha(index) {
 
 function editarPersonagemCampanha(index = -1) {
   const isNovo = index === -1;
-  if (isNovo) charEditando = { nome:'', funcao:'', personalidade:'', historia:'', desejo:'', segredo:'', gostos:'', desgostos:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[] };  else { charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); if (!charEditando.relacoes) charEditando.relacoes = []; if (!charEditando.projetos) charEditando.projetos = []; if (!charEditando.dividas) charEditando.dividas = []; }
-  
+  if (isNovo) {
+    // Se veio dados do gerador, usa eles. Se não, cria um em branco.
+    charEditando = dadosGerados ? dadosGerados : { nome:'', funcao:'', genero:'', raca:'', idade:'', objetivo:'', defeito:'', pais:'', membros_familia:'', pais_ausentes:false, motivo_ausencia:'', memorias_infancia:'', estilo_vida:'', gostos:'', desgostos:'', segredo:'', historia:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[], eventos_marcantes:[], tracos_positivos:[], tracos_negativos:[] };
+  } else { 
+    charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); 
+    ['relacoes','projetos','dividas','eventos_marcantes','tracos_positivos','tracos_negativos'].forEach(k => { if (!charEditando[k]) charEditando[k] = []; });
+  }  
   const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
   const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
   const outrosPersonagens = (mundoAtual.personagens || []).filter((p, i) => i !== index);
@@ -1170,4 +1180,76 @@ function renderCharts() {
   
   const validArcos = arcoLabels.map((l, i) => [l, arcoDurations[i]]).filter(x => x[1] > 0);
   createPieChart('chart-arcos', validArcos, colors5);
+}
+
+// ==========================================
+// GERADOR DE NPCs
+// ==========================================
+let tabelasGeradorCache = {};
+
+async function abrirGeradorNPC() {
+  try {
+    const res = await fetch('/api/gerador/tabelas');
+    tabelasGeradorCache = await res.json();
+  } catch (e) { return toast('Erro ao carregar tabelas do banco', 'error'); }
+
+  // Lista de campos que podem ser mapeados
+  const camposParaGerar = [
+    { id: 'nome', label: 'Nome' },
+    { id: 'funcao', label: 'Função' },
+    { id: 'genero', label: 'Gênero' },
+    { id: 'raca', label: 'Raça' },
+    { id: 'defeito', label: 'Defeito' },
+    { id: 'estilo_vida', label: 'Estilo de Vida' },
+    { id: 'objetivo', label: 'Objetivo' }
+  ];
+
+  // Monta os dropdowns dinâmicos com as categorias que vieram do banco
+  const html = camposParaGerar.map(campo => `
+    <div>
+      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${campo.label}</label>
+      <select id="map-${campo.id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+        <option value="">-- Escolha a Tabela --</option>
+        ${Object.keys(tabelasGeradorCache).map(cat => `<option value="${cat}">${cat}</option>`).join('')}
+      </select>
+    </div>
+  `).join('');
+
+  document.getElementById('gerador-campos').innerHTML = html;
+  document.getElementById('modal-gerador-npc').classList.remove('hidden');
+  document.getElementById('modal-gerador-npc').classList.add('flex');
+}
+
+function executarGeracaoNPC() {
+  const getRandom = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : '';
+  
+  // Função para buscar a categoria selecionada e sortear um valor
+  const pegarValor = (campoId) => {
+    const select = document.getElementById('map-' + campoId);
+    const categoria = select.value;
+    if (categoria && tabelasGeradorCache[categoria]) {
+      return getRandom(tabelasGeradorCache[categoria]);
+    }
+    return ''; // Se o mestre não mapear, deixa em branco
+  };
+
+  // Cria o objeto base do NPC
+  const novoNPC = { 
+    nome: pegarValor('nome'), 
+    funcao: pegarValor('funcao'), 
+    genero: pegarValor('genero'), 
+    raca: pegarValor('raca'), 
+    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18, // Idade aleatória entre 18 e 80
+    objetivo: pegarValor('objetivo'), 
+    defeito: pegarValor('defeito'),
+    estilo_vida: pegarValor('estilo_vida'),
+    gostos: '', desgostos: '', segredo: '', pais: '', membros_familia: '', pais_ausentes: false, motivo_ausencia: '', memorias_infancia: '', historia: '', notas: '', imagem: '',
+    relacoes: [], projetos: [], dividas: [], eventos_marcantes: [], tracos_positivos: [], tracos_negativos: []
+  };
+
+  document.getElementById('modal-gerador-npc').classList.add('hidden');
+  
+  // Chama a função de edição passando o NPC pronto
+  editarPersonagemCampanha(-1, novoNPC);
+  toast('NPC Gerado com sucesso! Revise os dados.', 'success');
 }

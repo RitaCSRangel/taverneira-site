@@ -119,4 +119,25 @@ router.post('/minigames/jogar', requireAuth, async (req, res) => {
   }
 });
 
+router.get('/gerador/tabelas', requireAuth, async (req, res) => {
+  try {
+    const [nomes] = await db.pool.execute('SELECT nome FROM Nomes_humanos');
+    const [gerador] = await db.pool.execute('SELECT categoria, valor FROM tabelas_gerador');
+    
+    // Agrupa as categorias do gerador
+    const categorias = {};
+    gerador.forEach(g => {
+      if (!categorias[g.categoria]) categorias[g.categoria] = [];
+      categorias[g.categoria].push(g.valor);
+    });
+
+    // Adiciona os nomes humanos à categoria 'Nome'
+    categorias['Nome'] = nomes.map(n => n.nome);
+
+    res.json(categorias);
+  } catch (error) {
+    res.status(500).json({ error: 'Erro ao carregar tabelas do gerador' });
+  }
+});
+
 module.exports = router;
