@@ -14,7 +14,11 @@ let ordenacaoQuest = 'nome';
 
 function formatarData(dataStr) {
   if (!dataStr) return 'Não definida';
-  const parts = dataStr.split('-');
+  
+  // Se a data vier com hora (ex: 2026-10-16T00:00:00.000Z), nós cortamos a hora fora
+  const apenasData = dataStr.split('T')[0]; 
+  const parts = apenasData.split('-');
+  
   if (parts.length !== 3) return dataStr;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
