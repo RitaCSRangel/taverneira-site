@@ -16,6 +16,9 @@ let pinStartX = 0, pinStartY = 0;
 let isDragging = false;
 let notaAtualId = null;
 
+let buscaLocal = '';
+let filtroRegiaoLocal = 'todas';
+
 // --- NAVEGAÇÃO GLOBAL ---
 function navGlobal(view) {
   const views = ['taverna', 'mundos', 'tabelas'];
@@ -136,22 +139,17 @@ function abrirModalAlterarMundo() {
     const novoNome = document.getElementById('m-nome-edit').value.trim();
     if (!novoNome) return toast('O nome do mundo é obrigatório.', 'error');
     
-    // Atualiza os dados no objeto do frontend
     mundoAtual.nome = novoNome;
     mundoAtual.descricao = document.getElementById('m-desc-edit').value;
     mundoAtual.capa = document.getElementById('m-img-url').value;
-
-    // Atualiza o título na tela do gerenciador
     document.getElementById('mundo-nome-titulo').textContent = mundoAtual.nome;
 
-    // Salva no banco de dados relacional
     await salvarMundo();
     fecharModal();
     toast('Mundo atualizado com sucesso!', 'success');
   });
 }
 
-// Função para fazer o upload da imagem do mundo
 async function uploadImgTempMundo(input) {
   if (!input.files || input.files.length === 0) return;
   const formData = new FormData(); formData.append('image', input.files[0]);
@@ -257,25 +255,54 @@ async function uploadImgTempLenda(input) {
 function renderLocais(c) {
   const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=400&auto=format&fit=crop';
   
-  // Filtra apenas os locais principais para a lista
-  const locaisPrincipais = mundoAtual.locais.filter(l => l.tipo !== 'ponto_interesse');
+  // Filtra apenas os locais principais
+  let locaisPrincipais = mundoAtual.locais.filter(l => l.tipo !== 'ponto_interesse');
+
+  // Aplica filtro de Região
+  if (filtroRegiaoLocal !== 'todas') {
+    locaisPrincipais = locaisPrincipais.filter(l => (l.regiao || 'Sem Região') === filtroRegiaoLocal);
+  }
+
+  // Aplica filtro de Busca
+  if (buscaLocal) {
+    const termo = buscaLocal.toLowerCase();
+    locaisPrincipais = locaisPrincipais.filter(l => 
+      (l.nome || '').toLowerCase().includes(termo) || 
+      (l.descricao || '').toLowerCase().includes(termo)
+    );
+  }
+
+  // Extrai todas as regiões únicas dos locais principais
+  const todasRegioes = [...new Set((mundoAtual.locais || []).filter(l => l.tipo !== 'ponto_interesse').map(l => l.regiao || 'Sem Região'))].sort();
 
   c.innerHTML = `
-    <div class="flex justify-between items-center mb-6">
-      <h3 class="text-lg font-serif text-white">Locais Principais</h3>
-      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarLocal()">+ Novo Local</button>
+    <div class="flex flex-col md:flex-row gap-4 mb-6 justify-between items-start md:items-center">
+      <div class="flex flex-col md:flex-row gap-3 flex-1 w-full">
+        <div class="flex-1 relative">
+          <input type="text" oninput="buscaLocal = this.value; renderizarAbaMundo()" value="${buscaLocal}" 
+            placeholder="Buscar local por nome ou descrição..." 
+            class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+        </div>
+        <select onchange="filtroRegiaoLocal = this.value; renderizarAbaMundo()" 
+          class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 cursor-pointer min-w-[200px]">
+          <option value="todas" ${filtroRegiaoLocal === 'todas' ? 'selected' : ''}>Todas as Regiões</option>
+          ${todasRegioes.map(r => `<option value="${r}" ${filtroRegiaoLocal === r ? 'selected' : ''}>${r}</option>`).join('')}
+        </select>
+      </div>
+      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2.5 px-4 rounded-lg whitespace-nowrap transition" onclick="editarLocal()">+ Novo Local</button>
     </div>
+
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${locaisPrincipais.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum local principal criado.</p>' : ''}
+      ${locaisPrincipais.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum local encontrado com esses filtros.</p>' : ''}
       
       ${locaisPrincipais.map((l) => {
-        // Encontra o index original no array para manter o botão de excluir/editar funcionando
         const realIndex = mundoAtual.locais.findIndex(orig => orig.nome === l.nome);
         return `
         <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLocal(${realIndex})" oncontextmenu="abrirMenuContexto(event, 'local', ${realIndex})">
           <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${l.imagem || fallbackImg}');"></div>
           <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
           <div class="absolute inset-0 p-5 flex flex-col justify-end">
+            ${l.regiao ? `<span class="self-start text-[9px] bg-blue-900/60 text-blue-200 border border-blue-700/50 px-2 py-0.5 rounded uppercase font-bold tracking-widest mb-1">${l.regiao}</span>` : ''}
             <h4 class="font-serif text-2xl text-white drop-shadow-md">${l.nome}</h4>
             <p class="text-xs text-[#cbd5e1] line-clamp-2 mt-2">${l.descricao || 'Sem descrição...'}</p>
           </div>
@@ -292,6 +319,11 @@ function abrirVisualLocal(index) {
 
   document.getElementById('vl-img').src = l.imagem || fallbackImg;
   document.getElementById('vl-nome').textContent = l.nome;
+  
+  // EXIBE A REGIÃO NO MODAL
+  const regiaoEl = document.getElementById('vl-regiao');
+  if (regiaoEl) regiaoEl.textContent = l.regiao ? `Região: ${l.regiao}` : '';
+
   document.getElementById('vl-desc').textContent = l.descricao || 'Nenhuma descrição registrada.';
 
   // Se for um Local Principal, busca os Pontos de Interesse
@@ -317,7 +349,6 @@ function abrirVisualLocal(index) {
       `;
     }
   } else {
-    // Se for um Ponto de Interesse, mostra a qual Local Principal pertence
     htmlPOIs = `
       <div class="mt-4 bg-blue-900/20 p-3 rounded-lg border border-blue-500/30">
         <p class="text-xs text-blue-300"><strong>Local Principal:</strong> ${l.local_principal_nome}</p>
@@ -327,8 +358,8 @@ function abrirVisualLocal(index) {
 
   document.getElementById('vl-lista-eventos').innerHTML = (l.eventos || []).map(ev => `
     <div class="bg-black/30 p-3 rounded border border-white/5">
-      <h5 class="text-sm font-medium text-blue-400 mb-1">${ev.nome}</h5>
-      <p class="text-xs text-[#94a3b8]">${ev.detalhes}</p>
+      <h5 class="text-sm font-medium text-blue-400 mb-1">${ev.nome || ev}</h5>
+      <p class="text-xs text-[#94a3b8]">${ev.detalhes || ''}</p>
     </div>
   `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>' + htmlPOIs;
 
@@ -355,174 +386,128 @@ function mudarParaEdicaoLocal() {
 
 function editarLocal(index = -1) {
   const isNovo = index === -1;
+  
   if (isNovo) {
-    localEditando = { nome: '', tipo: 'principal', local_principal_nome: '', descricao: '', imagem: '', eventos: [], personagens: [], locaisInteresse: [], faccoes: [], lendas: [] };
+    localEditando = { 
+      nome:'', regiao:'', descricao:'', eventos:[], personagens:[], locaisInteresse:[], faccoes:[], lendas:[], imagem:'' 
+    };
   } else {
     localEditando = JSON.parse(JSON.stringify(mundoAtual.locais[index]));
-    if (!localEditando.eventos) localEditando.eventos = [];
-    if (!localEditando.tipo) localEditando.tipo = 'principal'; // Compatibilidade com antigos
+    ['eventos', 'personagens', 'locaisInteresse', 'faccoes', 'lendas'].forEach(k => { 
+      if (!localEditando[k]) localEditando[k] = []; 
+    });
   }
 
-  const input = (id, label, val, type = 'text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
-  const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
-
-  const outrosLocais = mundoAtual.locais.filter((_, i) => i !== index);
-  
-  // Filtra apenas locais principais para poderem ser "pais" de um ponto de interesse
-  const locaisPrincipais = outrosLocais.filter(l => l.tipo !== 'ponto_interesse');
-
-  const createLinkSection = (title, arrayName, optionsArray) => {
-    return `
-      <div class="mb-4 bg-black/20 p-4 rounded-lg border border-white/5">
-        <h4 class="text-[10px] text-[#94a3b8] uppercase tracking-widest mb-2 font-bold">${title}</h4>
-        <div id="lista-${arrayName}" class="mb-3 flex flex-wrap gap-2"></div>
-        <div class="relative">
-          <select id="select-${arrayName}" onchange="addLinkLocal('${arrayName}')" class="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 appearance-none cursor-pointer hover:border-white/30 transition">
-            <option value="">+ Adicionar ${title}...</option>
-            ${optionsArray.map(opt => `<option value="${opt.nome}">${opt.nome}</option>`).join('')}
-          </select>
-        </div>
-      </div>
-    `;
-  };
+  const outrosLocais = (mundoAtual.locais || []).filter((l, i) => i !== index);
 
   const html = `
     <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
-      <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10">
-        <img id="l-img-preview" src="${localEditando.imagem || 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=200&auto=format&fit=crop'}" class="w-full h-full object-cover">
+      <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10 flex items-center justify-center">
+        ${localEditando.imagem ? `<img id="l-img-preview" src="${localEditando.imagem}" class="w-full h-full object-cover">` : `<span id="l-img-preview" class="text-[10px] text-[#94a3b8]">Sem Foto</span>`}
       </div>
       <div class="flex-1 space-y-2">
-        <div><label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Imagem</label><input type="file" id="l-img-file" accept="image/*" onchange="uploadImgTempLocal(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer"></div>
-        <div><input type="text" id="l-img-url" value="${localEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL de imagem..."></div>
+        <div>
+          <label class="block text-[10px] text-[#94a3b8] mb-1 uppercase tracking-widest">Upload de Foto</label>
+          <input type="file" id="l-img-file" accept="image/*" onchange="uploadImgTempLocal(this)" class="text-xs text-white block w-full file:mr-4 file:py-1 file:px-3 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-blue-600 file:text-white hover:file:bg-blue-500 cursor-pointer">
+        </div>
+        <div>
+          <input type="text" id="l-img-url" value="${localEditando.imagem || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-1 text-xs text-white focus:outline-none focus:border-blue-500" placeholder="Ou cole uma URL...">
+        </div>
       </div>
     </div>
 
-    <div class="grid grid-cols-1 gap-4">
-      ${input('l-nome', 'Nome do Local', localEditando.nome)}
-      
-      <!-- CAMPO TIPO -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div>
-        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo</label>
-        <select id="l-tipo" onchange="document.getElementById('div-local-pai').style.display = this.value === 'ponto_interesse' ? 'block' : 'none'" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-          <option value="principal" ${localEditando.tipo === 'principal' ? 'selected' : ''}>Principal</option>
-          <option value="ponto_interesse" ${localEditando.tipo === 'ponto_interesse' ? 'selected' : ''}>Ponto de Interesse</option>
-        </select>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome do Local</label>
+        <input type="text" id="l-nome" value="${localEditando.nome || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
       </div>
-
-      <!-- CAMPO LOCAL PAI (SÓ APARECE SE FOR PONTO DE INTERESSE) -->
-      <div id="div-local-pai" style="display: ${localEditando.tipo === 'ponto_interesse' ? 'block' : 'none'}">
-        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Pertence a qual Local Principal?</label>
-        <select id="l-local-principal" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
-          <option value="">Selecione...</option>
-          ${locaisPrincipais.map(lp => `<option value="${lp.nome}" ${localEditando.local_principal_nome === lp.nome ? 'selected' : ''}>${lp.nome}</option>`).join('')}
-        </select>
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Região</label>
+        <input type="text" id="l-regiao" value="${localEditando.regiao || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500" placeholder="Ex: Costa Leste, Norte Gelado...">
       </div>
-
-      ${textarea('l-desc', 'Descrição', localEditando.descricao)}
     </div>
 
-    <!-- EVENTOS -->
-    <div class="mt-8 border-t border-white/10 pt-4">
+    <div class="mt-4">
+      <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Descrição</label>
+      <textarea id="l-desc" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white h-24 resize-none focus:outline-none focus:border-blue-500">${localEditando.descricao || ''}</textarea>
+    </div>
+
+    <div class="mt-6 border-t border-white/10 pt-4">
       <h3 class="text-sm font-serif text-white mb-3">Eventos</h3>
       <div id="lista-eventos" class="mb-3 space-y-2"></div>
-      <div class="flex flex-col gap-2 p-3 bg-black/20 rounded-lg border border-white/5">
-        <input type="text" id="ev-nome" placeholder="Nome do evento" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
-        <textarea id="ev-detalhes" placeholder="Detalhes do que aconteceu" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 h-16 resize-none"></textarea>
-        <button onclick="addEventoLocal()" class="bg-blue-600 hover:bg-blue-500 text-white font-medium px-4 py-1.5 rounded-lg transition text-xs self-end mt-1">Adicionar Evento</button>
+      <div class="flex gap-2">
+        <input type="text" id="evento-desc" placeholder="Descrição do evento" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+        <button onclick="addEventoLocal()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg">+</button>
       </div>
     </div>
 
-    <!-- CONEXÕES -->
-    <div class="mt-8 border-t border-white/10 pt-4">
-      <h3 class="text-sm font-serif text-white mb-3">Conexões</h3>
+    <div class="border-t border-white/10 pt-4 mt-6 mb-2">
+      <h3 class="text-sm font-serif text-blue-400 mb-3">Conexões</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${createLinkSection('Personagens', 'personagens', mundoAtual.personagens || [])}
-        ${createLinkSection('Locais de Interesse', 'locaisInteresse', outrosLocais)}
-        ${createLinkSection('Facções', 'faccoes', mundoAtual.faccoes || [])}
-        ${createLinkSection('Lendas', 'lendas', mundoAtual.lendas || [])}
+        ${renderBadgeSelect('l-conn-personagens', 'Personagens', mundoAtual.personagens, localEditando.personagens)}
+        ${renderBadgeSelect('l-conn-locais', 'Locais de Interesse', outrosLocais, localEditando.locaisInteresse)}
+        ${renderBadgeSelect('l-conn-faccoes', 'Facções', mundoAtual.faccoes, localEditando.faccoes)}
+        ${renderBadgeSelect('l-conn-lendas', 'Lendas', mundoAtual.lendas, localEditando.lendas)}
       </div>
     </div>
   `;
 
   abrirModal(isNovo ? 'Novo Local' : 'Editar Local', html, () => {
-    const tipoSelecionado = document.getElementById('l-tipo').value;
-    const localPaiSelecionado = document.getElementById('l-local-principal').value;
-
-    if (tipoSelecionado === 'ponto_interesse' && !localPaiSelecionado) {
-      return toast('Você precisa selecionar a qual Local Principal este Ponto de Interesse pertence.', 'error');
-    }
-
     localEditando.nome = document.getElementById('l-nome').value;
-    localEditando.tipo = tipoSelecionado;
-    localEditando.local_principal_nome = tipoSelecionado === 'ponto_interesse' ? localPaiSelecionado : null;
+    localEditando.regiao = document.getElementById('l-regiao').value.trim();
     localEditando.descricao = document.getElementById('l-desc').value;
     localEditando.imagem = document.getElementById('l-img-url').value;
+    
+    localEditando.personagens = getSelectedValues('l-conn-personagens');
+    localEditando.locaisInteresse = getSelectedValues('l-conn-locais');
+    localEditando.faccoes = getSelectedValues('l-conn-faccoes');
+    localEditando.lendas = getSelectedValues('l-conn-lendas');
 
-    // Atualiza referências antigas (código legado de conexões)
-    const originalLocal = isNovo ? null : mundoAtual.locais[index];
-    // ... (lógica de conexões mantida igual ao seu código original) ...
-
+    if (!mundoAtual.locais) mundoAtual.locais = [];
     if (isNovo) mundoAtual.locais.push(localEditando);
     else mundoAtual.locais[index] = localEditando;
 
-    salvarMundo(); fecharModal(); renderizarAbaMundo();
+    salvarMundo();
+    fecharModal();
+    renderizarAbaMundo();
   });
 
-  renderListasLocal();
+  setTimeout(() => {
+    renderEventosLocal();
+  }, 30);
 }
 
-function renderListasLocal() {
-  const divEv = document.getElementById('lista-eventos');
-  if (divEv) {
-    divEv.innerHTML = localEditando.eventos.map((ev, i) => `
-      <div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white">
-        <div><span class="font-medium text-blue-400">${ev.nome}</span> - <span class="text-xs text-[#94a3b8]">${ev.detalhes}</span></div>
-        <button onclick="removerListaLocal('eventos', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button>
-      </div>
-    `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
+async function uploadImgTempLocal(input) {
+  if (!input.files || input.files.length === 0) return;
+  const formData = new FormData(); formData.append('image', input.files[0]);
+  
+  const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
+  if (res.ok) { 
+    const data = await res.json(); 
+    document.getElementById('l-img-url').value = data.url; 
+    document.getElementById('l-img-preview').outerHTML = `<img id="l-img-preview" src="${data.url}" class="w-full h-full object-cover">`;
+    toast('Imagem carregada!', 'success'); 
   }
-
-  const renderLinkList = (arrayName) => {
-    const container = document.getElementById(`lista-${arrayName}`);
-    if (!container) return;
-    container.innerHTML = localEditando[arrayName].map((nome, i) => `
-      <span class="flex items-center gap-1 bg-blue-900/30 text-blue-200 px-3 py-1 rounded-full text-xs border border-blue-500/30 shadow-sm">
-        ${nome} <button onclick="removerListaLocal('${arrayName}', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-1 text-sm leading-none">&times;</button>
-      </span>
-    `).join('');
-  };
-
-  renderLinkList('personagens');
-  renderLinkList('locaisInteresse');
-  renderLinkList('faccoes');
-  renderLinkList('lendas');
 }
 
 function addEventoLocal() {
-  const nome = document.getElementById('ev-nome').value.trim();
-  const detalhes = document.getElementById('ev-detalhes').value.trim();
-  if (!nome) return toast('O nome do evento é obrigatório.', 'error');
-  localEditando.eventos.push({ nome, detalhes });
-  document.getElementById('ev-nome').value = ''; document.getElementById('ev-detalhes').value = '';
-  renderListasLocal();
+  const val = document.getElementById('evento-desc').value.trim();
+  if (!val) return;
+  localEditando.eventos.push(val);
+  document.getElementById('evento-desc').value = '';
+  renderEventosLocal();
 }
 
-function addLinkLocal(arrayName) {
-  const select = document.getElementById(`select-${arrayName}`);
-  const valor = select.value;
-  if (!valor) return;
-  if (!localEditando[arrayName].includes(valor)) {
-    localEditando[arrayName].push(valor);
-    renderListasLocal();
-  } else {
-    toast('Este item já está vinculado.', 'error');
-  }
-  select.value = '';
-}
-
-function removerListaLocal(arrayName, index) {
-  localEditando[arrayName].splice(index, 1);
-  renderListasLocal();
+function renderEventosLocal() {
+  const div = document.getElementById('lista-eventos');
+  if (!div) return;
+  
+  div.innerHTML = localEditando.eventos.map((ev, i) => `
+    <div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white">
+      <span>${ev.nome || ev}</span>
+      <button onclick="localEditando.eventos.splice(${i}, 1); renderEventosLocal()" class="text-red-400 font-bold ml-2">X</button>
+    </div>
+  `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
 }
 
 // ==========================================
@@ -1025,7 +1010,6 @@ function renderMapa(c) {
       <div><input type="file" id="upload-mapa" class="hidden" accept="image/*" onchange="uploadMapa(this)"><button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="document.getElementById('upload-mapa').click()">Upload de Imagem</button></div>
     </div>
     
-    <!-- Legenda -->
     <div class="flex gap-4 mb-2 text-xs text-[#94a3b8]">
       <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-red-500 border border-white"></span> Localização</span>
       <span class="flex items-center gap-1"><span class="w-3 h-3 rounded-full bg-blue-500 border border-white"></span> Nota</span>
@@ -1249,17 +1233,13 @@ async function uploadMapa(input) {
     
     if (res.ok) { 
       const data = await res.json(); 
-      
       const imgElement = document.getElementById('mapa-img') || document.getElementById('img-mapa');
-      if (imgElement) {
-        imgElement.src = data.url;
-      }
+      if (imgElement) imgElement.src = data.url;
       
       if (!mundoAtual.mapa) mundoAtual.mapa = {};
       mundoAtual.mapa.imagem = data.url; 
       
       salvarMundo(); 
-      
       toast('Imagem carregada e salva!', 'success'); 
     } else {
       toast('Erro no servidor ao subir a imagem.', 'error');
