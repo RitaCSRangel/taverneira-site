@@ -9,16 +9,13 @@ let sessaoIndexAtual = -1;
 let abaRelatorioAtual = 'proxima'; 
 let buscaQuest = '';
 let filtroPrioridade = 'todas';
-let filtroNivel = 'todos'; // Novo filtro de nível
+let filtroNivel = 'todos';
 let ordenacaoQuest = 'nome';
 
 function formatarData(dataStr) {
   if (!dataStr) return 'Não definida';
-  
-  // Se a data vier com hora (ex: 2026-10-16T00:00:00.000Z), nós cortamos a hora fora
   const apenasData = dataStr.split('T')[0]; 
   const parts = apenasData.split('-');
-  
   if (parts.length !== 3) return dataStr;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
@@ -51,10 +48,7 @@ function abrirCampanhaMundo(index) {
     });
   }
   if (!campanhaAtual.arcos) campanhaAtual.arcos = [];
-  
-  // Reseta filtros ao abrir uma campanha
   buscaQuest = ''; filtroPrioridade = 'todas'; filtroNivel = 'todos'; ordenacaoQuest = 'nome';
-  
   mudarAbaCampanha('dashboard');
 }
 
@@ -225,7 +219,7 @@ function getHTMLDashCampanha() {
             <div class="w-10 h-10 rounded-full bg-black/50 overflow-hidden border border-white/10 shrink-0">
               ${p.imagem ? `<img src="${p.imagem}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-[#94a3b8]">NPC</div>`}
             </div>
-            <div class="flex-1 min-w-0"><h4 class="text-sm font-medium text-white truncate">${p.nome}</h4><p class="text-[10px] text-[#94a3b8] truncate">${p.desejo || 'Desejo desconhecido'}</p></div><span class="text-[#94a3b8] text-xs">›</span>
+            <div class="flex-1 min-w-0"><h4 class="text-sm font-medium text-white truncate">${p.nome}</h4><p class="text-[10px] text-[#94a3b8] truncate">${p.objetivo || 'Objetivo desconhecido'}</p></div><span class="text-[#94a3b8] text-xs">›</span>
           </div>`).join('') || '<p class="text-xs text-[#94a3b8] italic text-center py-8">Nenhum personagem criado.</p>'}
         </div>
       </div>
@@ -248,32 +242,22 @@ function getHTMLPersonagensCampanha() {
         <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button>
       </div>
     </div>    
-    <!-- Mudança no grid: de 3 colunas no máximo para 4 ou 5 colunas, dependendo da tela -->
     <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" style="padding-right: 40px;">
       ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-5">Nenhum personagem criado.</p>' : ''}
       
       ${personagens.map((p, i) => `
-        <!-- Card reduzido de h-72 para h-52 -->
         <div class="relative group h-52 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${i})" oncontextmenu="abrirMenuContexto(event, 'personagem', ${i})">
           ${p.imagem ? `<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${p.imagem}');"></div>` : ''}
           <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent"></div>
           <div class="absolute inset-0 p-3 flex flex-col justify-end">
-            
-            <!-- Título reduzido de text-2xl para text-lg -->
             <h4 class="font-serif text-lg text-white drop-shadow-md truncate">${p.nome}</h4>
-            
-            <!-- Mostra a função se existir, ajustado para ficar compacto -->
             ${p.funcao ? `<p class="text-[10px] text-amber-400 font-bold uppercase tracking-widest truncate mt-0.5">${p.funcao}</p>` : ''}
-            
-            <p class="text-[11px] text-blue-300 font-medium mt-0.5 truncate">Desejo: ${p.desejo || 'Desconhecido'}</p>
-            
-            <!-- Relações reduzidas -->
+            <p class="text-[11px] text-blue-300 font-medium mt-0.5 truncate">Objetivo: ${p.objetivo || 'Desconhecido'}</p>
             <div class="flex flex-wrap gap-1 mt-2">
               ${(p.relacoes || []).slice(0, 1).map(r => `<span class="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-white border border-white/20 whitespace-nowrap truncate max-w-full">${r.alvo}</span>`).join('')}
               ${(p.relacoes || []).length > 1 ? `<span class="text-[9px] text-[#94a3b8]">+${p.relacoes.length - 1}</span>` : ''}
               ${!(p.relacoes && p.relacoes.length > 0) ? `<span class="text-[9px] text-[#94a3b8] italic">Sem relações</span>` : ''}
             </div>
-            
           </div>
         </div>
       `).join('')}
@@ -299,11 +283,11 @@ async function uploadImgTempCampanha(input) {
 
 function renderListasPersonagemCampanha() {
   const divRel = document.getElementById('lista-relacoes');
-  if (divRel) divRel.innerHTML = charEditando.relacoes.map((r, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span><span class="text-blue-400 font-medium">${r.alvo}</span> - ${r.tipo}</span><button onclick="removerLista('relacoes', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação registrada.</span>';
+  if (divRel) divRel.innerHTML = (charEditando.relacoes || []).map((r, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span><span class="text-blue-400 font-medium">${r.alvo}</span> - ${r.tipo}</span><button onclick="removerLista('relacoes', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação registrada.</span>';
   const divProj = document.getElementById('lista-projetos');
-  if (divProj) divProj.innerHTML = charEditando.projetos.map((p, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><div class="flex-1"><div class="flex justify-between"><span class="font-medium">${p.nome}</span><span class="text-xs text-blue-400">${p.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${p.detalhes}</p></div><button onclick="removerLista('projetos', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-3">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto em andamento.</span>';
+  if (divProj) divProj.innerHTML = (charEditando.projetos || []).map((p, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><div class="flex-1"><div class="flex justify-between"><span class="font-medium">${p.nome}</span><span class="text-xs text-blue-400">${p.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${p.detalhes || ''}</p></div><button onclick="removerLista('projetos', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-3">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto em andamento.</span>';
   const divDiv = document.getElementById('lista-dividas');
-  if (divDiv) divDiv.innerHTML = charEditando.dividas.map((d, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span>${d}</span><button onclick="removerLista('dividas', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida registrada.</span>';
+  if (divDiv) divDiv.innerHTML = (charEditando.dividas || []).map((d, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span>${d}</span><button onclick="removerLista('dividas', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida registrada.</span>';
 }
 
 function addRelacao() { const alvo = document.getElementById('rel-alvo').value; const tipo = document.getElementById('rel-tipo').value.trim(); if (!alvo || !tipo) return toast('Preencha o personagem e o tipo.', 'error'); charEditando.relacoes.push({ alvo, tipo }); document.getElementById('rel-alvo').value = ''; document.getElementById('rel-tipo').value = ''; renderListasPersonagemCampanha(); }
@@ -458,7 +442,6 @@ function getHTMLQuests() {
     });
   });
 
-  // Extrai todos os níveis únicos para o filtro
   const niveisUnicos = [...new Set(allQuests.map(q => q.nivel).filter(n => n))].sort((a,b) => a-b);
 
   if (filtroPrioridade !== 'todas') allQuests = allQuests.filter(q => q.prioridade === filtroPrioridade);
@@ -534,20 +517,18 @@ function getHTMLQuests() {
 function editarQuest(arIndex, qIndex = -1) {
   const isNovo = qIndex === -1;
   const ar = campanhaAtual.arcos[arIndex];
-  if (!ar) return toast('Erro: Arco não encontrado.', 'error'); // Previne erro se o arco sumir
+  if (!ar) return toast('Erro: Arco não encontrado.', 'error');
 
   const q = isNovo 
     ? { nome:'', objetivoGeral:'', premissa:'', conflito:'', status:'ativa', tipo:'individual', prioridade:'media', conexoes:{} } 
     : JSON.parse(JSON.stringify(ar.quests[qIndex]));
 
-  // BLINDAGEM: Garante que todas as listas de conexões existam para não travar a tela
   if (!q.conexoes) q.conexoes = {};
   if (!q.conexoes.personagens) q.conexoes.personagens = [];
   if (!q.conexoes.locais) q.conexoes.locais = [];
   if (!q.conexoes.faccoes) q.conexoes.faccoes = [];
   if (!q.conexoes.lendas) q.conexoes.lendas = [];
 
-  // Esconde o modal do Arco temporariamente para não bugar a tela
   const modalArco = document.getElementById('modal-view-arco');
   if (modalArco) { modalArco.classList.add('hidden'); modalArco.classList.remove('flex'); }
 
@@ -626,7 +607,6 @@ function editarQuest(arIndex, qIndex = -1) {
     salvarMundo(); 
     fecharModal(); 
     
-    // Reabre o modal do arco se a gente tiver escondido ele
     if (modalArco) {
       abrirVisualArco(arIndex); 
     } else {
@@ -855,7 +835,7 @@ function removerSessao(arIndex, sIndex) {
 
 function renderBadgeSelect(id, label, items, selected) {
   const allItems = (items || []).map(i => i.nome || i);
-  const safeSelected = selected || []; // BLINDAGEM AQUI
+  const safeSelected = selected || [];
   
   const badgesHtml = safeSelected.map(val => `
     <span class="inline-flex items-center gap-1.5 bg-[#1a1816] border border-white/20 text-white text-[11px] px-2.5 py-1 rounded-md">
@@ -1012,9 +992,7 @@ function renderCharts() {
     const ctx = document.getElementById(canvasId);
     if (!ctx) return;
     if (window.charts && window.charts[canvasId]) window.charts[canvasId].destroy();
-
     const hasData = dataArray.length > 0;
-
     window.charts = window.charts || {};
     window.charts[canvasId] = new Chart(ctx, {
       type: 'pie',
@@ -1028,11 +1006,8 @@ function renderCharts() {
         }]
       },
       options: {
-        responsive: true, 
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { position: 'right', labels: { color: hasData ? '#cbd5e1' : '#666', font: { size: 11 }, boxWidth: 12 } }
-        }
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { position: 'right', labels: { color: hasData ? '#cbd5e1' : '#666', font: { size: 11 }, boxWidth: 12 } } }
       }
     });
   };
@@ -1052,9 +1027,8 @@ function renderCharts() {
   arcos.forEach(ar => {
     arcoLabels.push(ar.nome);
     const sessoes = (ar.sessoes || []).filter(s => s.data);
-    if (sessoes.length < 2) {
-      arcoDurations.push(0);
-    } else {
+    if (sessoes.length < 2) { arcoDurations.push(0); } 
+    else {
       sessoes.sort((a,b) => new Date(a.data) - new Date(b.data));
       const first = new Date(sessoes[0].data);
       const last = new Date(sessoes[sessoes.length - 1].data);
@@ -1138,7 +1112,6 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
   
   const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
   const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
-  const outrosPersonagens = (mundoAtual.personagens || []).filter((p, i) => i !== index);
   
   const html = `
     <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
@@ -1185,6 +1158,7 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
       ${textarea('p-notas', 'Notas do Mestre', charEditando.notas)}
     </div>
 
+    <!-- ===== EVENTOS MARCANTES ===== -->
     <div class="mt-6 border-t border-white/10 pt-4">
       <h3 class="text-sm font-serif text-white mb-3">Eventos Marcantes</h3>
       <div id="lista-eventos-marcantes" class="mb-3 space-y-2"></div>
@@ -1193,8 +1167,34 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
         <button onclick="addListaGenerica('eventos_marcantes', 'evento-desc')" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg">+</button>
       </div>
     </div>
-    
-    <div class="mt-8 border-t border-white/10 pt-4">
+
+    <!-- ===== RELAÇÕES ===== -->
+    <div class="mt-6 border-t border-white/10 pt-4">
+      <h3 class="text-sm font-serif text-white mb-3">Relações</h3>
+      <div id="lista-relacoes" class="mb-3 space-y-2"></div>
+      <div class="flex gap-2">
+        <input type="text" id="rel-alvo" placeholder="Personagem" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+        <input type="text" id="rel-tipo" placeholder="Tipo (amor, rival...)" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+        <button onclick="addRelacao()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg">+</button>
+      </div>
+    </div>
+
+    <!-- ===== PROJETOS ===== -->
+    <div class="mt-6 border-t border-white/10 pt-4">
+      <h3 class="text-sm font-serif text-white mb-3">Projetos</h3>
+      <div id="lista-projetos" class="mb-3 space-y-2"></div>
+      <div class="space-y-2">
+        <input type="text" id="proj-nome" placeholder="Nome do projeto" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+        <input type="text" id="proj-desc" placeholder="Detalhes" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+        <div class="flex gap-2">
+          <input type="number" id="proj-prog" min="0" max="100" placeholder="Progresso %" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white">
+          <button onclick="addProjeto()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg">+</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== DÍVIDAS ===== -->
+    <div class="mt-6 border-t border-white/10 pt-4 mb-2">
       <h3 class="text-sm font-serif text-white mb-3">Dívidas</h3>
       <div id="lista-dividas" class="mb-3 space-y-2"></div>
       <div class="flex gap-2">
@@ -1230,8 +1230,11 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
     salvarMundo(); fecharModal(); renderizarAbaMundo();
   });
   
-  renderListasPersonagemCampanha();
-  renderListaGenerica('eventos_marcantes', 'lista-eventos-marcantes');
+  // Renderiza as listas depois que o HTML do modal já está no DOM
+  setTimeout(() => {
+    renderListasPersonagemCampanha();
+    renderListaGenerica('eventos_marcantes', 'lista-eventos-marcantes');
+  }, 30);
 }
 
 // ==========================================
@@ -1273,7 +1276,6 @@ async function abrirGeradorNPC() {
 
   const prefsSalvas = JSON.parse(localStorage.getItem('gerador_npc_prefs')) || {};
 
-  // LISTA DE CAMPOS SEM O MOTIVO AUSENTE E SEM NOTAS
   const camposParaGerar = [
     { id: 'nome', label: 'Nome' },
     { id: 'funcao', label: 'Função' },
@@ -1313,7 +1315,6 @@ async function abrirGeradorNPC() {
 }
 
 function executarGeracaoNPC() {
-  // CORREÇÃO AQUI: Se for um objeto com a propriedade 'texto', retorna o texto. Se for string, retorna a string.
   const getRandom = (arr) => {
     if (!arr || !arr.length) return '';
     const item = arr[Math.floor(Math.random() * arr.length)];
@@ -1359,7 +1360,7 @@ function executarGeracaoNPC() {
     memorias_infancia: pegarValor('memorias_infancia'),
     estilo_vida: pegarValor('estilo_vida'),
     historia: pegarValor('historia'),
-    notas: '', // Vazio por padrão
+    notas: '',
     imagem: '',
     relacoes: [], projetos: [], dividas: [],
     tracos_positivos: pegarArray('tracos_positivos'),
