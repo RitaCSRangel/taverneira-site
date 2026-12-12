@@ -176,7 +176,12 @@ function getHTMLDashCampanha() {
       a.quests.forEach((q, qIndex) => { if (q.status !== 'completo') questsAtivas.push({ quest: q, arc: a, arIndex, qIndex }); });
     }
   });
-  const npcsAtivos = mundoAtual.personagens || [];
+  
+  // SEPARAÇÃO DE JOGADORES E NPCS AQUI
+  const todosPersonagens = mundoAtual.personagens || [];
+  const jogadoresAtivos = todosPersonagens.filter(p => p.is_jogador === true || p.is_jogador === 1);
+  const npcsAtivos = todosPersonagens.filter(p => p.is_jogador !== true && p.is_jogador !== 1);
+
   const duracao = calcularDuracao(campanhaAtual.dataInicio);
   const dataInicioFormatada = formatarData(campanhaAtual.dataInicio);
 
@@ -205,6 +210,30 @@ function getHTMLDashCampanha() {
         ${info.questAtiva ? `<h4 class="font-serif text-white text-lg truncate">${info.questAtiva.quest.nome}</h4><p class="text-xs text-blue-400 mt-1 truncate">${info.questAtiva.arc.nome}</p><p class="text-[11px] text-[#94a3b8] mt-2 line-clamp-2">${info.questAtiva.quest.objetivoGeral || 'Sem detalhes.'}</p>` : `<p class="text-sm text-[#94a3b8] italic mt-2">Nenhuma quest ativa.</p>`}
       </div>
     </div>
+
+    <!-- NOVO PAINEL DE DESTAQUE DOS JOGADORES -->
+    ${jogadoresAtivos.length > 0 ? `
+    <h3 class="text-xs text-emerald-400 uppercase tracking-widest font-bold mb-3 mt-8 flex items-center gap-2">
+      <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Jogadores em Destaque
+    </h3>
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+      ${jogadoresAtivos.map((p) => `
+        <div class="glass p-4 border-t-2 border-t-emerald-500 relative group cursor-pointer hover:border-emerald-500/50 transition" onclick="abrirVisualPersonagemCampanha(${todosPersonagens.indexOf(p)})">
+          <div class="flex items-center gap-3">
+            <div class="w-12 h-12 rounded-full bg-black/50 overflow-hidden border border-emerald-500/30 shrink-0">
+              ${p.imagem ? `<img src="${p.imagem}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-emerald-400 font-bold">PJ</div>`}
+            </div>
+            <div class="flex-1 min-w-0">
+              <h4 class="font-serif text-white text-lg truncate">${p.nome}</h4>
+              <p class="text-[10px] text-[#94a3b8] truncate">${p.funcao || 'Aventureiro'}</p>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    ` : ''}
+
+    <!-- PAINEL DE QUESTS E NPCs -->
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
       <div class="glass p-5 flex flex-col max-h-[500px]">
         <h3 class="text-sm font-serif text-white mb-4 uppercase tracking-widest flex justify-between items-center border-b border-white/10 pb-3">Quests Ativas <span class="bg-blue-600/20 text-blue-400 text-xs px-2 py-0.5 rounded border border-blue-500/30 normal-case">${questsAtivas.length}</span></h3>
@@ -215,7 +244,7 @@ function getHTMLDashCampanha() {
       <div class="glass p-5 flex flex-col max-h-[500px]">
         <h3 class="text-sm font-serif text-white mb-4 uppercase tracking-widest flex justify-between items-center border-b border-white/10 pb-3">NPCs no Mundo <span class="bg-blue-600/20 text-blue-400 text-xs px-2 py-0.5 rounded border border-blue-500/30 normal-case">${npcsAtivos.length}</span></h3>
         <div class="overflow-y-auto pr-2 space-y-2 flex-1">
-          ${npcsAtivos.map((p, i) => `<div class="flex items-center gap-3 bg-black/20 p-2 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition" onclick="abrirVisualPersonagemCampanha(${i})">
+          ${npcsAtivos.map((p, i) => `<div class="flex items-center gap-3 bg-black/20 p-2 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition" onclick="abrirVisualPersonagemCampanha(${todosPersonagens.indexOf(p)})">
             <div class="w-10 h-10 rounded-full bg-black/50 overflow-hidden border border-white/10 shrink-0">
               ${p.imagem ? `<img src="${p.imagem}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-[#94a3b8]">NPC</div>`}
             </div>
@@ -236,7 +265,7 @@ function getHTMLPersonagensCampanha() {
   const personagens = mundoAtual.personagens || [];
   return `
     <div class="flex justify-between items-center mb-6" style="padding-right: 40px;">
-      <h3 class="text-lg font-serif text-white">Personagens (NPCs)</h3>
+      <h3 class="text-lg font-serif text-white">Todos os Personagens</h3>
       <div class="flex gap-2">
         <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2 px-4 rounded-lg transition shadow-lg shadow-emerald-900/50" onclick="abrirGeradorNPC()">Gerar NPC</button>
         <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button>
@@ -246,20 +275,20 @@ function getHTMLPersonagensCampanha() {
       ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-5">Nenhum personagem criado.</p>' : ''}
       
       ${personagens.map((p, i) => `
-        <!-- Altura do card aumentada de h-52 para h-60 -->
-        <div class="relative group h-60 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${i})" oncontextmenu="abrirMenuContexto(event, 'personagem', ${i})">
+        <div class="relative group h-60 rounded-xl overflow-hidden cursor-pointer shadow-lg border ${p.is_jogador ? 'border-emerald-500/50' : 'border-white/10'} hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${i})" oncontextmenu="abrirMenuContexto(event, 'personagem', ${i})">
           ${p.imagem ? `<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${p.imagem}');"></div>` : ''}
           <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent"></div>
           <div class="absolute inset-0 p-4 flex flex-col justify-end">
             
-            <h4 class="font-serif text-lg text-white drop-shadow-md truncate">${p.nome}</h4>
+            <div class="flex items-center gap-2 mb-1">
+              <h4 class="font-serif text-lg text-white drop-shadow-md truncate">${p.nome}</h4>
+              ${p.is_jogador ? '<span class="text-[8px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0 shadow-lg shadow-emerald-900/50">Jogador</span>' : ''}
+            </div>
             
             ${p.funcao ? `<p class="text-[10px] text-amber-400 font-bold uppercase tracking-widest truncate mt-0.5">${p.funcao}</p>` : ''}
             
-            <!-- line-clamp-2 para exibir até 2 linhas do objetivo -->
             <p class="text-[11px] text-blue-300 font-medium mt-1.5 line-clamp-2 leading-tight">Objetivo: ${p.objetivo || 'Desconhecido'}</p>
             
-            <!-- Relações reduzidas -->
             <div class="flex flex-wrap gap-1 mt-2.5">
               ${(p.relacoes || []).slice(0, 1).map(r => `<span class="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-white border border-white/20 whitespace-nowrap truncate max-w-full">${r.alvo}</span>`).join('')}
               ${(p.relacoes || []).length > 1 ? `<span class="text-[9px] text-[#94a3b8]">+${p.relacoes.length - 1}</span>` : ''}
@@ -1131,11 +1160,12 @@ function abrirVisualPersonagemCampanha(index) {
 function editarPersonagemCampanha(index = -1, dadosGerados = null) {
   const isNovo = index === -1;
   if (isNovo) {
-    charEditando = dadosGerados ? dadosGerados : { nome:'', funcao:'', genero:'', raca:'', idade:'', objetivo:'', defeito:'', pais:'', membros_familia:'', memorias_infancia:'', estilo_vida:'', gostos:'', desgostos:'', segredo:'', historia:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[], eventos_marcantes:[], tracos_positivos:[], tracos_negativos:[] };
+    charEditando = dadosGerados ? dadosGerados : { nome:'', funcao:'', genero:'', raca:'', idade:'', objetivo:'', defeito:'', pais:'', membros_familia:'', memorias_infancia:'', estilo_vida:'', gostos:'', desgostos:'', segredo:'', historia:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[], eventos_marcantes:[], tracos_positivos:[], tracos_negativos:[], is_jogador: false };
   } else { 
     charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); 
     ['relacoes','projetos','dividas','eventos_marcantes','tracos_positivos','tracos_negativos'].forEach(k => { if (!charEditando[k]) charEditando[k] = []; });
     if(!charEditando.objetivo && charEditando.desejo) charEditando.objetivo = charEditando.desejo;
+    if (charEditando.is_jogador === undefined) charEditando.is_jogador = false;
   }
   
   const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
@@ -1156,6 +1186,16 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
     <div class="grid grid-cols-2 gap-4">
       ${input('p-nome', 'Nome', charEditando.nome)}
       ${input('p-funcao', 'Função', charEditando.funcao)}
+      
+      <!-- NOVO CAMPO AQUI -->
+      <div class="col-span-2 md:col-span-1">
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo de Personagem</label>
+        <select id="p-is-jogador" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+          <option value="0" ${!charEditando.is_jogador ? 'selected' : ''}>NPC (Mestre)</option>
+          <option value="1" ${charEditando.is_jogador ? 'selected' : ''}>Jogador</option>
+        </select>
+      </div>
+
       ${input('p-genero', 'Gênero', charEditando.genero)}
       ${input('p-raca', 'Raça', charEditando.raca)}
       ${input('p-idade', 'Idade', charEditando.idade, 'number')}
@@ -1234,6 +1274,7 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
   abrirModal(isNovo ? 'Novo Personagem' : 'Editar Personagem', html, () => {
     charEditando.nome = document.getElementById('p-nome').value; 
     charEditando.funcao = document.getElementById('p-funcao').value;
+    charEditando.is_jogador = document.getElementById('p-is-jogador').value === '1'; // <-- SALVANDO AQUI
     charEditando.genero = document.getElementById('p-genero').value;
     charEditando.raca = document.getElementById('p-raca').value;
     charEditando.idade = document.getElementById('p-idade').value;
@@ -1390,6 +1431,7 @@ function executarGeracaoNPC() {
     historia: pegarValor('historia'),
     notas: '',
     imagem: '',
+    is_jogador: false, // Força o gerador a criar NPCs
     relacoes: [], projetos: [], dividas: [],
     tracos_positivos: pegarArray('tracos_positivos'),
     tracos_negativos: pegarArray('tracos_negativos'),
