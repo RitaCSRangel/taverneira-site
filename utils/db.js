@@ -206,12 +206,15 @@ const db = {
           [mundoId, p.nome, p.funcao || '', p.genero || '', p.raca || '', p.idade || null, p.objetivo || '', p.defeito || '', p.pais || '', p.membros_familia || '', p.memorias_infancia || '', p.estilo_vida || '', p.gostos || '', p.desgostos || '', p.segredo || '', p.historia || '', p.notas || '', p.imagem || '', JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || []), JSON.stringify(p.eventos_marcantes || []), JSON.stringify(p.tracos_positivos || []), JSON.stringify(p.tracos_negativos || [])]
         );
       }
+      
+      // === AQUI ESTAVA O ERRO! Adicionado o campo `regiao` no INSERT ===
       for (let l of (mundoData.locais || [])) {
         await conn.execute(
-          'INSERT INTO locais (mundo_id, nome, tipo, local_principal_nome, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?)',
-          [mundoId, l.nome, l.tipo || 'principal', l.local_principal_nome || null, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
+          'INSERT INTO locais (mundo_id, nome, regiao, tipo, local_principal_nome, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?,?)',
+          [mundoId, l.nome, l.regiao || null, l.tipo || 'principal', l.local_principal_nome || null, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
         );
       }
+      
       for (let f of (mundoData.faccoes || [])) {
         await conn.execute(
           'INSERT INTO faccoes (mundo_id, nome, descricao, imagem, objetivos) VALUES (?,?,?,?,?)',

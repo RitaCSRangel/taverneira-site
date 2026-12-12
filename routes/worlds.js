@@ -47,7 +47,6 @@ router.use(requireAdmin);
 // LISTAR MUNDOS (Retorna só o básico para os cards)
 router.get('/', async (req, res) => {
   try {
-    // Busca apenas os dados necessários para a tela inicial
     const [rows] = await db.pool.execute('SELECT id, nome, descricao, capa FROM mundos');
     res.json(rows); 
   } catch (error) {
@@ -59,7 +58,6 @@ router.get('/', async (req, res) => {
 // BUSCAR UM MUNDO COMPLETO (Monta o JSON para o frontend)
 router.get('/:id', async (req, res) => {
   try {
-    // Chama a função que faz os JOINs e monta o pacote JSON
     const mundo = await db.getMundoCompleto(req.params.id);
     if (!mundo) return res.status(404).json({ error: 'Mundo não encontrado' });
     res.json(mundo);
@@ -69,7 +67,7 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// CRIAR MUNDO (Insere apenas na tabela mundos)
+// CRIAR MUNDO
 router.post('/', async (req, res) => {
   try {
     const { nome, descricao, capa } = req.body;
@@ -90,75 +88,10 @@ router.post('/', async (req, res) => {
   }
 });
 
-router.put('/:id', async (req, res) => {
-  const mundoId = req.params.id;
-  const mundo = req.body;
-
-  try {
-    // 1. Atualiza os dados do Mundo
-    await db.query(
-      'UPDATE mundos SET nome = ?, descricao = ?, capa = ? WHERE id = ?',
-      [mundo.nome, mundo.descricao, mundo.capa, mundoId]
-    );
-
-    // 2. Atualiza ou Insere os Locais
-    if (mundo.locais && mundo.locais.length > 0) {
-      for (const local of mundo.locais) {
-        if (local.id) {
-          // Se já tem ID, é um UPDATE
-          await db.query(
-            `UPDATE locais 
-             SET nome = ?, regiao = ?, descricao = ?, imagem = ?, eventos = ?, tipo = ?, local_principal_nome = ? 
-             WHERE id = ?`,
-            [
-              local.nome, 
-              local.regiao || null, 
-              local.descricao || '', 
-              local.imagem || '', 
-              JSON.stringify(local.eventos || []), // Garante que o JSON é uma string
-              local.tipo || 'principal', 
-              local.local_principal_nome || null, 
-              local.id
-            ]
-          );
-        } else {
-          // Se não tem ID, é um INSERT (Novo Local ou Ponto de Interesse)
-          const [result] = await db.query(
-            `INSERT INTO locais 
-             (mundo_id, nome, regiao, descricao, imagem, eventos, tipo, local_principal_nome) 
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-            [
-              mundoId, 
-              local.nome, 
-              local.regiao || null, 
-              local.descricao || '', 
-              local.imagem || '', 
-              JSON.stringify(local.eventos || []), 
-              local.tipo || 'principal', 
-              local.local_principal_nome || null
-            ]
-          );
-          local.id = result.insertId; // Pega o ID gerado para o front saber
-        }
-      }
-    }
-
-    // 3. Remove locais que foram deletados no front-end
-    // Se o front-end deletar um local, ele não virá na lista `mundo.locais`.
-    // (Opcional: se quiser que o backend apague do banco os locais que o front apagou, pode adicionar a lógica aqui)
-
-    res.json({ success: true, message: 'Mundo salvo com sucesso!' });
-  } catch (error) {
-    // AQUI está o segredo para você ver o erro no terminal:
-    console.error("ERRO AO SALVAR MUNDO:", error); 
-    res.status(500).json({ error: 'Erro ao salvar o mundo no banco de dados.' });
-  }
-});
-
 // ATUALIZAR MUNDO (O "Sync" que distribui o JSON nas tabelas)
+// REMOVIDA A ROTA DUPLICADA QUE ESTAVA DANDO ERRO 500
 router.put('/:id', async (req, res) => {
   try {
-    // Recebe o JSON inteiro do frontend e salva nas tabelas relacionais
     await db.syncMundoCompleto(req.params.id, req.body);
     res.json({ success: true });
   } catch (error) {
@@ -167,7 +100,7 @@ router.put('/:id', async (req, res) => {
   }
 });
 
-// DELETAR MUNDO (O CASCADE do SQL apaga campanhas, npcs, etc)
+// DELETAR MUNDO
 router.delete('/:id', async (req, res) => {
   try {
     await db.pool.execute('DELETE FROM mundos WHERE id = ?', [req.params.id]);
@@ -191,7 +124,6 @@ const uploadHandler = (req, res) => {
   }
 };
 
-// Aceita upload de capa e upload de mapa/imagens internas
 router.post('/upload', uploadMiddleware, uploadHandler);
 router.post('/:id/upload', uploadMiddleware, uploadHandler);
 
