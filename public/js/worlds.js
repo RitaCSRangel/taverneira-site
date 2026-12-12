@@ -255,24 +255,24 @@ async function uploadImgTempLenda(input) {
 function renderLocais(c) {
   const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=400&auto=format&fit=crop';
   
-  // Filtra apenas os locais principais
-  let locaisPrincipais = mundoAtual.locais.filter(l => l.tipo !== 'ponto_interesse');
+  // Pega todos os locais (principais + pontos de interesse)
+  let locaisParaMostrar = [...mundoAtual.locais];
 
   // Aplica filtro de Região
   if (filtroRegiaoLocal !== 'todas') {
-    locaisPrincipais = locaisPrincipais.filter(l => (l.regiao || 'Sem Região') === filtroRegiaoLocal);
+    locaisParaMostrar = locaisParaMostrar.filter(l => (l.regiao || 'Sem Região') === filtroRegiaoLocal);
   }
 
   // Aplica filtro de Busca
   if (buscaLocal) {
     const termo = buscaLocal.toLowerCase();
-    locaisPrincipais = locaisPrincipais.filter(l => 
+    locaisParaMostrar = locaisParaMostrar.filter(l => 
       (l.nome || '').toLowerCase().includes(termo) || 
       (l.descricao || '').toLowerCase().includes(termo)
     );
   }
 
-  // Extrai todas as regiões únicas dos locais principais
+  // Extrai todas as regiões únicas APENAS dos locais principais
   const todasRegioes = [...new Set((mundoAtual.locais || []).filter(l => l.tipo !== 'ponto_interesse').map(l => l.regiao || 'Sem Região'))].sort();
 
   c.innerHTML = `
@@ -293,16 +293,33 @@ function renderLocais(c) {
     </div>
 
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${locaisPrincipais.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum local encontrado com esses filtros.</p>' : ''}
+      ${locaisParaMostrar.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhum local encontrado com esses filtros.</p>' : ''}
       
-      ${locaisPrincipais.map((l) => {
-        const realIndex = mundoAtual.locais.findIndex(orig => orig.nome === l.nome);
+      ${locaisParaMostrar.map((l) => {
+        // Acha o index real no array original
+        const realIndex = mundoAtual.locais.findIndex(orig => orig.nome === l.nome && orig.tipo === l.tipo);
+        const isPOI = l.tipo === 'ponto_interesse';
+        
+        // Se for POI, ele não tem imagem por padrão, então usa a do local principal
+        let imgSrc = l.imagem;
+        if (isPOI && !imgSrc) {
+          const principal = mundoAtual.locais.find(p => p.nome === l.local_principal_nome);
+          if (principal) imgSrc = principal.imagem;
+        }
+
         return `
-        <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLocal(${realIndex})" oncontextmenu="abrirMenuContexto(event, 'local', ${realIndex})">
-          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${l.imagem || fallbackImg}');"></div>
+        <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 ${isPOI ? 'border-l-4 border-l-amber-500' : ''}" 
+             onclick="abrirVisualLocal(${realIndex})" oncontextmenu="abrirMenuContexto(event, 'local', ${realIndex})">
+          
+          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${imgSrc || fallbackImg}');"></div>
           <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
+          
           <div class="absolute inset-0 p-5 flex flex-col justify-end">
-            ${l.regiao ? `<span class="self-start text-[9px] bg-blue-900/60 text-blue-200 border border-blue-700/50 px-2 py-0.5 rounded uppercase font-bold tracking-widest mb-1">${l.regiao}</span>` : ''}
+            <div class="flex flex-wrap gap-2 self-start mb-1">
+              ${l.regiao ? `<span class="text-[9px] bg-blue-900/60 text-blue-200 border border-blue-700/50 px-2 py-0.5 rounded uppercase font-bold tracking-widest">${l.regiao}</span>` : ''}
+              ${isPOI ? `<span class="text-[9px] bg-amber-900/80 text-amber-200 border border-amber-700/50 px-2 py-0.5 rounded uppercase font-bold tracking-widest">📍 ${l.local_principal_nome}</span>` : ''}
+            </div>
+
             <h4 class="font-serif text-2xl text-white drop-shadow-md">${l.nome}</h4>
             <p class="text-xs text-[#cbd5e1] line-clamp-2 mt-2">${l.descricao || 'Sem descrição...'}</p>
           </div>
