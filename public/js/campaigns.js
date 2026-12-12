@@ -179,9 +179,10 @@ function getHTMLDashCampanha() {
   
   // SEPARAÇÃO DE JOGADORES E NPCS AQUI
   const todosPersonagens = mundoAtual.personagens || [];
-  const jogadoresAtivos = todosPersonagens.filter(p => p.is_jogador === true || p.is_jogador === 1);
-  const npcsAtivos = todosPersonagens.filter(p => p.is_jogador !== true && p.is_jogador !== 1);
-
+  
+  // Adicionado o "== 1" e "=== '1'" para garantir que funcione com qualquer tipo que venha do banco
+  const jogadoresAtivos = todosPersonagens.filter(p => p.is_jogador == 1 || p.is_jogador === true || p.is_jogador === '1');
+  const npcsAtivos = todosPersonagens.filter(p => p.is_jogador != 1 && p.is_jogador !== true && p.is_jogador !== '1');
   const duracao = calcularDuracao(campanhaAtual.dataInicio);
   const dataInicioFormatada = formatarData(campanhaAtual.dataInicio);
 
@@ -282,8 +283,7 @@ function getHTMLPersonagensCampanha() {
             
             <div class="flex items-center gap-2 mb-1">
               <h4 class="font-serif text-lg text-white drop-shadow-md truncate">${p.nome}</h4>
-              ${p.is_jogador ? '<span class="text-[8px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0 shadow-lg shadow-emerald-900/50">Jogador</span>' : ''}
-            </div>
+${(p.is_jogador == 1 || p.is_jogador === true || p.is_jogador === '1') ? '<span class="text-[8px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0 shadow-lg shadow-emerald-900/50">Jogador</span>' : ''}            </div>
             
             ${p.funcao ? `<p class="text-[10px] text-amber-400 font-bold uppercase tracking-widest truncate mt-0.5">${p.funcao}</p>` : ''}
             
