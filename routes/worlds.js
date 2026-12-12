@@ -90,6 +90,66 @@ router.post('/', async (req, res) => {
   }
 });
 
+router.put('/:id', async (req, res) => {
+  const mundoId = req.params.id;
+  const mundo = req.body;
+
+  try {
+    // 1. Atualiza os dados principais do mundo
+    await db.query(
+      'UPDATE mundos SET nome = ?, descricao = ?, capa = ? WHERE id = ?',
+      [mundo.nome, mundo.descricao, mundo.capa, mundoId]
+    );
+
+    // 2. Atualiza ou insere os Locais e Pontos de Interesse
+    if (mundo.locais && mundo.locais.length > 0) {
+      for (const local of mundo.locais) {
+        if (local.id) {
+          // ---> AQUI ESTÁ A CORREÇÃO PARA O UPDATE <---
+          await db.query(
+            `UPDATE locais 
+             SET nome = ?, regiao = ?, descricao = ?, imagem = ?, eventos = ?, tipo = ?, local_principal_nome = ? 
+             WHERE id = ?`,
+            [
+              local.nome, 
+              local.regiao || null, // <-- ADICIONE ESTA LINHA
+              local.descricao, 
+              local.imagem, 
+              JSON.stringify(local.eventos || []), 
+              local.tipo || 'principal', 
+              local.local_principal_nome || null, 
+              local.id
+            ]
+          );
+        } else {
+          // ---> AQUI ESTÁ A CORREÇÃO PARA O INSERT (NOVO LOCAL) <---
+          const [result] = await db.query(
+            `INSERT INTO locais 
+             (mundo_id, nome, regiao, descricao, imagem, eventos, tipo, local_principal_nome) 
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              mundoId, 
+              local.nome, 
+              local.regiao || null, // <-- ADICIONE ESTA LINHA
+              local.descricao, 
+              local.imagem, 
+              JSON.stringify(local.eventos || []), 
+              local.tipo || 'principal', 
+              local.local_principal_nome || null
+            ]
+          );
+          local.id = result.insertId;
+        }
+      }
+    }
+
+    res.json({ success: true, message: 'Mundo salvo com sucesso!' });
+  } catch (error) {
+    console.error("Erro ao salvar mundo:", error);
+    res.status(500).json({ error: 'Erro ao salvar o mundo no banco de dados.' });
+  }
+});
+
 // ATUALIZAR MUNDO (O "Sync" que distribui o JSON nas tabelas)
 router.put('/:id', async (req, res) => {
   try {
