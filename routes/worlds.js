@@ -95,34 +95,34 @@ router.put('/:id', async (req, res) => {
   const mundo = req.body;
 
   try {
-    // 1. Atualiza os dados principais do mundo
+    // 1. Atualiza os dados do Mundo
     await db.query(
       'UPDATE mundos SET nome = ?, descricao = ?, capa = ? WHERE id = ?',
       [mundo.nome, mundo.descricao, mundo.capa, mundoId]
     );
 
-    // 2. Atualiza ou insere os Locais e Pontos de Interesse
+    // 2. Atualiza ou Insere os Locais
     if (mundo.locais && mundo.locais.length > 0) {
       for (const local of mundo.locais) {
         if (local.id) {
-          // ---> AQUI ESTÁ A CORREÇÃO PARA O UPDATE <---
+          // Se já tem ID, é um UPDATE
           await db.query(
             `UPDATE locais 
              SET nome = ?, regiao = ?, descricao = ?, imagem = ?, eventos = ?, tipo = ?, local_principal_nome = ? 
              WHERE id = ?`,
             [
               local.nome, 
-              local.regiao || null, // <-- ADICIONE ESTA LINHA
-              local.descricao, 
-              local.imagem, 
-              JSON.stringify(local.eventos || []), 
+              local.regiao || null, 
+              local.descricao || '', 
+              local.imagem || '', 
+              JSON.stringify(local.eventos || []), // Garante que o JSON é uma string
               local.tipo || 'principal', 
               local.local_principal_nome || null, 
               local.id
             ]
           );
         } else {
-          // ---> AQUI ESTÁ A CORREÇÃO PARA O INSERT (NOVO LOCAL) <---
+          // Se não tem ID, é um INSERT (Novo Local ou Ponto de Interesse)
           const [result] = await db.query(
             `INSERT INTO locais 
              (mundo_id, nome, regiao, descricao, imagem, eventos, tipo, local_principal_nome) 
@@ -130,22 +130,27 @@ router.put('/:id', async (req, res) => {
             [
               mundoId, 
               local.nome, 
-              local.regiao || null, // <-- ADICIONE ESTA LINHA
-              local.descricao, 
-              local.imagem, 
+              local.regiao || null, 
+              local.descricao || '', 
+              local.imagem || '', 
               JSON.stringify(local.eventos || []), 
               local.tipo || 'principal', 
               local.local_principal_nome || null
             ]
           );
-          local.id = result.insertId;
+          local.id = result.insertId; // Pega o ID gerado para o front saber
         }
       }
     }
 
+    // 3. Remove locais que foram deletados no front-end
+    // Se o front-end deletar um local, ele não virá na lista `mundo.locais`.
+    // (Opcional: se quiser que o backend apague do banco os locais que o front apagou, pode adicionar a lógica aqui)
+
     res.json({ success: true, message: 'Mundo salvo com sucesso!' });
   } catch (error) {
-    console.error("Erro ao salvar mundo:", error);
+    // AQUI está o segredo para você ver o erro no terminal:
+    console.error("ERRO AO SALVAR MUNDO:", error); 
     res.status(500).json({ error: 'Erro ao salvar o mundo no banco de dados.' });
   }
 });
