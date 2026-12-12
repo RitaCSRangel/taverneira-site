@@ -304,6 +304,26 @@ function addDivida() { const desc = document.getElementById('div-desc').value.tr
 function removerLista(tipo, index) { charEditando[tipo].splice(index, 1); renderListasPersonagemCampanha(); }
 function mudarParaEdicao() { fecharVisualPersonagem(); editarPersonagemCampanha(charIndexAtual); }
 
+function excluirPersonagemCampanha(index) {
+  if (index === undefined || index === null || index < 0) return;
+  
+  if (!confirm('Tem certeza que deseja excluir este personagem? Ele será removido permanentemente.')) return;
+  
+  // Remove o personagem do array do mundo atual
+  mundoAtual.personagens.splice(index, 1);
+  
+  // Fecha o modal de visualização caso ele esteja aberto
+  if (typeof fecharVisualPersonagem === 'function') {
+    fecharVisualPersonagem();
+  }
+  
+  // Salva no banco de dados e atualiza a interface
+  salvarMundo();
+  renderizarAbaMundo();
+  
+  toast('Personagem excluído com sucesso!', 'success');
+}
+
 function getHTMLArcos() {
   const arcos = campanhaAtual.arcos || [];
   return `
