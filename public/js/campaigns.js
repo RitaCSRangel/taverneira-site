@@ -13,6 +13,21 @@ let filtroPrioridade = 'todas';
 let filtroNivel = 'todos';
 let ordenacaoQuest = 'nome';
 
+function buscarComFoco(inputId, variavel, valor) {
+  window[variavel] = valor;
+  renderizarAbaMundo();
+  setTimeout(() => {
+    const el = document.getElementById(inputId);
+    if (el) {
+      el.focus();
+      // Coloca o cursor no final do texto
+      if (el.setSelectionRange) {
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    }
+  }, 10);
+}
+
 function formatarData(dataStr) {
   if (!dataStr) return 'Não definida';
   const apenasData = dataStr.split('T')[0]; 
@@ -267,7 +282,6 @@ function editarDataInicio() {
 function getHTMLPersonagensCampanha() {
   let personagens = mundoAtual.personagens || [];
   
-  // Filtro de Busca
   if (buscaPersonagem) {
     const termo = buscaPersonagem.toLowerCase();
     personagens = personagens.filter(p => 
@@ -283,7 +297,8 @@ function getHTMLPersonagensCampanha() {
       
       <div class="flex flex-col md:flex-row gap-3 w-full max-w-2xl justify-end">
         <div class="flex-1 relative">
-          <input type="text" oninput="buscaPersonagem = this.value; renderizarAbaMundo()" value="${buscaPersonagem}" 
+          <!-- ALTERAÇÃO AQUI: id e chamada da função buscarComFoco -->
+          <input type="text" id="busca-personagem" oninput="buscarComFoco('busca-personagem', 'buscaPersonagem', this.value)" value="${buscaPersonagem}" 
             placeholder="Buscar por nome, função ou objetivo..." 
             class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 text-sm">
         </div>
@@ -551,7 +566,8 @@ function getHTMLQuests() {
   return `
     <div class="flex flex-col md:flex-row gap-4 mb-6">
       <div class="flex-1 relative">
-        <input type="text" oninput="buscaQuest = this.value; renderizarAbaMundo()" value="${buscaQuest}" 
+        <!-- ALTERAÇÃO AQUI: id e chamada da função buscarComFoco -->
+        <input type="text" id="busca-quest" oninput="buscarComFoco('busca-quest', 'buscaQuest', this.value)" value="${buscaQuest}" 
           placeholder="Buscar quest por nome, objetivo ou arco..." 
           class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
       </div>
