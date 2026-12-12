@@ -389,16 +389,23 @@ function editarLocal(index = -1) {
   
   if (isNovo) {
     localEditando = { 
-      nome:'', regiao:'', descricao:'', eventos:[], personagens:[], locaisInteresse:[], faccoes:[], lendas:[], imagem:'' 
+      nome:'', regiao:'', descricao:'', eventos:[], personagens:[], locaisInteresse:[], faccoes:[], lendas:[], imagem:'', tipo: 'principal' 
     };
   } else {
     localEditando = JSON.parse(JSON.stringify(mundoAtual.locais[index]));
     ['eventos', 'personagens', 'locaisInteresse', 'faccoes', 'lendas'].forEach(k => { 
       if (!localEditando[k]) localEditando[k] = []; 
     });
+
+    // NOVO: Carrega os Pontos de Interesse deste local principal
+    if (localEditando.tipo !== 'ponto_interesse') {
+      localEditando._pois = JSON.parse(JSON.stringify(
+        mundoAtual.locais.filter(l => l.tipo === 'ponto_interesse' && l.local_principal_nome === localEditando.nome)
+      ));
+    }
   }
 
-  const outrosLocais = (mundoAtual.locais || []).filter((l, i) => i !== index);
+  const outrosLocais = (mundoAtual.locais || []).filter((l, i) => i !== index && l.tipo !== 'ponto_interesse');
 
   const html = `
     <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
@@ -441,6 +448,18 @@ function editarLocal(index = -1) {
       </div>
     </div>
 
+    ${localEditando.tipo !== 'ponto_interesse' ? `
+    <!-- NOVA SEÇÃO DE PONTOS DE INTERESSE -->
+    <div class="mt-6 border-t border-white/10 pt-4">
+      <h3 class="text-sm font-serif text-blue-400 mb-3">Pontos de Interesse</h3>
+      <div id="lista-pois" class="mb-3 space-y-2"></div>
+      <div class="flex gap-2">
+        <input type="text" id="poi-nome" placeholder="Nome do Ponto de Interesse..." class="flex-1 bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500">
+        <button onclick="addPOI()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg">+</button>
+      </div>
+    </div>
+    ` : ''}
+
     <div class="border-t border-white/10 pt-4 mt-6 mb-2">
       <h3 class="text-sm font-serif text-blue-400 mb-3">Conexões</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -464,8 +483,31 @@ function editarLocal(index = -1) {
     localEditando.lendas = getSelectedValues('l-conn-lendas');
 
     if (!mundoAtual.locais) mundoAtual.locais = [];
-    if (isNovo) mundoAtual.locais.push(localEditando);
-    else mundoAtual.locais[index] = localEditando;
+    
+    // Lógica para salvar o Local Principal e sincronizar os POIs
+    if (isNovo) {
+      mundoAtual.locais.push(localEditando);
+    } else {
+      mundoAtual.locais[index] = localEditando;
+    }
+
+    // Atualiza os Pontos de Interesse no array global
+    if (localEditando.tipo !== 'ponto_interesse') {
+      // Remove os POIs antigos deste local do array principal
+      mundoAtual.locais = mundoAtual.locais.filter(l => !(l.tipo === 'ponto_interesse' && l.local_principal_nome === localEditando.nome));
+      
+      // Adiciona os POIs novos/atualizados de volta
+      if (localEditando._pois && localEditando._pois.length > 0) {
+        localEditando._pois.forEach(poi => {
+          // Garante que o POI aponte para o nome correto (caso o nome do local tenha mudado)
+          poi.local_principal_nome = localEditando.nome; 
+          if (!poi.id) poi.id = Date.now() + Math.random().toString(36).substr(2, 9);
+          mundoAtual.locais.push(poi);
+        });
+      }
+    }
+    
+    delete localEditando._pois; // Limpa a variável temporária
 
     salvarMundo();
     fecharModal();
@@ -474,7 +516,48 @@ function editarLocal(index = -1) {
 
   setTimeout(() => {
     renderEventosLocal();
+    if (localEditando.tipo !== 'ponto_interesse') renderPOIs();
   }, 30);
+}
+
+// --- FUNÇÕES AUXILIARES PARA OS PONTOS DE INTERESSE ---
+function addPOI() {
+  const input = document.getElementById('poi-nome');
+  const nome = input.value.trim();
+  if (!nome) return;
+  
+  if (!localEditando._pois) localEditando._pois = [];
+  
+  // Cria um objeto de local básico para o POI
+  localEditando._pois.push({
+    nome: nome,
+    tipo: 'ponto_interesse',
+    local_principal_nome: localEditando.nome,
+    descricao: '',
+    imagem: '',
+    eventos: [],
+    personagens: [],
+    locaisInteresse: [],
+    faccoes: [],
+    lendas: []
+  });
+  
+  input.value = '';
+  renderPOIs();
+}
+
+function renderPOIs() {
+  const div = document.getElementById('lista-pois');
+  if (!div) return;
+  
+  if (!localEditando._pois) localEditando._pois = [];
+  
+  div.innerHTML = localEditando._pois.map((poi, i) => `
+    <div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white">
+      <span>${poi.nome}</span>
+      <button onclick="localEditando._pois.splice(${i}, 1); renderPOIs()" class="text-red-400 hover:text-red-300 font-bold ml-2" title="Remover Ponto de Interesse">X</button>
+    </div>
+  `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum ponto de interesse adicionado.</span>';
 }
 
 async function uploadImgTempLocal(input) {
