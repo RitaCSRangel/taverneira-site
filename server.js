@@ -6,8 +6,10 @@ const config = require('./config');
 const { db } = require('./utils/db');
 
 const app = express();
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+
+// Aumenta o limite do bodyParser para aceitar payloads maiores (ex: 10MB)
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 const SESSION_DIR = path.join(DATA_DIR, 'sessions');
@@ -23,6 +25,10 @@ app.use(session({
 }));
 
 app.get('/health', (req, res) => res.status(200).json({ status: 'ok' }));
+
+// Compressão gzip para payloads grandes
+const compression = require('compression');
+app.use(compression());
 
 app.use('/auth', require('./routes/auth'));
 app.use('/api', require('./routes/api'));
