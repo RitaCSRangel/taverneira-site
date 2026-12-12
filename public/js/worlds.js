@@ -606,8 +606,6 @@ function renderEventosLocal() {
 // ABA: FACÇÕES
 // ==========================================
 function renderFaccoes(c) {
-  const fallbackImg = 'https://images.unsplash.com/photo-1594122230689-45899d9e6f69?q=80&w=400&auto=format&fit=crop';
-
   c.innerHTML = `
     <div class="flex justify-between items-center mb-6">
       <h3 class="text-lg font-serif text-white">Facções</h3>
@@ -617,12 +615,13 @@ function renderFaccoes(c) {
       ${mundoAtual.faccoes.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma facção criada.</p>' : ''}
       
       ${mundoAtual.faccoes.map((f, i) => `
-        <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualFaccao(${i})" oncontextmenu="abrirMenuContexto(event, 'faccao', ${i})">
-          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${f.imagem || fallbackImg}');"></div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
-          <div class="absolute inset-0 p-5 flex flex-col justify-end">
-            <h4 class="font-serif text-2xl text-white drop-shadow-md">${f.nome}</h4>
-            <p class="text-xs text-[#cbd5e1] line-clamp-2 mt-2">${f.descricao || 'Sem descrição...'}</p>
+        <div class="relative group p-6 rounded-xl cursor-pointer shadow-lg border border-white/10 hover:border-purple-500/50 bg-black/40 hover:bg-white/5 transition-all duration-300 flex flex-col justify-between min-h-[140px]" onclick="abrirVisualFaccao(${i})" oncontextmenu="abrirMenuContexto(event, 'faccao', ${i})">
+          <div>
+            <h4 class="font-serif text-2xl text-white drop-shadow-md mb-2 group-hover:text-purple-400 transition-colors">${f.nome}</h4>
+            <p class="text-sm text-[#94a3b8] line-clamp-3">${f.descricao || 'Sem descrição...'}</p>
+          </div>
+          <div class="mt-4">
+            <span class="text-[10px] bg-purple-900/40 text-purple-300 border border-purple-800/50 px-2 py-1 rounded-md uppercase font-bold tracking-wider">Facção</span>
           </div>
         </div>
       `).join('')}
@@ -1030,7 +1029,6 @@ function renderCampanhasMundo(c) {
     return;
   }
 
-  const fallbackImg = 'https://images.unsplash.com/photo-1543722530-d2c3201371e7?q=80&w=400&auto=format&fit=crop';
   const campanhas = mundoAtual.campanhas || [];
 
   c.innerHTML = `
@@ -1043,12 +1041,13 @@ function renderCampanhasMundo(c) {
       ${campanhas.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma campanha criada.</p>' : ''}
       
       ${campanhas.map((cp, i) => `
-        <div class="relative group h-56 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirCampanhaMundo(${i})" oncontextmenu="abrirMenuContexto(event, 'campanha', ${i})">
-          <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${cp.capa || fallbackImg}');"></div>
-          <div class="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-black/10"></div>
-          <div class="absolute inset-0 p-6 flex flex-col justify-end">
-            <h3 class="font-serif text-2xl text-white mb-2 leading-tight drop-shadow-md">${cp.nome}</h3>
-            <p class="text-sm text-[#cbd5e1] line-clamp-2 drop-shadow">${cp.descricao || 'Nenhuma descrição fornecida.'}</p>
+        <div class="relative group p-6 rounded-xl cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 bg-black/40 hover:bg-white/5 transition-all duration-300 flex flex-col justify-between min-h-[160px]" onclick="abrirCampanhaMundo(${i})" oncontextmenu="abrirMenuContexto(event, 'campanha', ${i})">
+          <div>
+            <h3 class="font-serif text-2xl text-white mb-2 leading-tight drop-shadow-md group-hover:text-blue-400 transition-colors">${cp.nome}</h3>
+            <p class="text-sm text-[#94a3b8] line-clamp-3">${cp.descricao || 'Nenhuma descrição fornecida.'}</p>
+          </div>
+          <div class="mt-4">
+            <span class="text-[10px] bg-blue-900/40 text-blue-300 border border-blue-800/50 px-2 py-1 rounded-md uppercase font-bold tracking-wider">Campanha</span>
           </div>
         </div>
       `).join('')}
