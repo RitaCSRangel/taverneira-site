@@ -414,15 +414,13 @@ function editarLocal(index = -1) {
       if (!localEditando[k]) localEditando[k] = []; 
     });
 
-    // NOVO: Carrega os Pontos de Interesse deste local principal
+    // Carrega os Pontos de Interesse deste local principal
     if (localEditando.tipo !== 'ponto_interesse') {
       localEditando._pois = JSON.parse(JSON.stringify(
         mundoAtual.locais.filter(l => l.tipo === 'ponto_interesse' && l.local_principal_nome === localEditando.nome)
       ));
     }
   }
-
-  const outrosLocais = (mundoAtual.locais || []).filter((l, i) => i !== index && l.tipo !== 'ponto_interesse');
 
   const html = `
     <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
@@ -466,7 +464,7 @@ function editarLocal(index = -1) {
     </div>
 
     ${localEditando.tipo !== 'ponto_interesse' ? `
-    <!-- NOVA SEÇÃO DE PONTOS DE INTERESSE -->
+    <!-- SEÇÃO DE PONTOS DE INTERESSE -->
     <div class="mt-6 border-t border-white/10 pt-4">
       <h3 class="text-sm font-serif text-blue-400 mb-3">Pontos de Interesse</h3>
       <div id="lista-pois" class="mb-3 space-y-2"></div>
@@ -481,7 +479,6 @@ function editarLocal(index = -1) {
       <h3 class="text-sm font-serif text-blue-400 mb-3">Conexões</h3>
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         ${renderBadgeSelect('l-conn-personagens', 'Personagens', mundoAtual.personagens, localEditando.personagens)}
-        ${renderBadgeSelect('l-conn-locais', 'Locais de Interesse', outrosLocais, localEditando.locaisInteresse)}
         ${renderBadgeSelect('l-conn-faccoes', 'Facções', mundoAtual.faccoes, localEditando.faccoes)}
         ${renderBadgeSelect('l-conn-lendas', 'Lendas', mundoAtual.lendas, localEditando.lendas)}
       </div>
@@ -495,28 +492,23 @@ function editarLocal(index = -1) {
     localEditando.imagem = document.getElementById('l-img-url').value;
     
     localEditando.personagens = getSelectedValues('l-conn-personagens');
-    localEditando.locaisInteresse = getSelectedValues('l-conn-locais');
     localEditando.faccoes = getSelectedValues('l-conn-faccoes');
     localEditando.lendas = getSelectedValues('l-conn-lendas');
+    // A linha de locaisInteresse foi removida daqui
 
     if (!mundoAtual.locais) mundoAtual.locais = [];
     
-    // Lógica para salvar o Local Principal e sincronizar os POIs
     if (isNovo) {
       mundoAtual.locais.push(localEditando);
     } else {
       mundoAtual.locais[index] = localEditando;
     }
 
-    // Atualiza os Pontos de Interesse no array global
     if (localEditando.tipo !== 'ponto_interesse') {
-      // Remove os POIs antigos deste local do array principal
       mundoAtual.locais = mundoAtual.locais.filter(l => !(l.tipo === 'ponto_interesse' && l.local_principal_nome === localEditando.nome));
       
-      // Adiciona os POIs novos/atualizados de volta
       if (localEditando._pois && localEditando._pois.length > 0) {
         localEditando._pois.forEach(poi => {
-          // Garante que o POI aponte para o nome correto (caso o nome do local tenha mudado)
           poi.local_principal_nome = localEditando.nome; 
           if (!poi.id) poi.id = Date.now() + Math.random().toString(36).substr(2, 9);
           mundoAtual.locais.push(poi);
@@ -524,7 +516,7 @@ function editarLocal(index = -1) {
       }
     }
     
-    delete localEditando._pois; // Limpa a variável temporária
+    delete localEditando._pois;
 
     salvarMundo();
     fecharModal();
