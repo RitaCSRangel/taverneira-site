@@ -246,18 +246,26 @@ function getHTMLPersonagensCampanha() {
       ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-5">Nenhum personagem criado.</p>' : ''}
       
       ${personagens.map((p, i) => `
-        <div class="relative group h-52 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${i})" oncontextmenu="abrirMenuContexto(event, 'personagem', ${i})">
+        <!-- Altura do card aumentada de h-52 para h-60 -->
+        <div class="relative group h-60 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${i})" oncontextmenu="abrirMenuContexto(event, 'personagem', ${i})">
           ${p.imagem ? `<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${p.imagem}');"></div>` : ''}
-          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent"></div>
-          <div class="absolute inset-0 p-3 flex flex-col justify-end">
+          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent"></div>
+          <div class="absolute inset-0 p-4 flex flex-col justify-end">
+            
             <h4 class="font-serif text-lg text-white drop-shadow-md truncate">${p.nome}</h4>
+            
             ${p.funcao ? `<p class="text-[10px] text-amber-400 font-bold uppercase tracking-widest truncate mt-0.5">${p.funcao}</p>` : ''}
-            <p class="text-[11px] text-blue-300 font-medium mt-0.5 truncate">Objetivo: ${p.objetivo || 'Desconhecido'}</p>
-            <div class="flex flex-wrap gap-1 mt-2">
+            
+            <!-- line-clamp-2 para exibir até 2 linhas do objetivo -->
+            <p class="text-[11px] text-blue-300 font-medium mt-1.5 line-clamp-2 leading-tight">Objetivo: ${p.objetivo || 'Desconhecido'}</p>
+            
+            <!-- Relações reduzidas -->
+            <div class="flex flex-wrap gap-1 mt-2.5">
               ${(p.relacoes || []).slice(0, 1).map(r => `<span class="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-white border border-white/20 whitespace-nowrap truncate max-w-full">${r.alvo}</span>`).join('')}
               ${(p.relacoes || []).length > 1 ? `<span class="text-[9px] text-[#94a3b8]">+${p.relacoes.length - 1}</span>` : ''}
               ${!(p.relacoes && p.relacoes.length > 0) ? `<span class="text-[9px] text-[#94a3b8] italic">Sem relações</span>` : ''}
             </div>
+            
           </div>
         </div>
       `).join('')}
