@@ -280,6 +280,29 @@ function editarDataInicio() {
 // ABA: PERSONAGENS (COM BUSCA)
 // ==========================================
 function getHTMLPersonagensCampanha() {
+  return `
+    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6" style="padding-right: 40px;">
+      <h3 class="text-lg font-serif text-white shrink-0">Todos os Personagens</h3>
+      
+      <div class="flex flex-col md:flex-row gap-3 w-full max-w-2xl justify-end">
+        <div class="flex-1 relative">
+          <input type="text" id="input-busca-personagem" oninput="atualizarListaPersonagens()" value="${buscaPersonagem}" 
+            placeholder="Buscar por nome, função ou objetivo..." 
+            class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 text-sm">
+        </div>
+        <div class="flex gap-2 shrink-0">
+          <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2.5 px-4 rounded-lg transition shadow-lg shadow-emerald-900/50" onclick="abrirGeradorNPC()">Gerar NPC</button>
+          <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2.5 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button>
+        </div>
+      </div>
+    </div>    
+    
+    <div id="lista-personagens-container" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" style="padding-right: 40px;">
+      ${gerarHTMLListaPersonagens()}
+    </div>`;
+}
+
+function gerarHTMLListaPersonagens() {
   let personagens = mundoAtual.personagens || [];
   
   if (buscaPersonagem) {
@@ -291,55 +314,41 @@ function getHTMLPersonagensCampanha() {
     );
   }
 
-  return `
-    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6" style="padding-right: 40px;">
-      <h3 class="text-lg font-serif text-white shrink-0">Todos os Personagens</h3>
-      
-      <div class="flex flex-col md:flex-row gap-3 w-full max-w-2xl justify-end">
-        <div class="flex-1 relative">
-          <!-- ALTERAÇÃO AQUI: id e chamada da função buscarComFoco -->
-          <input type="text" id="busca-personagem" oninput="buscarComFoco('busca-personagem', 'buscaPersonagem', this.value)" value="${buscaPersonagem}" 
-            placeholder="Buscar por nome, função ou objetivo..." 
-            class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 text-sm">
+  return personagens.map((p) => {
+    const realIndex = mundoAtual.personagens.findIndex(orig => orig.nome === p.nome && orig.imagem === p.imagem);
+    return `
+    <div class="relative group h-60 rounded-xl overflow-hidden cursor-pointer shadow-lg border ${(p.is_jogador == 1 || p.is_jogador === true || p.is_jogador === '1') ? 'border-emerald-500/50' : 'border-white/10'} hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${realIndex})" oncontextmenu="abrirMenuContexto(event, 'personagem', ${realIndex})">
+      ${p.imagem ? `<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${p.imagem}');"></div>` : ''}
+      <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent"></div>
+      <div class="absolute inset-0 p-4 flex flex-col justify-end">
+        
+        <div class="flex items-center gap-2 mb-1">
+          <h4 class="font-serif text-lg text-white drop-shadow-md truncate">${p.nome}</h4>
+          ${(p.is_jogador == 1 || p.is_jogador === true || p.is_jogador === '1') ? '<span class="text-[8px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0 shadow-lg shadow-emerald-900/50">Jogador</span>' : ''}
         </div>
-        <div class="flex gap-2 shrink-0">
-          <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2.5 px-4 rounded-lg transition shadow-lg shadow-emerald-900/50" onclick="abrirGeradorNPC()">Gerar NPC</button>
-          <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2.5 px-4 rounded-lg transition" onclick="editarPersonagemCampanha()">+ Novo Personagem</button>
+        
+        ${p.funcao ? `<p class="text-[10px] text-amber-400 font-bold uppercase tracking-widest truncate mt-0.5">${p.funcao}</p>` : ''}
+        
+        <p class="text-[11px] text-blue-300 font-medium mt-1.5 line-clamp-2 leading-tight">Objetivo: ${p.objetivo || 'Desconhecido'}</p>
+        
+        <div class="flex flex-wrap gap-1 mt-2.5">
+          ${(p.relacoes || []).slice(0, 1).map(r => `<span class="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-white border border-white/20 whitespace-nowrap truncate max-w-full">${r.alvo}</span>`).join('')}
+          ${(p.relacoes || []).length > 1 ? `<span class="text-[9px] text-[#94a3b8]">+${p.relacoes.length - 1}</span>` : ''}
+          ${!(p.relacoes && p.relacoes.length > 0) ? `<span class="text-[9px] text-[#94a3b8] italic">Sem relações</span>` : ''}
         </div>
+        
       </div>
-    </div>    
-    
-    <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4" style="padding-right: 40px;">
-      ${personagens.length === 0 ? '<p class="text-[#94a3b8] italic text-sm col-span-full text-center py-8">Nenhum personagem encontrado.</p>' : ''}
-      
-      ${personagens.map((p) => {
-        const realIndex = mundoAtual.personagens.findIndex(orig => orig.nome === p.nome && orig.imagem === p.imagem);
-        return `
-        <div class="relative group h-60 rounded-xl overflow-hidden cursor-pointer shadow-lg border ${(p.is_jogador == 1 || p.is_jogador === true || p.is_jogador === '1') ? 'border-emerald-500/50' : 'border-white/10'} hover:border-blue-500/50 transition-all duration-300 bg-black/40" onclick="abrirVisualPersonagemCampanha(${realIndex})" oncontextmenu="abrirMenuContexto(event, 'personagem', ${realIndex})">
-          ${p.imagem ? `<div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${p.imagem}');"></div>` : ''}
-          <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent"></div>
-          <div class="absolute inset-0 p-4 flex flex-col justify-end">
-            
-            <div class="flex items-center gap-2 mb-1">
-              <h4 class="font-serif text-lg text-white drop-shadow-md truncate">${p.nome}</h4>
-              ${(p.is_jogador == 1 || p.is_jogador === true || p.is_jogador === '1') ? '<span class="text-[8px] bg-emerald-600 text-white px-1.5 py-0.5 rounded font-bold uppercase tracking-wider shrink-0 shadow-lg shadow-emerald-900/50">Jogador</span>' : ''}
-            </div>
-            
-            ${p.funcao ? `<p class="text-[10px] text-amber-400 font-bold uppercase tracking-widest truncate mt-0.5">${p.funcao}</p>` : ''}
-            
-            <p class="text-[11px] text-blue-300 font-medium mt-1.5 line-clamp-2 leading-tight">Objetivo: ${p.objetivo || 'Desconhecido'}</p>
-            
-            <div class="flex flex-wrap gap-1 mt-2.5">
-              ${(p.relacoes || []).slice(0, 1).map(r => `<span class="text-[9px] bg-white/10 px-1.5 py-0.5 rounded text-white border border-white/20 whitespace-nowrap truncate max-w-full">${r.alvo}</span>`).join('')}
-              ${(p.relacoes || []).length > 1 ? `<span class="text-[9px] text-[#94a3b8]">+${p.relacoes.length - 1}</span>` : ''}
-              ${!(p.relacoes && p.relacoes.length > 0) ? `<span class="text-[9px] text-[#94a3b8] italic">Sem relações</span>` : ''}
-            </div>
-            
-          </div>
-        </div>
-      `}).join('')}
-    </div>`;
+    </div>
+  `}).join('') || '<p class="text-[#94a3b8] italic text-sm col-span-full text-center py-8">Nenhum personagem encontrado.</p>';
 }
+
+window.atualizarListaPersonagens = function() {
+  const input = document.getElementById('input-busca-personagem');
+  if (input) buscaPersonagem = input.value;
+  
+  const container = document.getElementById('lista-personagens-container');
+  if (container) container.innerHTML = gerarHTMLListaPersonagens();
+};
 
 function fecharVisualPersonagem() {
   const el = document.getElementById('modal-view-personagem');
@@ -525,14 +534,50 @@ function removerQuestVisual(qIndex) {
 // ABA: QUESTS (COM BUSCA)
 // ==========================================
 function getHTMLQuests() {
+  const niveisUnicos = [...new Set((campanhaAtual.arcos || []).flatMap(ar => (ar.quests || []).map(q => q.nivel)).filter(n => n))].sort((a,b) => a-b);
+
+  return `
+    <div class="flex flex-col md:flex-row gap-4 mb-6">
+      <div class="flex-1 relative">
+        <input type="text" id="input-busca-quest" oninput="atualizarListaQuests()" value="${buscaQuest}" 
+          placeholder="Buscar quest por nome, objetivo ou arco..." 
+          class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+      </div>
+      
+      ${campanhaAtual.temNivel ? `
+      <select onchange="filtroNivel = this.value; atualizarListaQuests()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+        <option value="todos" ${filtroNivel === 'todos' ? 'selected' : ''}>Todos os Níveis</option>
+        ${niveisUnicos.map(n => `<option value="${n}" ${filtroNivel == n ? 'selected' : ''}>Nível ${n}</option>`).join('')}
+      </select>` : ''}
+
+      <select onchange="filtroPrioridade = this.value; atualizarListaQuests()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+        <option value="todas" ${filtroPrioridade === 'todas' ? 'selected' : ''}>Todas as Prioridades</option>
+        <option value="muito_alta" ${filtroPrioridade === 'muito_alta' ? 'selected' : ''}>Muito Alta</option>
+        <option value="alta" ${filtroPrioridade === 'alta' ? 'selected' : ''}>Alta</option>
+        <option value="media" ${filtroPrioridade === 'media' ? 'selected' : ''}>Média</option>
+        <option value="baixa" ${filtroPrioridade === 'baixa' ? 'selected' : ''}>Baixa</option>
+      </select>
+      
+      <select onchange="ordenacaoQuest = this.value; atualizarListaQuests()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
+        <option value="nome" ${ordenacaoQuest === 'nome' ? 'selected' : ''}>Ordem Alfabética</option>
+        <option value="prioridade" ${ordenacaoQuest === 'prioridade' ? 'selected' : ''}>Por Prioridade</option>
+        ${campanhaAtual.temNivel ? `<option value="nivel" ${ordenacaoQuest === 'nivel' ? 'selected' : ''}>Por Nível</option>` : ''}
+      </select>
+    </div>
+
+    <div id="lista-quests-container" class="space-y-3">
+      ${gerarHTMLListaQuests()}
+    </div>
+  `;
+}
+
+function gerarHTMLListaQuests() {
   let allQuests = [];
   (campanhaAtual.arcos || []).forEach((ar, arIndex) => {
     (ar.quests || []).forEach((q, qIndex) => {
       allQuests.push({ ...q, arIndex, qIndex, arcoNome: ar.nome });
     });
   });
-
-  const niveisUnicos = [...new Set(allQuests.map(q => q.nivel).filter(n => n))].sort((a,b) => a-b);
 
   if (filtroPrioridade !== 'todas') allQuests = allQuests.filter(q => q.prioridade === filtroPrioridade);
   if (filtroNivel !== 'todos') allQuests = allQuests.filter(q => q.nivel == filtroNivel);
@@ -563,53 +608,28 @@ function getHTMLQuests() {
     return '<span class="text-[9px] bg-blue-900/40 text-blue-400 px-2 py-0.5 rounded border border-blue-800 uppercase font-bold">Média</span>';
   };
 
-  return `
-    <div class="flex flex-col md:flex-row gap-4 mb-6">
-      <div class="flex-1 relative">
-        <!-- ALTERAÇÃO AQUI: id e chamada da função buscarComFoco -->
-        <input type="text" id="busca-quest" oninput="buscarComFoco('busca-quest', 'buscaQuest', this.value)" value="${buscaQuest}" 
-          placeholder="Buscar quest por nome, objetivo ou arco..." 
-          class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
-      </div>
-      
-      ${campanhaAtual.temNivel ? `
-      <select onchange="filtroNivel = this.value; renderizarAbaMundo()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
-        <option value="todos" ${filtroNivel === 'todos' ? 'selected' : ''}>Todos os Níveis</option>
-        ${niveisUnicos.map(n => `<option value="${n}" ${filtroNivel == n ? 'selected' : ''}>Nível ${n}</option>`).join('')}
-      </select>` : ''}
-
-      <select onchange="filtroPrioridade = this.value; renderizarAbaMundo()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
-        <option value="todas" ${filtroPrioridade === 'todas' ? 'selected' : ''}>Todas as Prioridades</option>
-        <option value="muito_alta" ${filtroPrioridade === 'muito_alta' ? 'selected' : ''}>Muito Alta</option>
-        <option value="alta" ${filtroPrioridade === 'alta' ? 'selected' : ''}>Alta</option>
-        <option value="media" ${filtroPrioridade === 'media' ? 'selected' : ''}>Média</option>
-        <option value="baixa" ${filtroPrioridade === 'baixa' ? 'selected' : ''}>Baixa</option>
-      </select>
-      
-      <select onchange="ordenacaoQuest = this.value; renderizarAbaMundo()" class="bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500">
-        <option value="nome" ${ordenacaoQuest === 'nome' ? 'selected' : ''}>Ordem Alfabética</option>
-        <option value="prioridade" ${ordenacaoQuest === 'prioridade' ? 'selected' : ''}>Por Prioridade</option>
-        ${campanhaAtual.temNivel ? `<option value="nivel" ${ordenacaoQuest === 'nivel' ? 'selected' : ''}>Por Nível</option>` : ''}
-      </select>
-    </div>
-
-    <div class="space-y-3">
-      ${allQuests.map(q => `
-        <div class="bg-black/20 p-4 rounded-xl border border-white/5 hover:border-blue-500/30 transition cursor-pointer group flex flex-col gap-2" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})">
-          <div class="flex justify-between items-start gap-3">
-            <div class="flex items-center gap-3 flex-wrap">
-              <h4 class="text-lg font-serif text-white group-hover:text-blue-400 transition">${q.nome}</h4>
-              ${getPriorityBadge(q.prioridade)}
-              ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-2 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
-              <span class="text-[9px] bg-white/5 text-[#94a3b8] px-2 py-0.5 rounded border border-white/10 uppercase font-bold">${q.arcoNome}</span>
-            </div>
-          </div>
-          <p class="text-sm text-[#94a3b8] line-clamp-2">${q.objetivoGeral || 'Sem objetivo definido.'}</p>
+  return allQuests.map(q => `
+    <div class="bg-black/20 p-4 rounded-xl border border-white/5 hover:border-blue-500/30 transition cursor-pointer group flex flex-col gap-2" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})">
+      <div class="flex justify-between items-start gap-3">
+        <div class="flex items-center gap-3 flex-wrap">
+          <h4 class="text-lg font-serif text-white group-hover:text-blue-400 transition">${q.nome}</h4>
+          ${getPriorityBadge(q.prioridade)}
+          ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-2 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
+          <span class="text-[9px] bg-white/5 text-[#94a3b8] px-2 py-0.5 rounded border border-white/10 uppercase font-bold">${q.arcoNome}</span>
         </div>
-      `).join('') || '<p class="text-[#94a3b8] italic text-center py-8">Nenhuma quest encontrada com esses filtros.</p>'}
+      </div>
+      <p class="text-sm text-[#94a3b8] line-clamp-2">${q.objetivoGeral || 'Sem objetivo definido.'}</p>
     </div>
-  `;
+  `).join('') || '<p class="text-[#94a3b8] italic text-center py-8">Nenhuma quest encontrada com esses filtros.</p>';
 }
+
+window.atualizarListaQuests = function() {
+  const input = document.getElementById('input-busca-quest');
+  if (input) buscaQuest = input.value;
+  
+  const container = document.getElementById('lista-quests-container');
+  if (container) container.innerHTML = gerarHTMLListaQuests();
+};
 
 function editarQuest(arIndex, qIndex = -1) {
   const isNovo = qIndex === -1;
