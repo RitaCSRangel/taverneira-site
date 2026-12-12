@@ -53,7 +53,7 @@ const db = {
       const [rows] = await conn.execute('SELECT bolsinha FROM jogadores WHERE id = ? FOR UPDATE', [id]);
       let novoSaldo = rows[0].bolsinha + (tipo === 'add' ? valor : -valor);
       if (novoSaldo < 0) novoSaldo = 0;
-      
+
       await conn.execute('UPDATE jogadores SET bolsinha = ? WHERE id = ?', [novoSaldo, id]);
       await conn.execute('INSERT INTO transacoes (jogador_id, tipo, descricao, valor, saldo) VALUES (?, ?, ?, ?, ?)', [id, tipo, descricao, valor, novoSaldo]);
       await conn.commit();
@@ -118,7 +118,7 @@ const db = {
   getMundoCompleto: async (mundoId) => {
     const [mRows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [mundoId]);
     if (mRows.length === 0) return null;
-    
+
     const mundo = mRows[0];
     mundo.mapa = typeof mundo.mapa === 'string' ? JSON.parse(mundo.mapa) : mundo.mapa || { imagem: "", pins: [] };
     mundo.linhaTempo = typeof mundo.linhaTempo === 'string' ? JSON.parse(mundo.linhaTempo) : mundo.linhaTempo || [];
@@ -141,7 +141,7 @@ const db = {
       camp.temNivel = camp.tem_nivel === 1;
       camp.dataInicio = camp.data_inicio;
       if (!camp.capa && camp.imagem) camp.capa = camp.imagem; // Correção de imagem
-      
+
       const [arcos] = await pool.execute('SELECT * FROM arcos WHERE campanha_id = ?', [camp.id]);
       camp.arcos = [];
 
@@ -158,7 +158,7 @@ const db = {
           // TRADUZINDO OS NOMES DO BANCO PARA O FRONTEND
           q.objetivoGeral = q.objetivo_geral;
           q.dataPrevista = q.data_prevista;
-          
+
           q.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
           const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM quests_conexoes WHERE quest_id = ?', [q.id]);
           conns.forEach(c => { if (q.conexoes[c.tipo]) q.conexoes[c.tipo].push(c.nome_entidade); });
@@ -202,11 +202,11 @@ const db = {
 
       for (let p of (mundoData.personagens || [])) {
         await conn.execute(
-          'INSERT INTO personagens (mundo_id, nome, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-          [mundoId, p.nome, p.funcao || '', p.genero || '', p.raca || '', p.idade || null, p.objetivo || '', p.defeito || '', p.pais || '', p.membros_familia || '', p.memorias_infancia || '', p.estilo_vida || '', p.gostos || '', p.desgostos || '', p.segredo || '', p.historia || '', p.notas || '', p.imagem || '', JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || []), JSON.stringify(p.eventos_marcantes || []), JSON.stringify(p.tracos_positivos || []), JSON.stringify(p.tracos_negativos || [])]
+          'INSERT INTO personagens (mundo_id, nome, is_jogador, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          [mundoId, p.nome, p.is_jogador ? 1 : 0, p.funcao || '', p.genero || '', p.raca || '', p.idade || null, p.objetivo || '', p.defeito || '', p.pais || '', p.membros_familia || '', p.memorias_infancia || '', p.estilo_vida || '', p.gostos || '', p.desgostos || '', p.segredo || '', p.historia || '', p.notas || '', p.imagem || '', JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || []), JSON.stringify(p.eventos_marcantes || []), JSON.stringify(p.tracos_positivos || []), JSON.stringify(p.tracos_negativos || [])]
         );
       }
-      
+
       // === AQUI ESTAVA O ERRO! Adicionado o campo `regiao` no INSERT ===
       for (let l of (mundoData.locais || [])) {
         await conn.execute(
@@ -214,7 +214,7 @@ const db = {
           [mundoId, l.nome, l.regiao || null, l.tipo || 'principal', l.local_principal_nome || null, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
         );
       }
-      
+
       for (let f of (mundoData.faccoes || [])) {
         await conn.execute(
           'INSERT INTO faccoes (mundo_id, nome, descricao, imagem, objetivos) VALUES (?,?,?,?,?)',
