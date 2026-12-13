@@ -54,6 +54,18 @@ function calcularDuracao(inicioStr) {
   return `${anos} ano${anos !== 1 ? 's' : ''} e ${meses} mês${meses !== 1 ? 'es' : ''}`;
 }
 
+function getStatusBadgeClass(status) {
+  if (status === 'completo')     return 'bg-emerald-900/50 text-emerald-400 border border-emerald-800';
+  if (status === 'nao_iniciado') return 'bg-slate-800 text-slate-400 border border-slate-600';
+  return 'bg-amber-900/50 text-amber-400 border border-amber-800';
+}
+
+function getStatusBorderClass(status) {
+  if (status === 'completo')     return 'border-l-emerald-500';
+  if (status === 'nao_iniciado') return 'border-l-slate-500';
+  return 'border-l-amber-500';
+}
+
 function abrirCampanhaMundo(index) {
   campanhaAtual = mundoAtual.campanhas[index];
   campanhaAtual._index = index;
@@ -176,7 +188,7 @@ function getInfoAcessoRapido() {
     if (arcos[i].status === 'completo') continue;
     const quests = arcos[i].quests || [];
     for (let j = 0; j < quests.length; j++) {
-      if (quests[j].status !== 'completo') { questAtiva = { quest: quests[j], arc: arcos[i], arIndex: i, qIndex: j }; break; }
+      if (quests[j].status === 'ativa') { questAtiva = { quest: quests[j], arc: arcos[i], arIndex: i, qIndex: j }; break; }
     }
     if (questAtiva) break;
   }
@@ -401,12 +413,12 @@ function getHTMLArcos() {
     </div>
     <div class="space-y-4">
       ${arcos.map((ar, i) => `
-        <div class="glass p-5 border-l-4 ${ar.status === 'completo' ? 'border-l-emerald-500' : 'border-l-amber-500'} hover:bg-white/5 transition cursor-pointer group" onclick="abrirVisualArco(${i})">
+        <div class="glass p-5 border-l-4 ${getStatusBorderClass(ar.status)} hover:bg-white/5 transition cursor-pointer group" onclick="abrirVisualArco(${i})">
           <div class="flex justify-between items-start mb-2 gap-4 flex-wrap">
             <div class="flex-1 min-w-[200px]">
               <div class="flex items-center gap-3 flex-wrap">
                 <h4 class="font-serif text-white text-xl group-hover:text-blue-400 transition-colors">${ar.nome}</h4>
-                <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ${ar.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800' : 'bg-amber-900/50 text-amber-400 border border-amber-800'}">${ar.status}</span>
+                <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(ar.status)}">${ar.status}</span>
                 ${campanhaAtual.temNivel && ar.nivelMin ? `<span class="text-[10px] bg-purple-900/40 text-purple-400 px-2 py-0.5 rounded border border-purple-800 font-bold">Nível ${ar.nivelMin} - ${ar.nivelMax}</span>` : ''}
                 <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10">${(ar.quests || []).length} quests</span>
                 <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10">${(ar.sessoes || []).length} sessões</span>
@@ -442,6 +454,7 @@ function editarArco(index = -1) {
         <div>
           <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Status</label>
           <select id="ar-status" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+            <option value="nao_iniciado" ${ar.status === 'nao_iniciado' ? 'selected' : ''}>Não Iniciado</option>
             <option value="em andamento" ${ar.status === 'em andamento' ? 'selected' : ''}>Em Andamento</option>
             <option value="completo" ${ar.status === 'completo' ? 'selected' : ''}>Completo</option>
           </select>
@@ -492,7 +505,7 @@ function abrirVisualArco(index) {
   
   const statusEl = document.getElementById('va-status');
   statusEl.textContent = ar.status;
-  statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${ar.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800' : 'bg-amber-900/50 text-amber-400 border border-amber-800'}`;
+  statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(ar.status)}`;
 
   // ADICIONADO O DRAGGABLE E O DATA-ORIGINAL-INDEX
   // Também adicionado o badge de NÍVEL da quest (quando a campanha tem nível)
@@ -501,7 +514,7 @@ function abrirVisualArco(index) {
       <div class="flex-1 pointer-events-none">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-sm font-medium text-white group-hover:text-blue-400">${q.nome}</span>
-          <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${q.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400' : 'bg-amber-900/50 text-amber-400'}">${q.status || 'ativa'}</span>
+          <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${getStatusBadgeClass(q.status)}">${q.status || 'ativa'}</span>
           <span class="text-[9px] bg-blue-900/30 text-blue-300 px-1.5 py-0.5 rounded border border-blue-800/50 uppercase">${q.tipo || 'individual'}</span>
           ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-1.5 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
         </div>
@@ -660,8 +673,8 @@ function editarQuest(arIndex, qIndex = -1) {
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Quest</label><input type="text" id="q-nome" value="${q.nome || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
       
       <div class="grid grid-cols-2 gap-4">
-        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo</label><select id="q-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"><option value="individual" ${q.tipo === 'individual' ? 'selected' : ''}>Individual</option><option value="grupo" ${q.tipo === 'grupo' ? 'selected' : ''}>Grupo</option></select></div>
-        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Status</label><select id="q-status" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"><option value="ativa" ${q.status === 'ativa' ? 'selected' : ''}>Ativa</option><option value="completo" ${q.status === 'completo' ? 'selected' : ''}>Completa</option></select></div>
+        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo</label><select id="q-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"><option value="individual" ${q.tipo === 'individual' ? 'selected' : ''}>Individual</option><option value="grupo" ${q.tipo === 'grupo' ? 'selected' : ''}>Grupo</option><option value="especial" ${q.tipo === 'especial' ? 'selected' : ''}>Especial</option></select></div>
+        <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Status</label><select id="q-status" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"><option value="nao_iniciado" ${q.status === 'nao_iniciado' ? 'selected' : ''}>Não Iniciado</option><option value="ativa" ${q.status === 'ativa' ? 'selected' : ''}>Ativa</option><option value="completo" ${q.status === 'completo' ? 'selected' : ''}>Completa</option></select></div>
       </div>
       
       <div class="grid grid-cols-2 gap-4">
@@ -751,7 +764,7 @@ function abrirVisualQuest(arIndex, qIndex) {
   
   const statusEl = document.getElementById('vq-status');
   statusEl.textContent = q.status || 'ativa';
-  statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${q.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800' : 'bg-amber-900/50 text-amber-400 border border-amber-800'}`;
+  statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(q.status)}`;
   
   document.getElementById('vq-tipo').textContent = q.tipo || 'individual';
 
@@ -809,7 +822,7 @@ function getHTMLSessoes() {
     </div>
     <div class="space-y-6">
       ${arcos.map((ar, arIndex) => (ar.sessoes || []).length > 0 ? `
-        <div class="glass p-5 border-l-4 ${ar.status === 'completo' ? 'border-l-emerald-500' : 'border-l-amber-500'}">
+        <div class="glass p-5 border-l-4 ${getStatusBorderClass(ar.status)}">
           <h4 class="text-sm font-serif text-blue-400 mb-3 border-b border-white/10 pb-2 flex justify-between items-center">
             <span>${ar.nome}</span>
             <span class="text-[10px] text-[#94a3b8] normal-case font-sans">${(ar.sessoes || []).length} sessão(ões)</span>
