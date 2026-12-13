@@ -224,7 +224,7 @@ function getHTMLDashCampanha() {
       </div>
       <div class="glass p-5 border-l-4 border-l-blue-500 ${info.questAtiva ? 'cursor-pointer hover:border-blue-500/50' : 'opacity-60'} transition group" ${info.questAtiva ? `onclick="abrirVisualQuest(${info.questAtiva.arIndex}, ${info.questAtiva.qIndex})"` : ''}>
         <div class="flex justify-between items-start mb-2"><p class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Quest Ativa</p></div>
-        ${info.questAtiva ? `<h4 class="font-serif text-white text-lg truncate">${info.questAtiva.quest.nome}</h4><p class="text-xs text-blue-400 mt-1 truncate">${info.questAtiva.arc.nome}</p><p class="text-[11px] text-[#94a3b8] mt-2 line-clamp-2">${info.questAtiva.quest.objetivoGeral || 'Sem detalhes.'}</p>` : `<p class="text-sm text-[#94a3b8] italic mt-2">Nenhuma quest ativa.</p>`}
+        ${info.questAtiva ? `<div class="flex items-center gap-2 flex-wrap"><h4 class="font-serif text-white text-lg truncate">${info.questAtiva.quest.nome}</h4>${campanhaAtual.temNivel && info.questAtiva.quest.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-1.5 py-0.5 rounded border border-purple-800 uppercase font-bold shrink-0">Nível ${info.questAtiva.quest.nivel}</span>` : ''}</div><p class="text-xs text-blue-400 mt-1 truncate">${info.questAtiva.arc.nome}</p><p class="text-[11px] text-[#94a3b8] mt-2 line-clamp-2">${info.questAtiva.quest.objetivoGeral || 'Sem detalhes.'}</p>` : `<p class="text-sm text-[#94a3b8] italic mt-2">Nenhuma quest ativa.</p>`}
       </div>
     </div>
 
@@ -253,7 +253,7 @@ function getHTMLDashCampanha() {
       <div class="glass p-5 flex flex-col max-h-[500px]">
         <h3 class="text-sm font-serif text-white mb-4 uppercase tracking-widest flex justify-between items-center border-b border-white/10 pb-3">Quests Ativas <span class="bg-blue-600/20 text-blue-400 text-xs px-2 py-0.5 rounded border border-blue-500/30 normal-case">${questsAtivas.length}</span></h3>
         <div class="overflow-y-auto pr-2 space-y-2 flex-1">
-          ${questsAtivas.map(q => `<div class="bg-black/20 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})"><div class="flex justify-between items-start gap-2"><h4 class="text-sm font-medium text-white flex-1">${q.quest.nome}</h4><span class="text-[9px] bg-white/5 text-[#94a3b8] px-2 py-0.5 rounded border border-white/10 whitespace-nowrap">${q.arc.nome}</span></div><p class="text-xs text-[#94a3b8] mt-1 line-clamp-2">${q.quest.objetivoGeral || 'Sem detalhes.'}</p></div>`).join('') || '<p class="text-xs text-[#94a3b8] italic text-center py-8">Nenhuma quest ativa no momento.</p>'}
+          ${questsAtivas.map(q => `<div class="bg-black/20 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})"><div class="flex justify-between items-start gap-2"><div class="flex items-center gap-2 flex-wrap flex-1 min-w-0"><h4 class="text-sm font-medium text-white truncate">${q.quest.nome}</h4>${campanhaAtual.temNivel && q.quest.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-1.5 py-0.5 rounded border border-purple-800 uppercase font-bold shrink-0">Nível ${q.quest.nivel}</span>` : ''}</div><span class="text-[9px] bg-white/5 text-[#94a3b8] px-2 py-0.5 rounded border border-white/10 whitespace-nowrap shrink-0">${q.arc.nome}</span></div><p class="text-xs text-[#94a3b8] mt-1 line-clamp-2">${q.quest.objetivoGeral || 'Sem detalhes.'}</p></div>`).join('') || '<p class="text-xs text-[#94a3b8] italic text-center py-8">Nenhuma quest ativa no momento.</p>'}
         </div>
       </div>
       <div class="glass p-5 flex flex-col max-h-[500px]">
@@ -495,6 +495,7 @@ function abrirVisualArco(index) {
   statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${ar.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800' : 'bg-amber-900/50 text-amber-400 border border-amber-800'}`;
 
   // ADICIONADO O DRAGGABLE E O DATA-ORIGINAL-INDEX
+  // Também adicionado o badge de NÍVEL da quest (quando a campanha tem nível)
   document.getElementById('va-lista-quests').innerHTML = (ar.quests || []).map((q, qi) => `
     <div class="quest-item bg-black/30 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-grab active:cursor-grabbing transition flex justify-between items-start gap-3" draggable="true" data-original-index="${qi}" onclick="abrirVisualQuest(${index}, ${qi})">
       <div class="flex-1 pointer-events-none">
@@ -502,6 +503,7 @@ function abrirVisualArco(index) {
           <span class="text-sm font-medium text-white group-hover:text-blue-400">${q.nome}</span>
           <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${q.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400' : 'bg-amber-900/50 text-amber-400'}">${q.status || 'ativa'}</span>
           <span class="text-[9px] bg-blue-900/30 text-blue-300 px-1.5 py-0.5 rounded border border-blue-800/50 uppercase">${q.tipo || 'individual'}</span>
+          ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-1.5 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
         </div>
         <p class="text-xs text-[#94a3b8] mt-1 line-clamp-2">${q.objetivoGeral || q.descricao || 'Sem detalhes.'}</p>
       </div>
@@ -752,6 +754,17 @@ function abrirVisualQuest(arIndex, qIndex) {
   statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${q.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800' : 'bg-amber-900/50 text-amber-400 border border-amber-800'}`;
   
   document.getElementById('vq-tipo').textContent = q.tipo || 'individual';
+
+  // Badge de NÍVEL no modal de visualização (se o elemento existir no HTML do modal)
+  const nivelEl = document.getElementById('vq-nivel');
+  if (nivelEl) {
+    if (campanhaAtual.temNivel && q.nivel) {
+      nivelEl.textContent = `Nível ${q.nivel}`;
+      nivelEl.classList.remove('hidden');
+    } else {
+      nivelEl.classList.add('hidden');
+    }
+  }
 
   const renderBadges = (arr) => (arr || []).map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-[10px] text-white border border-white/20 whitespace-nowrap">${nome}</span>`).join('') || '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
   
@@ -1049,8 +1062,9 @@ function getHTMLRelatorios() {
         ${proxiQuests.map(q => `
           <div class="glass p-5 border-l-4 border-l-blue-500 hover:bg-white/5 transition cursor-pointer flex justify-between items-center" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})">
             <div>
-              <div class="flex items-center gap-2 mb-1">
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
                 <h4 class="text-lg font-serif text-white">${q.nome}</h4>
+                ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-1.5 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
                 <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10 uppercase">${q.arcoNome}</span>
               </div>
               <p class="text-sm text-[#94a3b8] line-clamp-1">${q.objetivoGeral || 'Sem detalhes.'}</p>
