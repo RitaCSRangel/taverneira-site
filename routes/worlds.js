@@ -89,7 +89,6 @@ router.post('/', async (req, res) => {
 });
 
 // ATUALIZAR MUNDO (O "Sync" que distribui o JSON nas tabelas)
-// REMOVIDA A ROTA DUPLICADA QUE ESTAVA DANDO ERRO 500
 router.put('/:id', async (req, res) => {
   try {
     await db.syncMundoCompleto(req.params.id, req.body);
@@ -126,5 +125,75 @@ const uploadHandler = (req, res) => {
 
 router.post('/upload', uploadMiddleware, uploadHandler);
 router.post('/:id/upload', uploadMiddleware, uploadHandler);
+
+// ==========================================
+// NOVAS ROTAS: LOCAIS E QUESTS
+// ==========================================
+
+// Buscar locais do mundo
+router.get('/:mundoId/locais', async (req, res) => {
+  try {
+    const [rows] = await db.pool.execute(
+      'SELECT * FROM locais WHERE mundo_id = ? ORDER BY tipo DESC, nome ASC', 
+      [req.params.mundoId]
+    );
+    res.json(rows);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Criar novo local
+router.post('/:mundoId/locais', async (req, res) => {
+  const { nome, tipo, principalId, x, y } = req.body;
+  if (!nome || !['principal', 'interesse'].includes(tipo)) return res.status(400).json({ error: 'Dados inválidos' });
+  if (tipo === 'interesse' && !principalId) return res.status(400).json({ error: 'Ponto de interesse precisa de um principal' });
+
+  try {
+    const [result] = await db.pool.execute(
+      `INSERT INTO locais (mundo_id, nome, tipo, principal_id, x, y) VALUES (?, ?, ?, ?, ?, ?)`,
+      [req.params.mundoId, nome, tipo, tipo === 'interesse' ? principalId : null, x || null, y || null]
+    );
+    res.json({ id: result.insertId });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Atualizar local existente
+router.put('/locais/:id', async (req, res) => {
+  const { nome, tipo, principalId, x, y } = req.body;
+  if (tipo === 'interesse' && !principalId) return res.status(400).json({ error: 'Selecione o local principal' });
+
+  try {
+    await db.pool.execute(
+      `UPDATE locais SET nome = ?, tipo = ?, principal_id = ?, x = ?, y = ? WHERE id = ?`,
+      [nome, tipo, tipo === 'interesse' ? principalId : null, x || null, y || null, req.params.id]
+    );
+    res.json({ ok: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// Reordenar Quests (Drag & Drop)
+router.post('/:mundoId/quests/reorder', async (req, res) => {
+  const { ids } = req.body;
+  if (!Array.isArray(ids)) return res.status(400).json({ error: 'ids inválido' });
+
+  try {
+    const conn = await db.pool.getConnection();
+    try {
+      await conn.beginTransaction();
+      for (let i = 0; i < ids.length; i++) {
+        await conn.execute(
+          `UPDATE quests SET ordem = ? WHERE id = ? AND mundo_id = ?`,
+          [i, ids[i], req.params.mundoId]
+        );
+      }
+      await conn.commit();
+    } catch (e) {
+      await conn.rollback();
+      throw e;
+    } finally {
+      conn.release();
+    }
+    res.json({ ok: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
 
 module.exports = router;
