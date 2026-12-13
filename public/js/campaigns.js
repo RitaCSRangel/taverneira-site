@@ -666,11 +666,25 @@ function editarQuest(arIndex, qIndex = -1) {
   if (!q.conexoes.lendas) q.conexoes.lendas = [];
 
   const modalArco = document.getElementById('modal-view-arco');
+  // Guarda se o modal do arco estava realmente aberto (para sabermos para onde voltar depois)
+  const arcModalEstavaAberto = !!(modalArco && !modalArco.classList.contains('hidden'));
   if (modalArco) { modalArco.classList.add('hidden'); modalArco.classList.remove('flex'); }
+
+  // Opções de arcos para o select
+  const arcOptions = (campanhaAtual.arcos || []).map((a, i) => 
+    `<option value="${i}" ${i === arIndex ? 'selected' : ''}>${a.nome}</option>`
+  ).join('');
 
   const html = `
     <div class="space-y-4">
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Quest</label><input type="text" id="q-nome" value="${q.nome || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
+
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Arco Relacionado</label>
+        <select id="q-arco" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+          ${arcOptions}
+        </select>
+      </div>
       
       <div class="grid grid-cols-2 gap-4">
         <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Tipo</label><select id="q-tipo" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"><option value="individual" ${q.tipo === 'individual' ? 'selected' : ''}>Individual</option><option value="grupo" ${q.tipo === 'grupo' ? 'selected' : ''}>Grupo</option><option value="especial" ${q.tipo === 'especial' ? 'selected' : ''}>Especial</option></select></div>
@@ -718,6 +732,8 @@ function editarQuest(arIndex, qIndex = -1) {
     </div>`;
 
   abrirModal(isNovo ? 'Nova Quest' : 'Editar Quest', html, () => {
+    const novoArcoIndex = parseInt(document.getElementById('q-arco').value);
+
     const novaQuest = {
       nome: document.getElementById('q-nome').value,
       tipo: document.getElementById('q-tipo').value,
@@ -736,15 +752,30 @@ function editarQuest(arIndex, qIndex = -1) {
       }
     };
 
-    if (!ar.quests) ar.quests = [];
-    if (isNovo) ar.quests.push(novaQuest);
-    else ar.quests[qIndex] = novaQuest;
+    // ===== LÓGICA DE MOVER ENTRE ARCOS =====
+    if (novoArcoIndex === arIndex) {
+      // Mesmo arco — comportamento normal
+      if (!ar.quests) ar.quests = [];
+      if (isNovo) ar.quests.push(novaQuest);
+      else ar.quests[qIndex] = novaQuest;
+    } else {
+      // Arco mudou: remove do antigo (se for edição) e adiciona no novo
+      const arcoDestino = campanhaAtual.arcos[novoArcoIndex];
+      if (!arcoDestino) {
+        return toast('Erro: Arco de destino não encontrado.', 'error');
+      }
+      if (!isNovo) ar.quests.splice(qIndex, 1);
+      if (!arcoDestino.quests) arcoDestino.quests = [];
+      arcoDestino.quests.push(novaQuest);
+      toast(`Quest movida para o arco "${arcoDestino.nome}".`, 'success');
+    }
     
     salvarMundo(); 
     fecharModal(); 
     
-    if (modalArco) {
-      abrirVisualArco(arIndex); 
+    if (arcModalEstavaAberto) {
+      // Se veio da visualização de arco, reabre o arco de destino (para confirmar o movimento)
+      abrirVisualArco(novoArcoIndex);
     } else {
       renderizarAbaMundo();
     }
