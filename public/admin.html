@@ -33,6 +33,13 @@
       cursor: grabbing;
       z-index: 50;
     }
+    
+    /* Estilo para o Drag and Drop */
+    .quest-item.dragging {
+      opacity: 0.5;
+      border: 1px dashed #3b82f6;
+      background: rgba(59, 130, 246, 0.1);
+    }
   </style>
 </head>
 
@@ -687,6 +694,51 @@
     </div>
   </div>
 
+  <!-- NOVO MODAL: LOCAL (CRIAR/EDITAR) -->
+  <div id="modal-local-custom" class="fixed inset-0 bg-black/60 hidden items-center justify-center p-4 z-50 backdrop-blur-sm">
+    <div class="glass animate-enter p-8 w-full max-w-md">
+      <h2 class="text-xl font-serif text-white mb-6">Gerenciar Local</h2>
+      
+      <input type="hidden" id="local-id-custom">
+      
+      <div class="flex flex-col gap-4">
+        <div>
+          <label class="text-xs text-[#94a3b8] uppercase tracking-widest font-semibold mb-1 block">Nome do Local</label>
+          <input id="local-nome-custom" placeholder="Ex: Floresta Sombria" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500">
+        </div>
+        
+        <div>
+          <label class="text-xs text-[#94a3b8] uppercase tracking-widest font-semibold mb-1 block">Categoria</label>
+          <select id="local-tipo-custom" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500" onchange="toggleTipoLocalCustom()">
+            <option value="principal">Local Principal</option>
+            <option value="interesse">Ponto de Interesse</option>
+          </select>
+        </div>
+
+        <!-- Área: Adicionar POIs (aparece só se tipo = principal) -->
+        <div id="local-pontos-area-custom" class="hidden flex-col gap-2">
+          <label class="text-xs text-[#94a3b8] uppercase tracking-widest font-semibold">Pontos de Interesse deste local</label>
+          <div id="local-pontos-list-custom" class="flex flex-col gap-2 my-2 max-h-32 overflow-y-auto pr-1"></div>
+          <div class="flex gap-2">
+            <input id="novo-poi-nome-custom" placeholder="Nome do ponto (Ex: Caverna)" class="flex-1 bg-black/30 border border-white/10 rounded-lg px-4 py-2 text-white focus:outline-none focus:border-blue-500">
+            <button type="button" onclick="adicionarPontoInteresseInlineCustom()" class="bg-blue-600 hover:bg-blue-500 text-white px-4 rounded-lg font-bold">+</button>
+          </div>
+        </div>
+
+        <!-- Área: Selecionar Principal (aparece só se tipo = interesse) -->
+        <div id="local-principal-area-custom" class="hidden flex-col gap-2">
+          <label class="text-xs text-[#94a3b8] uppercase tracking-widest font-semibold">Pertence a qual Local Principal?</label>
+          <select id="local-principal-select-custom" class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-3 text-white focus:outline-none focus:border-blue-500"></select>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 mt-8">
+        <button onclick="fecharModalLocalCustom()" class="px-4 py-2 text-[#94a3b8] hover:text-white transition-colors">Cancelar</button>
+        <button onclick="salvarLocalCustom()" class="bg-blue-600 hover:bg-blue-500 text-white px-6 py-2 rounded-lg font-medium transition-colors">Salvar</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-6 right-6 px-6 py-3 rounded-lg text-white shadow-2xl hidden z-50 border border-white/20 font-medium glass"></div>
 
   <!-- MENU DE BOTÃO DIREITO GLOBAL -->
@@ -744,5 +796,245 @@
   <script src="/js/worlds.js"></script>
   <script src="/js/campaigns.js"></script>
   <script src="/js/tabelas.js"></script>
+
+  <!-- SCRIPT ADICIONAL PARA AS NOVAS FUNCIONALIDADES -->
+  <script>
+    // ==========================================
+    // 1. DRAG & DROP DE QUESTS NO MODAL DO ARCO
+    // ==========================================
+    let draggedQuest = null;
+
+    // Monitora a abertura do modal do Arco para ativar o drag & drop
+    const observerArco = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.target.id === 'modal-view-arco' && !mutation.target.classList.contains('hidden')) {
+          initQuestDrag();
+        }
+      });
+    });
+    observerArco.observe(document.getElementById('modal-view-arco'), { attributes: true, attributeFilter: ['class'] });
+
+    function initQuestDrag() {
+      const lista = document.getElementById('va-lista-quests');
+      if (!lista) return;
+
+      // Pega todos os itens que foram renderizados no modal e ativa o drag
+      const items = lista.querySelectorAll('.glass'); // Assumindo que as quests têm a classe glass
+      
+      items.forEach(item => {
+        // Adicionamos o atributo draggable dinamicamente
+        item.setAttribute('draggable', 'true');
+        item.classList.add('cursor-grab', 'active:cursor-grabbing');
+        
+        item.addEventListener('dragstart', (e) => {
+          draggedQuest = item;
+          setTimeout(() => item.classList.add('dragging'), 0);
+        });
+
+        item.addEventListener('dragend', () => {
+          item.classList.remove('dragging');
+          draggedQuest = null;
+          salvarNovaOrdemQuests();
+        });
+
+        item.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          if (!draggedQuest || draggedQuest === item) return;
+          const rect = item.getBoundingClientRect();
+          const depois = e.clientY > rect.top + rect.height / 2;
+          lista.insertBefore(draggedQuest, depois ? item.nextSibling : item);
+        });
+      });
+    }
+
+    // Salva a nova ordem. Como o sistema usa o syncMundoCompleto, 
+    // nós apenas mudamos a ordem visual e salvamos o mundo inteiro.
+    async function salvarNovaOrdemQuests() {
+      const lista = document.getElementById('va-lista-quests');
+      const novaOrdemIds = [...lista.querySelectorAll('.glass')].map(el => el.dataset.id || el.dataset.index);
+      
+      console.log('Nova ordem visual de quests:', novaOrdemIds);
+      
+      // Opcional: Se você usa um objeto global chamado mundoAtual, 
+      // precisamos reordenar ele com base nos IDs para o syncMundoCompleto funcionar.
+      if (window.mundoAtual && window.arcoIndexAtual !== undefined && window.campanhaIndexAtual !== undefined) {
+         // Essa parte depende de como o seu /js/worlds.js renderiza. 
+         // Se ele renderiza baseado em array, precisamos atualizar o array.
+         // (Normalmente o drag and drop padrão já reflete no DOM. Para salvar, chama a API de reorder)
+         
+         const arco = window.mundoAtual.campanhas[window.campanhaIndexAtual]?.arcos[window.arcoIndexAtual];
+         if (arco && arco.quests) {
+            // Se a sua quest tiver 'id', reordena por ID. Se não, apenas chama o backend.
+            const questsReordenadas = [];
+            novaOrdemIds.forEach(id => {
+               const q = arco.quests.find(x => String(x.id) === String(id) || String(x.index) === String(id));
+               if(q) questsReordenadas.push(q);
+            });
+            if (questsReordenadas.length === arco.quests.length) {
+               arco.quests = questsReordenadas;
+            }
+         }
+      }
+      
+      // Salva as alterações no backend
+      if (typeof window.salvarMundo === 'function') {
+        window.salvarMundo();
+      }
+      
+      // Chama a rota específica de reorder se ela usar IDs reais do banco
+      if (window.mundoAtual && novaOrdemIds.every(id => !isNaN(id))) {
+         await fetch(`/admin/worlds/${window.mundoAtual.id}/quests/reorder`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ids: novaOrdemIds })
+         });
+      }
+      
+      if (typeof window.toast === 'function') window.toast('Ordem das quests atualizada!', 'success');
+    }
+
+    // ==========================================
+    // 2. CATEGORIZAÇÃO DE LOCAIS (MODAL CUSTOM)
+    // ==========================================
+    let pontosInteressePendentesCustom = [];
+
+    // Substitui a função de salvar o local para incluir as novas regras
+    window.abrirModalLocalCustom = function(local = null) {
+      document.getElementById('modal-local-custom').classList.remove('hidden');
+      document.getElementById('modal-local-custom').classList.add('flex');
+      
+      document.getElementById('local-id-custom').value = local ? local.id : '';
+      document.getElementById('local-nome-custom').value = local ? local.nome : '';
+      document.getElementById('local-tipo-custom').value = local ? (local.tipo || 'principal') : 'principal';
+      
+      pontosInteressePendentesCustom = [];
+      renderPontosPendentesCustom();
+      toggleTipoLocalCustom();
+      
+      if (local && local.tipo === 'interesse') {
+        carregarPrincipaisNoDropdownCustom(local.principal_id);
+      }
+    };
+
+    window.fecharModalLocalCustom = function() {
+      document.getElementById('modal-local-custom').classList.add('hidden');
+      document.getElementById('modal-local-custom').classList.remove('flex');
+    };
+
+    window.toggleTipoLocalCustom = function() {
+      const tipo = document.getElementById('local-tipo-custom').value;
+      
+      document.getElementById('local-pontos-area-custom').classList.toggle('hidden', tipo !== 'principal');
+      document.getElementById('local-pontos-area-custom').classList.toggle('flex', tipo === 'principal');
+      
+      document.getElementById('local-principal-area-custom').classList.toggle('hidden', tipo !== 'interesse');
+      document.getElementById('local-principal-area-custom').classList.toggle('flex', tipo === 'interesse');
+      
+      if (tipo === 'interesse') carregarPrincipaisNoDropdownCustom();
+    };
+
+    async function carregarPrincipaisNoDropdownCustom(principalAtualId = null) {
+      const mundoId = window.mundoAtual?.id || 1;
+      const sel = document.getElementById('local-principal-select-custom');
+      sel.innerHTML = '<option value="">Carregando...</option>';
+      
+      try {
+        const res = await fetch(`/admin/worlds/${mundoId}/locais`);
+        let todos = [];
+        if(res.ok) todos = await res.json();
+        
+        const principais = todos.filter(l => l.tipo === 'principal');
+        
+        if(principais.length === 0) {
+          sel.innerHTML = '<option value="">Nenhum principal cadastrado</option>';
+          return;
+        }
+
+        sel.innerHTML = principais.map(l =>
+          `<option value="${l.id}" ${l.id === principalAtualId ? 'selected' : ''}>${l.nome}</option>`
+        ).join('');
+      } catch(e) {
+        sel.innerHTML = `<option value="">Erro ao carregar</option>`;
+      }
+    }
+
+    window.adicionarPontoInteresseInlineCustom = function() {
+      const input = document.getElementById('novo-poi-nome-custom');
+      const nome = input.value.trim();
+      if (!nome) return;
+
+      pontosInteressePendentesCustom.push(nome);
+      input.value = '';
+      renderPontosPendentesCustom();
+    };
+
+    function renderPontosPendentesCustom() {
+      const list = document.getElementById('local-pontos-list-custom');
+      list.innerHTML = pontosInteressePendentesCustom.map((n, i) => `
+        <div class="flex justify-between items-center bg-black/30 px-3 py-1.5 rounded border border-white/5">
+          <span class="text-sm text-white">${n}</span>
+          <button type="button" onclick="removerPontoPendenteCustom(${i})" class="text-red-400 hover:text-red-300 text-xs font-semibold">Remover</button>
+        </div>
+      `).join('');
+    }
+
+    window.removerPontoPendenteCustom = function(i) {
+      pontosInteressePendentesCustom.splice(i, 1);
+      renderPontosPendentesCustom();
+    };
+
+    window.salvarLocalCustom = async function() {
+      const mundoId = window.mundoAtual?.id || 1;
+      const localId = document.getElementById('local-id-custom').value;
+      const nome = document.getElementById('local-nome-custom').value.trim();
+      const tipo = document.getElementById('local-tipo-custom').value;
+      const principalId = tipo === 'interesse' ? +document.getElementById('local-principal-select-custom').value : null;
+
+      if (!nome) return alert('Nome obrigatório');
+      if (tipo === 'interesse' && !principalId) return alert('Selecione o local principal');
+
+      try {
+        const url = localId ? `/admin/worlds/locais/${localId}` : `/admin/worlds/${mundoId}/locais`;
+        const method = localId ? 'PUT' : 'POST';
+
+        const resp = await fetch(url, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ nome, tipo, principalId })
+        });
+
+        if (!resp.ok) throw new Error('Erro ao salvar');
+        
+        const data = await resp.json();
+        const newLocalId = localId || data.id;
+
+        if (tipo === 'principal' && pontosInteressePendentesCustom.length > 0) {
+          for (const poiNome of pontosInteressePendentesCustom) {
+            await fetch(`/admin/worlds/${mundoId}/locais`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ nome: poiNome, tipo: 'interesse', principalId: newLocalId })
+            });
+          }
+        }
+
+        fecharModalLocalCustom();
+        
+        // Atualiza a tela recarregando o mundo
+        if (typeof window.carregarMundo === 'function' && window.mundoAtual) {
+           window.carregarMundo(window.mundoAtual.id);
+        } else if (typeof window.renderizarAbaMundo === 'function') {
+           window.renderizarAbaMundo();
+        } else {
+           location.reload();
+        }
+        
+        if (typeof window.toast === 'function') window.toast('Local salvo com sucesso!', 'success');
+      } catch (err) {
+        alert('Erro ao salvar o local. Verifique o console.');
+        console.error(err);
+      }
+    };
+  </script>
 </body>
 </html>

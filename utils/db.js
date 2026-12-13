@@ -146,7 +146,8 @@ const db = {
         arco.nivelMin = arco.nivel_min;
         arco.nivelMax = arco.nivel_max;
 
-        const [quests] = await pool.execute('SELECT * FROM quests WHERE arco_id = ?', [arco.id]);
+        // BUSCA AS QUESTS ORDENADAS PELA NOVA COLUNA 'ordem'
+        const [quests] = await pool.execute('SELECT * FROM quests WHERE arco_id = ? ORDER BY ordem ASC, id ASC', [arco.id]);
         arco.quests = [];
 
         for (let q of quests) {
@@ -192,18 +193,36 @@ const db = {
       await conn.execute('DELETE FROM lendas WHERE mundo_id = ?', [mundoId]);
 
       for (let p of (mundoData.personagens || [])) {
-        // AQUI ESTÁ A CORREÇÃO! Adicionado o is_jogador
         await conn.execute(
           'INSERT INTO personagens (mundo_id, nome, is_jogador, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
           [mundoId, p.nome, p.is_jogador ? 1 : 0, p.funcao || '', p.genero || '', p.raca || '', p.idade || null, p.objetivo || '', p.defeito || '', p.pais || '', p.membros_familia || '', p.memorias_infancia || '', p.estilo_vida || '', p.gostos || '', p.desgostos || '', p.segredo || '', p.historia || '', p.notas || '', p.imagem || '', JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || []), JSON.stringify(p.eventos_marcantes || []), JSON.stringify(p.tracos_positivos || []), JSON.stringify(p.tracos_negativos || [])]
         );
       }
       
-      for (let l of (mundoData.locais || [])) {
-        await conn.execute(
-          'INSERT INTO locais (mundo_id, nome, regiao, tipo, local_principal_nome, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?,?)',
-          [mundoId, l.nome, l.regiao || null, l.tipo || 'principal', l.local_principal_nome || null, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
+      // ==========================================
+      // LÓGICA DE LOCAIS E PONTOS DE INTERESSE
+      // ==========================================
+      const locaisArr = mundoData.locais || [];
+      const mapaIdsLocais = {};
+
+      // 1. Salvar os Principais primeiro para pegar os novos IDs
+      for (let l of locaisArr.filter(x => (x.tipo || 'principal') === 'principal')) {
+        const [res] = await conn.execute(
+          'INSERT INTO locais (mundo_id, nome, regiao, tipo, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?)',
+          [mundoId, l.nome, l.regiao || null, 'principal', l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
         );
+        mapaIdsLocais[l.nome] = res.insertId;
+        l.id = res.insertId; // Atualiza o objeto em memória para não bugar o front na mesma sessão
+      }
+
+      // 2. Salvar os Pontos de Interesse vinculando ao principal_id
+      for (let l of locaisArr.filter(x => x.tipo === 'interesse')) {
+        const pid = mapaIdsLocais[l.local_principal_nome] || l.principal_id || null;
+        const [res] = await conn.execute(
+          'INSERT INTO locais (mundo_id, nome, regiao, tipo, principal_id, local_principal_nome, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?,?,?)',
+          [mundoId, l.nome, l.regiao || null, 'interesse', pid, l.local_principal_nome || null, l.descricao, l.imagem, JSON.stringify(l.eventos || [])]
+        );
+        l.id = res.insertId;
       }
       
       for (let f of (mundoData.faccoes || [])) {
@@ -233,12 +252,18 @@ const db = {
           );
           const arcoId = arcoRes.insertId;
 
-          for (let q of (a.quests || [])) {
+          // ==========================================
+          // LÓGICA DE QUESTS (SALVANDO A ORDEM)
+          // ==========================================
+          const arrQuests = a.quests || [];
+          for (let i = 0; i < arrQuests.length; i++) {
+            let q = arrQuests[i];
             const [questRes] = await conn.execute(
-              'INSERT INTO quests (arco_id, nome, tipo, status, prioridade, nivel, data_prevista, objetivo_geral, premissa, conflito) VALUES (?,?,?,?,?,?,?,?,?,?)',
-              [arcoId, q.nome, q.tipo, q.status, q.prioridade, q.nivel, q.dataPrevista || null, q.objetivoGeral, q.premissa, q.conflito]
+              'INSERT INTO quests (arco_id, nome, tipo, status, prioridade, nivel, data_prevista, objetivo_geral, premissa, conflito, ordem) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
+              [arcoId, q.nome, q.tipo, q.status, q.prioridade, q.nivel, q.dataPrevista || null, q.objetivoGeral, q.premissa, q.conflito, i] // <- 'i' salva a nova ordem visual!
             );
             const questId = questRes.insertId;
+            q.id = questId; // Atualiza o ID na memória
 
             if (q.conexoes) {
               for (let tipo of ['personagens', 'locais', 'faccoes', 'lendas']) {
@@ -255,6 +280,7 @@ const db = {
               [arcoId, s.nome, s.data || null, s.anotacoes]
             );
             const sessaoId = sessaoRes.insertId;
+            s.id = sessaoId;
 
             if (s.conexoes) {
               for (let tipo of ['personagens', 'locais', 'faccoes', 'lendas']) {
@@ -267,7 +293,9 @@ const db = {
         }
       }
       await conn.commit();
-      return true;
+      
+      // Devolve os dados atualizados (com os novos IDs gerados pelo banco) 
+      return mundoData; 
     } catch (err) {
       await conn.rollback();
       throw err;

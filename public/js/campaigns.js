@@ -494,9 +494,10 @@ function abrirVisualArco(index) {
   statusEl.textContent = ar.status;
   statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${ar.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400 border border-emerald-800' : 'bg-amber-900/50 text-amber-400 border border-amber-800'}`;
 
+  // ADICIONADO O DRAGGABLE E O DATA-ORIGINAL-INDEX
   document.getElementById('va-lista-quests').innerHTML = (ar.quests || []).map((q, qi) => `
-    <div class="bg-black/30 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-pointer transition flex justify-between items-start gap-3" onclick="abrirVisualQuest(${index}, ${qi})">
-      <div class="flex-1">
+    <div class="quest-item bg-black/30 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-grab active:cursor-grabbing transition flex justify-between items-start gap-3" draggable="true" data-original-index="${qi}" onclick="abrirVisualQuest(${index}, ${qi})">
+      <div class="flex-1 pointer-events-none">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-sm font-medium text-white group-hover:text-blue-400">${q.nome}</span>
           <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${q.status === 'completo' ? 'bg-emerald-900/50 text-emerald-400' : 'bg-amber-900/50 text-amber-400'}">${q.status || 'ativa'}</span>
@@ -504,12 +505,15 @@ function abrirVisualArco(index) {
         </div>
         <p class="text-xs text-[#94a3b8] mt-1 line-clamp-2">${q.objetivoGeral || q.descricao || 'Sem detalhes.'}</p>
       </div>
-      <button onclick="event.stopPropagation(); removerQuestVisual(${qi})" class="text-red-400 hover:text-red-300 text-xs shrink-0 px-2 py-1 bg-red-400/10 rounded">X</button>
+      <button onclick="event.stopPropagation(); removerQuestVisual(${qi})" class="text-red-400 hover:text-red-300 text-xs shrink-0 px-2 py-1 bg-red-400/10 rounded z-10 relative">X</button>
     </div>
   `).join('') || '<p class="text-xs text-[#94a3b8] italic">Nenhuma quest adicionada a este arco.</p>';
 
   document.getElementById('modal-view-arco').classList.remove('hidden');
   document.getElementById('modal-view-arco').classList.add('flex');
+
+  // INICIA O DRAG AND DROP ASSIM QUE O MODAL ABRE
+  initDragQuests();
 }
 
 function fecharVisualArco() {
@@ -1498,4 +1502,76 @@ function executarGeracaoNPC() {
   
   editarPersonagemCampanha(-1, novoNPC);
   toast('NPC Gerado com sucesso!', 'success');
+}
+
+// ==========================================
+// NOVA FUNCIONALIDADE: DRAG & DROP DE QUESTS
+// ==========================================
+function initDragQuests() {
+  const lista = document.getElementById('va-lista-quests');
+  if (!lista) return;
+
+  let draggedItem = null;
+
+  lista.querySelectorAll('.quest-item').forEach(item => {
+    // Limpa eventos antigos para evitar duplicação caso a função seja chamada várias vezes
+    item.removeEventListener('dragstart', handleQuestDragStart);
+    item.removeEventListener('dragend', handleQuestDragEnd);
+    item.removeEventListener('dragover', handleQuestDragOver);
+
+    item.addEventListener('dragstart', handleQuestDragStart);
+    item.addEventListener('dragend', handleQuestDragEnd);
+    item.addEventListener('dragover', handleQuestDragOver);
+  });
+
+  function handleQuestDragStart(e) {
+    draggedItem = this;
+    setTimeout(() => this.classList.add('opacity-50', 'border-blue-500', 'border-dashed'), 0);
+    e.dataTransfer.effectAllowed = 'move';
+  }
+
+  function handleQuestDragEnd(e) {
+    this.classList.remove('opacity-50', 'border-blue-500', 'border-dashed');
+    draggedItem = null;
+
+    const arco = campanhaAtual.arcos[arcoIndexAtual];
+    if (arco && arco.quests) {
+      // Pega todos os itens baseados na nova ordem do DOM
+      const novaOrdemElementos = Array.from(lista.querySelectorAll('.quest-item'));
+      
+      // Cria a nova array de quests baseada na ordem visual
+      const questsReordenadas = novaOrdemElementos.map(el => {
+        const originalIdx = parseInt(el.getAttribute('data-original-index'));
+        return arco.quests[originalIdx];
+      });
+      
+      // Atualiza o array na memória
+      arco.quests = questsReordenadas;
+      
+      // Atualiza os atributos (data-index) e eventos de clique para não bugar
+      novaOrdemElementos.forEach((el, newIdx) => {
+        el.setAttribute('data-original-index', newIdx);
+        el.setAttribute('onclick', `abrirVisualQuest(${arcoIndexAtual}, ${newIdx})`);
+        const btnExcluir = el.querySelector('button');
+        if(btnExcluir) btnExcluir.setAttribute('onclick', `event.stopPropagation(); removerQuestVisual(${newIdx})`);
+      });
+
+      salvarMundo(); // Salva no backend (que irá reordenar no banco)
+      toast('Ordem das quests atualizada!', 'success');
+    }
+  }
+
+  function handleQuestDragOver(e) {
+    e.preventDefault();
+    if (!draggedItem || draggedItem === this) return;
+    
+    const rect = this.getBoundingClientRect();
+    const depois = e.clientY > rect.top + rect.height / 2;
+    
+    if (depois) {
+      this.parentNode.insertBefore(draggedItem, this.nextSibling);
+    } else {
+      this.parentNode.insertBefore(draggedItem, this);
+    }
+  }
 }
