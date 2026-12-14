@@ -63,7 +63,10 @@ router.get('/:id', async (req, res) => {
     res.json(mundo);
   } catch (error) {
     console.error('Erro ao buscar mundo:', error);
-    res.status(500).json({ error: 'Erro ao carregar o mundo.' });
+    res.status(500).json({ 
+      error: 'Erro ao carregar o mundo.',
+      detalhes: error.message
+    });
   }
 });
 
