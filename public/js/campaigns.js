@@ -556,6 +556,14 @@ function getHTMLQuests() {
   const niveisUnicos = [...new Set((campanhaAtual.arcos || []).flatMap(ar => (ar.quests || []).map(q => q.nivel)).filter(n => n))].sort((a,b) => a-b);
 
   return `
+    <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+      <h3 class="text-lg font-serif text-white">Todas as Quests</h3>
+      <div class="flex gap-2 shrink-0">
+        <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2 px-4 rounded-lg transition shadow-lg shadow-emerald-900/50" onclick="abrirGeradorQuest()">Gerar Quest</button>
+        <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="abrirModalEscolherArcoNovaQuest()">+ Nova Quest</button>
+      </div>
+    </div>
+
     <div class="flex flex-col md:flex-row gap-4 mb-6">
       <div class="flex-1 relative">
         <input type="text" id="input-busca-quest" oninput="atualizarListaQuests()" value="${buscaQuest}" 
@@ -650,13 +658,13 @@ window.atualizarListaQuests = function() {
   if (container) container.innerHTML = gerarHTMLListaQuests();
 };
 
-function editarQuest(arIndex, qIndex = -1) {
+function editarQuest(arIndex, qIndex = -1, dadosGerados = null) {
   const isNovo = qIndex === -1;
   const ar = campanhaAtual.arcos[arIndex];
   if (!ar) return toast('Erro: Arco não encontrado.', 'error');
 
   const q = isNovo 
-    ? { nome:'', objetivoGeral:'', premissa:'', conflito:'', status:'ativa', tipo:'individual', prioridade:'media', conexoes:{} } 
+    ? (dadosGerados ? dadosGerados : { nome:'', objetivoGeral:'', premissa:'', conflito:'', status:'ativa', tipo:'individual', prioridade:'media', conexoes:{} }) 
     : JSON.parse(JSON.stringify(ar.quests[qIndex]));
 
   if (!q.conexoes) q.conexoes = {};
@@ -666,11 +674,9 @@ function editarQuest(arIndex, qIndex = -1) {
   if (!q.conexoes.lendas) q.conexoes.lendas = [];
 
   const modalArco = document.getElementById('modal-view-arco');
-  // Guarda se o modal do arco estava realmente aberto (para sabermos para onde voltar depois)
   const arcModalEstavaAberto = !!(modalArco && !modalArco.classList.contains('hidden'));
   if (modalArco) { modalArco.classList.add('hidden'); modalArco.classList.remove('flex'); }
 
-  // Opções de arcos para o select
   const arcOptions = (campanhaAtual.arcos || []).map((a, i) => 
     `<option value="${i}" ${i === arIndex ? 'selected' : ''}>${a.nome}</option>`
   ).join('');
@@ -752,18 +758,13 @@ function editarQuest(arIndex, qIndex = -1) {
       }
     };
 
-    // ===== LÓGICA DE MOVER ENTRE ARCOS =====
     if (novoArcoIndex === arIndex) {
-      // Mesmo arco — comportamento normal
       if (!ar.quests) ar.quests = [];
       if (isNovo) ar.quests.push(novaQuest);
       else ar.quests[qIndex] = novaQuest;
     } else {
-      // Arco mudou: remove do antigo (se for edição) e adiciona no novo
       const arcoDestino = campanhaAtual.arcos[novoArcoIndex];
-      if (!arcoDestino) {
-        return toast('Erro: Arco de destino não encontrado.', 'error');
-      }
+      if (!arcoDestino) return toast('Erro: Arco de destino não encontrado.', 'error');
       if (!isNovo) ar.quests.splice(qIndex, 1);
       if (!arcoDestino.quests) arcoDestino.quests = [];
       arcoDestino.quests.push(novaQuest);
@@ -774,7 +775,6 @@ function editarQuest(arIndex, qIndex = -1) {
     fecharModal(); 
     
     if (arcModalEstavaAberto) {
-      // Se veio da visualização de arco, reabre o arco de destino (para confirmar o movimento)
       abrirVisualArco(novoArcoIndex);
     } else {
       renderizarAbaMundo();
@@ -889,6 +889,154 @@ function abrirModalEscolherArcoSessao() {
   if (arcos.length === 1) return editarSessao(0);
   const html = `<div class="space-y-4"><div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Em qual arco?</label><select id="s-arco-select" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">${arcos.map((a, i) => `<option value="${i}">${a.nome}</option>`).join('')}</select></div></div>`;
   abrirModal('Escolher Arco', html, () => { const idx = Number(document.getElementById('s-arco-select').value); fecharModal(); editarSessao(idx); });
+}
+
+// ==========================================
+// GERADOR DE QUESTS (mesma premissa do gerador de NPCs)
+// ==========================================
+
+function abrirModalEscolherArcoNovaQuest() {
+  const arcos = campanhaAtual.arcos || [];
+  if (arcos.length === 0) return toast('Crie um arco primeiro.', 'error');
+  if (arcos.length === 1) return editarQuest(0);
+  const html = `<div class="space-y-4"><div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Em qual arco?</label><select id="nq-arco-select" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">${arcos.map((a, i) => `<option value="${i}">${a.nome}</option>`).join('')}</select></div></div>`;
+  abrirModal('Escolher Arco', html, () => { const idx = Number(document.getElementById('nq-arco-select').value); fecharModal(); editarQuest(idx); });
+}
+
+function salvarPreferenciaGeradorQuest(campoId, valorSelecionado) {
+  const prefs = JSON.parse(localStorage.getItem('gerador_quest_prefs')) || {};
+  prefs[campoId] = valorSelecionado;
+  localStorage.setItem('gerador_quest_prefs', JSON.stringify(prefs));
+}
+
+function abrirGeradorQuest() {
+  const arcos = campanhaAtual.arcos || [];
+  if (arcos.length === 0) return toast('Crie um arco primeiro.', 'error');
+  if (arcos.length === 1) return _abrirGeradorQuestModal(0);
+
+  const html = `<div class="space-y-4"><div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Em qual arco?</label><select id="gq-arco-select" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">${arcos.map((a, i) => `<option value="${i}">${a.nome}</option>`).join('')}</select></div></div>`;
+  abrirModal('Escolher Arco', html, () => {
+    const idx = Number(document.getElementById('gq-arco-select').value);
+    fecharModal();
+    _abrirGeradorQuestModal(idx);
+  });
+}
+
+function _abrirGeradorQuestModal(arIndex) {
+  tabelasGeradorCache = {};
+
+  const savedTabelas = localStorage.getItem('tabelasRolagem');
+  if (savedTabelas) {
+    try {
+      const parsed = JSON.parse(savedTabelas);
+      parsed.forEach(t => { tabelasGeradorCache[t.nome] = t.entradas; });
+    } catch (e) { console.error('Erro ao ler tabelas locais', e); }
+  }
+
+  // Fallbacks específicos para quests (só adiciona se ainda não existirem)
+  const questDefaults = {
+    'Nomes de Quest': ["O Segredo Perdido", "A Fúria do Dragão", "O Resgate do Prisioneiro", "A Maldição Antiga", "A Promessa Quebrada", "O Confronto Final", "A Jornada Sombria", "O Despertar do Mal"],
+    'Objetivos de Quest': ["Recuperar o artefato perdido", "Derrotar o líder inimigo", "Escoltar o mercador até a capital", "Investigar as ruínas antigas", "Resgatar o prisioneiro das masmorras", "Encontrar o traidor infiltrado", "Proteger a vila dos saqueadores", "Desvendar o mistério da torre"],
+    'Premissas de Quest': ["Um rumor chegou à taverna local", "Um mensageiro ferido implora por ajuda", "Uma carta misteriosa foi encontrada", "O ancião da vila convocou os heróis", "Um grito ecoou pela noite", "Uma recompensa tentadora foi oferecida", "Um antigo mapa foi descoberto", "A colheita foi atacada por criaturas"],
+    'Conflitos de Quest': ["Um traidor na guilda", "O tempo está acabando", "O inimigo tem reféns", "A região é perigosa e inexplorada", "Um aliado inesperado aparece", "A corrupção se espalha pela cidade", "Uma tempestade se aproxima", "O recurso está escasso"]
+  };
+  Object.entries(questDefaults).forEach(([k, v]) => {
+    if (!tabelasGeradorCache[k]) tabelasGeradorCache[k] = v;
+  });
+
+  const prefsSalvas = JSON.parse(localStorage.getItem('gerador_quest_prefs')) || {};
+
+  const camposParaGerar = [
+    { id: 'nome', label: 'Nome da Quest' },
+    { id: 'objetivo', label: 'Objetivo Geral' },
+    { id: 'premissa', label: 'Premissa' },
+    { id: 'conflito', label: 'Conflito' }
+  ];
+
+  const html = `
+    <div class="space-y-3">
+      ${camposParaGerar.map(campo => {
+        const prefSalva = prefsSalvas[campo.id] || '';
+        return `
+          <div>
+            <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${campo.label}</label>
+            <select id="mapq-${campo.id}" onchange="salvarPreferenciaGeradorQuest('${campo.id}', this.value)" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+              <option value="" ${prefSalva === '' ? 'selected' : ''}>-- Padrão / Aleatório --</option>
+              ${Object.keys(tabelasGeradorCache).map(cat => `<option value="${cat}" ${prefSalva === cat ? 'selected' : ''}>${cat}</option>`).join('')}
+            </select>
+          </div>
+        `;
+      }).join('')}
+      
+      <div class="border-t border-white/10 pt-3 mt-3">
+        <p class="text-xs text-[#94a3b8] italic">O status inicial será <span class="text-slate-400 font-bold">Não Iniciado</span>. Conexões aleatórias com personagens, locais, facções e lendas serão sugeridas com base no mundo atual. Após gerar, você poderá revisar e editar todos os campos.</p>
+      </div>
+    </div>
+  `;
+
+  abrirModal('Gerar Quest', html, () => {
+    const novoQuest = _gerarDadosQuest(arIndex);
+    fecharModal();
+    editarQuest(arIndex, -1, novoQuest);
+  });
+}
+
+function _gerarDadosQuest(arIndex) {
+  const getRandom = (arr) => {
+    if (!arr || !arr.length) return '';
+    const item = arr[Math.floor(Math.random() * arr.length)];
+    return (typeof item === 'object' && item !== null && item.texto !== undefined) ? item.texto : item;
+  };
+
+  const pegarValor = (campoId) => {
+    const select = document.getElementById('mapq-' + campoId);
+    if (!select) return '';
+    const categoria = select.value;
+    if (categoria && tabelasGeradorCache[categoria]) {
+      return getRandom(tabelasGeradorCache[categoria]);
+    }
+    return '';
+  };
+
+  // Sorteia conexões a partir dos dados reais do mundo
+  const pickRandom = (arr, max = 1) => {
+    if (!arr || !arr.length) return [];
+    const qtd = Math.floor(Math.random() * (max + 1));
+    const picked = [];
+    for (let i = 0; i < qtd; i++) {
+      const p = arr[Math.floor(Math.random() * arr.length)];
+      const nome = p && (p.nome || (typeof p === 'string' ? p : null));
+      if (nome && !picked.includes(nome)) picked.push(nome);
+    }
+    return picked;
+  };
+
+  // Nível sorteado dentro do range do arco (se a campanha tem nível)
+  let nivelSorteado = null;
+  if (campanhaAtual.temNivel) {
+    const arco = campanhaAtual.arcos[arIndex];
+    const min = (arco && arco.nivelMin) ? arco.nivelMin : 1;
+    const max = (arco && arco.nivelMax) ? arco.nivelMax : (campanhaAtual.nivel || 5);
+    nivelSorteado = Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  return {
+    nome: pegarValor('nome') || 'Quest Sem Nome',
+    objetivoGeral: pegarValor('objetivo'),
+    premissa: pegarValor('premissa'),
+    conflito: pegarValor('conflito'),
+    tipo: 'individual',
+    status: 'nao_iniciado',
+    prioridade: 'media',
+    nivel: nivelSorteado,
+    dataPrevista: '',
+    conexoes: {
+      personagens: pickRandom(mundoAtual.personagens, 2),
+      locais: pickRandom(mundoAtual.locais, 1),
+      faccoes: pickRandom(mundoAtual.faccoes, 1),
+      lendas: pickRandom(mundoAtual.lendas, 1)
+    }
+  };
 }
 
 function editarSessao(arIndex, sIndex = -1) {
