@@ -132,8 +132,7 @@ const db = {
       camp.dataInicio = camp.data_inicio;
       if (!camp.capa && camp.imagem) camp.capa = camp.imagem; 
       
-      const [arcos] = await pool.execute('SELECT * FROM arcos WHERE campanha_id = ?', [camp.id]);
-      camp.arcos = [];
+const [arcos] = await pool.execute('SELECT * FROM arcos WHERE campanha_id = ? ORDER BY id ASC', [camp.id]);
 
       for (let arco of arcos) {
         arco.objetivoGeral = arco.objetivo_geral;

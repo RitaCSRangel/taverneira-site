@@ -174,6 +174,10 @@ function renderizarAbaCampanha(c) {
   
   c.innerHTML = header + abas + `<div>${conteudo}</div>`;
   
+    if (abaCampanhaAtual === 'arcos') {
+    setTimeout(() => { if (typeof initDragArcos === 'function') initDragArcos(); }, 50);
+  }
+  
   if (abaCampanhaAtual === 'relatorios' && abaRelatorioAtual === 'favoritos') {
     setTimeout(renderCharts, 50);
   }
@@ -581,9 +585,9 @@ function getHTMLArcos() {
       <h3 class="text-lg font-serif text-white">Arcos da Campanha</h3>
       <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg" onclick="editarArco()">+ Novo Arco</button>
     </div>
-    <div class="space-y-4">
+    <div id="lista-arcos-container" class="space-y-4">
       ${arcos.map((ar, i) => `
-        <div class="glass p-5 border-l-4 ${getStatusBorderClass(ar.status)} hover:bg-white/5 transition cursor-pointer group" onclick="abrirVisualArco(${i})">
+        <div class="arco-item glass p-5 border-l-4 ${getStatusBorderClass(ar.status)} hover:bg-white/5 transition cursor-grab active:cursor-grabbing group" draggable="true" data-index="${i}" onclick="abrirVisualArco(${i})">
           <div class="flex justify-between items-start mb-2 gap-4 flex-wrap">
             <div class="flex-1 min-w-[200px]">
               <div class="flex items-center gap-3 flex-wrap">
@@ -662,6 +666,86 @@ function editarArco(index = -1) {
 }
 
 function excluirArco(arIndex) { if (!confirm('Excluir este arco e todas as suas quests e sessões?')) return; campanhaAtual.arcos.splice(arIndex, 1); salvarMundo(); renderizarAbaMundo(); }
+
+// ==========================================
+// DRAG & DROP DE ARCOS
+// ==========================================
+let draggedArcoItem = null;
+
+window.initDragArcos = function() {
+  const container = document.getElementById('lista-arcos-container');
+  if (!container) return;
+
+  const items = container.querySelectorAll('.arco-item');
+  items.forEach(item => {
+    item.removeEventListener('dragstart', handleArcoDragStart);
+    item.removeEventListener('dragend', handleArcoDragEnd);
+    item.removeEventListener('dragover', handleArcoDragOver);
+
+    item.addEventListener('dragstart', handleArcoDragStart);
+    item.addEventListener('dragend', handleArcoDragEnd);
+    item.addEventListener('dragover', handleArcoDragOver);
+  });
+};
+
+function handleArcoDragStart(e) {
+  // Impede iniciar arrasto quando o clique começou em um botão
+  if (e.target.closest('button')) {
+    e.preventDefault();
+    return;
+  }
+  draggedArcoItem = this;
+  setTimeout(() => this.classList.add('opacity-50', 'border-blue-500', 'border-dashed'), 0);
+  e.dataTransfer.effectAllowed = 'move';
+}
+
+function handleArcoDragEnd(e) {
+  this.classList.remove('opacity-50', 'border-blue-500', 'border-dashed');
+  draggedArcoItem = null;
+
+  const container = document.getElementById('lista-arcos-container');
+  if (!container) return;
+
+  const novaOrdemElementos = Array.from(container.querySelectorAll('.arco-item'));
+  const arcosReordenados = novaOrdemElementos.map(el => {
+    const originalIdx = parseInt(el.getAttribute('data-index'));
+    return campanhaAtual.arcos[originalIdx];
+  });
+
+  // Segurança: se algum arco não foi encontrado, aborta
+  if (arcosReordenados.some(a => !a)) return;
+
+  campanhaAtual.arcos = arcosReordenados;
+
+  // Atualiza os atributos data-index e os handlers onclick dos cards e botões
+  novaOrdemElementos.forEach((el, newIdx) => {
+    el.setAttribute('data-index', newIdx);
+    el.setAttribute('onclick', `abrirVisualArco(${newIdx})`);
+
+    const btnEditar = el.querySelector('button[onclick*="editarArco"]');
+    if (btnEditar) btnEditar.setAttribute('onclick', `event.stopPropagation(); editarArco(${newIdx})`);
+
+    const btnExcluir = el.querySelector('button[onclick*="excluirArco"]');
+    if (btnExcluir) btnExcluir.setAttribute('onclick', `event.stopPropagation(); excluirArco(${newIdx})`);
+  });
+
+  salvarMundo();
+  toast('Ordem dos arcos atualizada!', 'success');
+}
+
+function handleArcoDragOver(e) {
+  e.preventDefault();
+  if (!draggedArcoItem || draggedArcoItem === this) return;
+
+  const rect = this.getBoundingClientRect();
+  const depois = e.clientY > rect.top + rect.height / 2;
+
+  if (depois) {
+    this.parentNode.insertBefore(draggedArcoItem, this.nextSibling);
+  } else {
+    this.parentNode.insertBefore(draggedArcoItem, this);
+  }
+}
 
 function abrirVisualArco(index) {
   const ar = campanhaAtual.arcos[index];
