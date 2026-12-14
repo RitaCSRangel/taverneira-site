@@ -66,9 +66,32 @@ function getStatusBorderClass(status) {
   return 'border-l-amber-500';
 }
 
+function resetarEstadoCampanha() {
+  campanhaAtual = null;
+  abaCampanhaAtual = 'dashboard';
+  charEditando = null;
+  charIndexAtual = -1;
+  arcoIndexAtual = -1;
+  questIndexAtual = -1;
+  sessaoIndexAtual = -1;
+  abaRelatorioAtual = 'proxima';
+  buscaQuest = '';
+  buscaPersonagem = '';
+  filtroPrioridade = 'todas';
+  filtroNivel = 'todos';
+  ordenacaoQuest = 'nome';
+}
+window.resetarEstadoCampanha = resetarEstadoCampanha;
+
 function abrirCampanhaMundo(index) {
+  if (!mundoAtual || !mundoAtual.campanhas || !mundoAtual.campanhas[index]) {
+    return toast('Campanha não encontrada neste mundo.', 'error');
+  }
+
   campanhaAtual = mundoAtual.campanhas[index];
   campanhaAtual._index = index;
+  campanhaAtual._mundoId = mundoAtual.id ?? mundoAtual.nome;
+
   if (campanhaAtual.aventuras && !campanhaAtual.arcos) {
     campanhaAtual.arcos = [];
     campanhaAtual.aventuras.forEach(av => {
@@ -77,15 +100,43 @@ function abrirCampanhaMundo(index) {
   }
   if (!campanhaAtual.arcos) campanhaAtual.arcos = [];
   
-  // Limpa todas as buscas e filtros ao abrir a campanha
   buscaQuest = ''; buscaPersonagem = ''; filtroPrioridade = 'todas'; filtroNivel = 'todos'; ordenacaoQuest = 'nome';
   mudarAbaCampanha('dashboard');
 }
 
-function fecharCampanha() { campanhaAtual = null; renderizarAbaMundo(); }
-function mudarAbaCampanha(aba) { abaCampanhaAtual = aba; renderizarAbaMundo(); }
+function fecharCampanha() {
+  resetarEstadoCampanha();
+  renderizarAbaMundo();
+}function mudarAbaCampanha(aba) { abaCampanhaAtual = aba; renderizarAbaMundo(); }
 
 function renderizarAbaCampanha(c) {
+
+  if (!mundoAtual || !campanhaAtual) {
+    resetarEstadoCampanha();
+    if (typeof renderizarAbaMundo === 'function') renderizarAbaMundo();
+    return;
+  }
+
+  const mundoIdAtual = mundoAtual.id ?? mundoAtual.nome;
+
+  // Se já tem _mundoId, compara com o mundo atual
+  if (campanhaAtual._mundoId !== undefined) {
+    if (String(campanhaAtual._mundoId) !== String(mundoIdAtual)) {
+      resetarEstadoCampanha();
+      if (typeof renderizarAbaMundo === 'function') renderizarAbaMundo();
+      return;
+    }
+  } else {
+    // Fallback para campanhas abertas antes dessa correção existir
+    const camps = mundoAtual.campanhas || [];
+    if (!camps.includes(campanhaAtual)) {
+      resetarEstadoCampanha();
+      if (typeof renderizarAbaMundo === 'function') renderizarAbaMundo();
+      return;
+    }
+    campanhaAtual._mundoId = mundoIdAtual;
+  }
+  
   const header = `
     <div class="flex justify-between items-center mb-6 bg-black/20 p-4 rounded-xl border border-white/5">
       <div class="flex items-center gap-4">

@@ -94,6 +94,10 @@ function abrirModalNovoMundo() {
 }
 
 async function abrirMundo(id) {
+  // Limpa qualquer campanha aberta do mundo anterior
+  if (typeof resetarEstadoCampanha === 'function') resetarEstadoCampanha();
+  else if (typeof campanhaAtual !== 'undefined') campanhaAtual = null;
+
   const res = await fetch(`/admin/worlds/${id}`);
   if (!res.ok) return toast('Erro ao carregar mundo', 'error');
   mundoAtual = await res.json();
@@ -105,8 +109,13 @@ async function abrirMundo(id) {
   mudarAbaMundo('locais');
 }
 
-function fecharMundo() { mundoAtual = null; carregarMundos(); }
+function fecharMundo() {
+  if (typeof resetarEstadoCampanha === 'function') resetarEstadoCampanha();
+  else if (typeof campanhaAtual !== 'undefined') campanhaAtual = null;
 
+  mundoAtual = null;
+  carregarMundos();
+}
 // --- ALTERAR DADOS DO MUNDO ---
 function abrirModalAlterarMundo() {
   const fallbackImg = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=200&auto=format&fit=crop';
@@ -1048,8 +1057,18 @@ function removerListaLenda(arrayName, index) {
 // ==========================================
 function renderCampanhasMundo(c) {
   if (campanhaAtual) {
-    renderizarAbaCampanha(c);
-    return;
+    const campanhasDoMundo = mundoAtual.campanhas || [];
+    const pertenceAoMundo = campanhasDoMundo.includes(campanhaAtual)
+      || (campanhaAtual._mundoId && String(campanhaAtual._mundoId) === String(mundoAtual.id));
+
+    if (pertenceAoMundo) {
+      renderizarAbaCampanha(c);
+      return;
+    } else {
+      // Era campanha de outro mundo — limpa para não vazar
+      if (typeof resetarEstadoCampanha === 'function') resetarEstadoCampanha();
+      else campanhaAtual = null;
+    }
   }
 
   const campanhas = mundoAtual.campanhas || [];
