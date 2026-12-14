@@ -432,17 +432,136 @@ async function uploadImgTempCampanha(input) {
 
 function renderListasPersonagemCampanha() {
   const divRel = document.getElementById('lista-relacoes');
-  if (divRel) divRel.innerHTML = (charEditando.relacoes || []).map((r, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span><span class="text-blue-400 font-medium">${r.alvo}</span> - ${r.tipo}</span><button onclick="removerLista('relacoes', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação registrada.</span>';
+  if (divRel) {
+    divRel.innerHTML = (charEditando.relacoes || []).map((r, i) => {
+      const existeNoMundo = (mundoAtual.personagens || []).some(
+        p => (p.nome || '').trim().toLowerCase() === (r.alvo || '').trim().toLowerCase()
+      );
+      const ehStubNovo = (charEditando._novosPersonagens || []).some(
+        p => (p.nome || '').trim().toLowerCase() === (r.alvo || '').trim().toLowerCase()
+      );
+      const icone = existeNoMundo ? '🔗' : (ehStubNovo ? '✨' : '');
+      const title = existeNoMundo
+        ? 'Personagem existente vinculado'
+        : (ehStubNovo ? 'Novo personagem criado a partir desta relação' : '');
+
+      return `
+        <div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white">
+          <span>
+            <span class="text-blue-400 font-medium">${r.alvo}</span> - ${r.tipo}
+            ${icone ? `<span title="${title}" class="ml-1 text-[10px]">${icone}</span>` : ''}
+          </span>
+          <button onclick="removerLista('relacoes', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button>
+        </div>
+      `;
+    }).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação registrada.</span>';
+  }
+
   const divProj = document.getElementById('lista-projetos');
   if (divProj) divProj.innerHTML = (charEditando.projetos || []).map((p, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><div class="flex-1"><div class="flex justify-between"><span class="font-medium">${p.nome}</span><span class="text-xs text-blue-400">${p.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${p.detalhes || ''}</p></div><button onclick="removerLista('projetos', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-3">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto em andamento.</span>';
+
   const divDiv = document.getElementById('lista-dividas');
   if (divDiv) divDiv.innerHTML = (charEditando.dividas || []).map((d, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span>${d}</span><button onclick="removerLista('dividas', ${i})" class="text-red-400 hover:text-red-300 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida registrada.</span>';
 }
 
-function addRelacao() { const alvo = document.getElementById('rel-alvo').value; const tipo = document.getElementById('rel-tipo').value.trim(); if (!alvo || !tipo) return toast('Preencha o personagem e o tipo.', 'error'); charEditando.relacoes.push({ alvo, tipo }); document.getElementById('rel-alvo').value = ''; document.getElementById('rel-tipo').value = ''; renderListasPersonagemCampanha(); }
+function buscarPersonagemPorNome(nome) {
+  const norm = (nome || '').trim().toLowerCase();
+  if (!norm) return null;
+
+  // 1) Personagens já existentes no mundo
+  const existente = (mundoAtual.personagens || []).find(
+    p => (p.nome || '').trim().toLowerCase() === norm
+  );
+  if (existente) return existente;
+
+  // 2) Stubs criados nesta mesma edição (ainda não salvos)
+  if (charEditando && charEditando._novosPersonagens) {
+    const stub = charEditando._novosPersonagens.find(
+      p => (p.nome || '').trim().toLowerCase() === norm
+    );
+    if (stub) return stub;
+  }
+
+  return null;
+}
+
+function addRelacao() {
+  const alvoInput = document.getElementById('rel-alvo').value.trim();
+  const tipo = document.getElementById('rel-tipo').value.trim();
+  if (!alvoInput || !tipo) return toast('Preencha o personagem e o tipo.', 'error');
+
+  // Nome atual do personagem sendo editado (evita criar stub do próprio personagem)
+  const nomeAtualInput = (document.getElementById('p-nome')?.value || charEditando.nome || '').trim();
+  const isSelf = nomeAtualInput && alvoInput.toLowerCase() === nomeAtualInput.toLowerCase();
+
+  let existente = buscarPersonagemPorNome(alvoInput);
+  let nomeCanonico = alvoInput;
+  let criadoAgora = false;
+
+  if (existente) {
+    nomeCanonico = existente.nome;
+  } else if (!isSelf) {
+    // Cria um personagem stub só com o nome
+    const stub = {
+      nome: alvoInput,
+      funcao: '', genero: '', raca: '', idade: '', objetivo: '', defeito: '',
+      pais: '', membros_familia: '', memorias_infancia: '', estilo_vida: '',
+      gostos: '', desgostos: '', segredo: '', historia: '',
+      notas: 'Criado automaticamente a partir de uma relação.',
+      imagem: '', is_jogador: false,
+      relacoes: [], projetos: [], dividas: [],
+      eventos_marcantes: [], tracos_positivos: [], tracos_negativos: []
+    };
+    if (!charEditando._novosPersonagens) charEditando._novosPersonagens = [];
+    charEditando._novosPersonagens.push(stub);
+    nomeCanonico = stub.nome;
+    criadoAgora = true;
+  }
+
+  // Evita duplicar a mesma relação (mesmo alvo + mesmo tipo)
+  const jaExiste = (charEditando.relacoes || []).some(
+    r => (r.alvo || '').trim().toLowerCase() === nomeCanonico.trim().toLowerCase() && r.tipo === tipo
+  );
+  if (jaExiste) return toast('Essa relação já foi adicionada.', 'error');
+
+  charEditando.relacoes.push({ alvo: nomeCanonico, tipo });
+
+  document.getElementById('rel-alvo').value = '';
+  document.getElementById('rel-tipo').value = '';
+  renderListasPersonagemCampanha();
+
+  if (criadoAgora) {
+    toast(`Personagem "${nomeCanonico}" criado automaticamente e vinculado.`, 'success');
+  } else if (!isSelf) {
+    toast(`Relação vinculada ao personagem existente "${nomeCanonico}".`, 'success');
+  }
+}
+
 function addProjeto() { const nome = document.getElementById('proj-nome').value.trim(); const detalhes = document.getElementById('proj-desc').value.trim(); const progresso = document.getElementById('proj-prog').value || 0; if (!nome) return toast('O nome do projeto é obrigatório.', 'error'); charEditando.projetos.push({ nome, detalhes, progresso }); document.getElementById('proj-nome').value = ''; document.getElementById('proj-desc').value = ''; document.getElementById('proj-prog').value = ''; renderListasPersonagemCampanha(); }
 function addDivida() { const desc = document.getElementById('div-desc').value.trim(); if (!desc) return; charEditando.dividas.push(desc); document.getElementById('div-desc').value = ''; renderListasPersonagemCampanha(); }
-function removerLista(tipo, index) { charEditando[tipo].splice(index, 1); renderListasPersonagemCampanha(); }
+function removerLista(tipo, index) {
+  if (tipo === 'relacoes') {
+    const rel = charEditando.relacoes[index];
+    charEditando.relacoes.splice(index, 1);
+
+    // Se era um stub criado nesta edição e não é mais referenciado, descarta
+    if (rel && charEditando._novosPersonagens) {
+      const aindaReferenciado = charEditando.relacoes.some(
+        r => (r.alvo || '').trim().toLowerCase() === (rel.alvo || '').trim().toLowerCase()
+      );
+      if (!aindaReferenciado) {
+        const idxStub = charEditando._novosPersonagens.findIndex(
+          p => (p.nome || '').trim().toLowerCase() === (rel.alvo || '').trim().toLowerCase()
+        );
+        if (idxStub !== -1) charEditando._novosPersonagens.splice(idxStub, 1);
+      }
+    }
+  } else {
+    charEditando[tipo].splice(index, 1);
+  }
+
+  renderListasPersonagemCampanha();
+}
 function mudarParaEdicao() { fecharVisualPersonagem(); editarPersonagemCampanha(charIndexAtual); }
 
 function excluirPersonagemCampanha(index) {
@@ -1616,7 +1735,22 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
     charEditando.tracos_negativos = document.getElementById('p-tracos-neg').value.split('\n').filter(t => t.trim() !== '');
 
     if (!mundoAtual.personagens) mundoAtual.personagens = [];
-    if (isNovo) mundoAtual.personagens.push(charEditando); else mundoAtual.personagens[index] = charEditando;
+
+    // 1) Persiste os stubs criados durante a edição (se ainda não existirem no mundo)
+    if (charEditando._novosPersonagens && charEditando._novosPersonagens.length) {
+      charEditando._novosPersonagens.forEach(novo => {
+        const jaExiste = mundoAtual.personagens.some(
+          p => (p.nome || '').trim().toLowerCase() === (novo.nome || '').trim().toLowerCase()
+        );
+        if (!jaExiste) mundoAtual.personagens.push(novo);
+      });
+    }
+    delete charEditando._novosPersonagens;
+
+    // 2) Salva o personagem principal (novo ou editado)
+    if (isNovo) mundoAtual.personagens.push(charEditando);
+    else mundoAtual.personagens[index] = charEditando;
+
     salvarMundo(); fecharModal(); renderizarAbaMundo();
   });
   
