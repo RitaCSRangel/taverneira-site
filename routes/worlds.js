@@ -41,26 +41,33 @@ const uploadMiddleware = (req, res, next) => {
 router.use(requireAdmin);
 
 // ==========================================
-// TABELAS DE ROLAGEM (DEVE VIR ANTES DE /:id)
+// TABELAS DE ROLAGEM (tabelas_gerador)
+// Formato: 1 linha por categoria, valor = JSON array de strings
 // ==========================================
 router.get('/tabelas', async (req, res) => {
   try {
     const [rows] = await db.pool.execute(
-      'SELECT id, categoria, valor FROM tabelas_gerador ORDER BY categoria ASC, id ASC'
+      'SELECT id, categoria, valor FROM tabelas_gerador ORDER BY categoria ASC'
     );
 
-    const map = {};
-    rows.forEach(r => {
-      if (!map[r.categoria]) map[r.categoria] = [];
-      map[r.categoria].push(r.valor);
+    const tabelas = rows.map(r => {
+      let arr = [];
+      try {
+        const parsed = JSON.parse(r.valor);
+        if (Array.isArray(parsed)) arr = parsed.map(String);
+        else arr = [String(parsed)];
+      } catch (e) {
+        // Compatibilidade: se ainda houver alguma linha no formato antigo
+        arr = [String(r.valor || '')].filter(Boolean);
+      }
+
+      return {
+        nome: r.categoria,
+        entradas: arr.map(texto => ({ texto }))
+      };
     });
 
-    const tabelas = Object.entries(map).map(([nome, entradas]) => ({
-      nome,
-      entradas: entradas.map(texto => ({ texto }))
-    }));
-
-    res.json({ tabelas, rows });
+    res.json({ tabelas });
   } catch (err) {
     console.error('Erro ao buscar tabelas:', err);
     res.status(500).json({ error: err.message });
@@ -79,17 +86,19 @@ router.put('/tabelas', async (req, res) => {
     await conn.execute('DELETE FROM tabelas_gerador');
 
     for (const t of tabelas) {
-      const nome = t.nome || t.categoria;
+      const nome = (t.nome || t.categoria || '').trim();
       if (!nome) continue;
-      for (const e of (t.entradas || [])) {
-        const valor = typeof e === 'string' ? e : (e.texto || e.valor || '');
-        if (valor) {
-          await conn.execute(
-            'INSERT INTO tabelas_gerador (categoria, valor) VALUES (?, ?)',
-            [nome, valor]
-          );
-        }
-      }
+
+      const arr = (t.entradas || [])
+        .map(e => (typeof e === 'string' ? e : (e.texto || e.valor || '')))
+        .filter(Boolean);
+
+      if (arr.length === 0) continue;
+
+      await conn.execute(
+        'INSERT INTO tabelas_gerador (categoria, valor) VALUES (?, ?)',
+        [nome, JSON.stringify(arr)]
+      );
     }
 
     await conn.commit();
@@ -102,7 +111,6 @@ router.put('/tabelas', async (req, res) => {
     conn.release();
   }
 });
-
 // ==========================================
 // ROTAS DO SISTEMA (MODELO RELACIONAL)
 // ==========================================
