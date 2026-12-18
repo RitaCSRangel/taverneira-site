@@ -41,10 +41,73 @@ const uploadMiddleware = (req, res, next) => {
 router.use(requireAdmin);
 
 // ==========================================
+// TABELAS DE ROLAGEM (DEVE VIR ANTES DE /:id)
+// ==========================================
+router.get('/tabelas', async (req, res) => {
+  try {
+    const [rows] = await db.pool.execute(
+      'SELECT id, categoria, valor FROM tabelas_gerador ORDER BY categoria ASC, id ASC'
+    );
+
+    const map = {};
+    rows.forEach(r => {
+      if (!map[r.categoria]) map[r.categoria] = [];
+      map[r.categoria].push(r.valor);
+    });
+
+    const tabelas = Object.entries(map).map(([nome, entradas]) => ({
+      nome,
+      entradas: entradas.map(texto => ({ texto }))
+    }));
+
+    res.json({ tabelas, rows });
+  } catch (err) {
+    console.error('Erro ao buscar tabelas:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+router.put('/tabelas', async (req, res) => {
+  const { tabelas } = req.body;
+  if (!Array.isArray(tabelas)) {
+    return res.status(400).json({ error: 'Formato inválido: envie um array "tabelas".' });
+  }
+
+  const conn = await db.pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.execute('DELETE FROM tabelas_gerador');
+
+    for (const t of tabelas) {
+      const nome = t.nome || t.categoria;
+      if (!nome) continue;
+      for (const e of (t.entradas || [])) {
+        const valor = typeof e === 'string' ? e : (e.texto || e.valor || '');
+        if (valor) {
+          await conn.execute(
+            'INSERT INTO tabelas_gerador (categoria, valor) VALUES (?, ?)',
+            [nome, valor]
+          );
+        }
+      }
+    }
+
+    await conn.commit();
+    res.json({ success: true });
+  } catch (err) {
+    await conn.rollback();
+    console.error('Erro ao salvar tabelas:', err);
+    res.status(500).json({ error: err.message });
+  } finally {
+    conn.release();
+  }
+});
+
+// ==========================================
 // ROTAS DO SISTEMA (MODELO RELACIONAL)
 // ==========================================
 
-// LISTAR MUNDOS (Retorna só o básico para os cards)
+// LISTAR MUNDOS
 router.get('/', async (req, res) => {
   try {
     const [rows] = await db.pool.execute('SELECT id, nome, descricao, capa FROM mundos');
@@ -55,7 +118,7 @@ router.get('/', async (req, res) => {
   }
 });
 
-// BUSCAR UM MUNDO COMPLETO (Monta o JSON para o frontend)
+// BUSCAR UM MUNDO COMPLETO
 router.get('/:id', async (req, res) => {
   try {
     const mundo = await db.getMundoCompleto(req.params.id);
@@ -91,7 +154,7 @@ router.post('/', async (req, res) => {
   }
 });
 
-// ATUALIZAR MUNDO (O "Sync" que distribui o JSON nas tabelas)
+// ATUALIZAR MUNDO
 router.put('/:id', async (req, res) => {
   try {
     await db.syncMundoCompleto(req.params.id, req.body);
@@ -130,10 +193,8 @@ router.post('/upload', uploadMiddleware, uploadHandler);
 router.post('/:id/upload', uploadMiddleware, uploadHandler);
 
 // ==========================================
-// NOVAS ROTAS: LOCAIS E QUESTS
+// LOCAIS E QUESTS
 // ==========================================
-
-// Buscar locais do mundo
 router.get('/:mundoId/locais', async (req, res) => {
   try {
     const [rows] = await db.pool.execute(
@@ -144,7 +205,6 @@ router.get('/:mundoId/locais', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Criar novo local
 router.post('/:mundoId/locais', async (req, res) => {
   const { nome, tipo, principalId, x, y } = req.body;
   if (!nome || !['principal', 'interesse'].includes(tipo)) return res.status(400).json({ error: 'Dados inválidos' });
@@ -159,7 +219,6 @@ router.post('/:mundoId/locais', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Atualizar local existente
 router.put('/locais/:id', async (req, res) => {
   const { nome, tipo, principalId, x, y } = req.body;
   if (tipo === 'interesse' && !principalId) return res.status(400).json({ error: 'Selecione o local principal' });
@@ -173,7 +232,6 @@ router.put('/locais/:id', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// Reordenar Quests (Drag & Drop)
 router.post('/:mundoId/quests/reorder', async (req, res) => {
   const { ids } = req.body;
   if (!Array.isArray(ids)) return res.status(400).json({ error: 'ids inválido' });
@@ -183,10 +241,7 @@ router.post('/:mundoId/quests/reorder', async (req, res) => {
     try {
       await conn.beginTransaction();
       for (let i = 0; i < ids.length; i++) {
-        await conn.execute(
-          `UPDATE quests SET ordem = ? WHERE id = ? AND mundo_id = ?`,
-          [i, ids[i], req.params.mundoId]
-        );
+        await conn.execute(`UPDATE quests SET ordem = ? WHERE id = ?`, [i, ids[i]]);
       }
       await conn.commit();
     } catch (e) {
@@ -197,33 +252,6 @@ router.post('/:mundoId/quests/reorder', async (req, res) => {
     }
     res.json({ ok: true });
   } catch (err) { res.status(500).json({ error: err.message }); }
-});
-
-// ==========================================
-// TABELAS DE ROLAGEM (tabelas_gerador)
-// ==========================================
-router.get('/tabelas', async (req, res) => {
-  try {
-    const [rows] = await db.pool.execute(
-      'SELECT id, categoria, valor FROM tabelas_gerador ORDER BY categoria ASC, id ASC'
-    );
-
-    const map = {};
-    rows.forEach(r => {
-      if (!map[r.categoria]) map[r.categoria] = [];
-      map[r.categoria].push(r.valor);
-    });
-
-    const tabelas = Object.entries(map).map(([nome, entradas]) => ({
-      nome,
-      entradas: entradas.map(texto => ({ texto }))
-    }));
-
-    res.json({ tabelas, rows });
-  } catch (err) {
-    console.error('Erro ao buscar tabelas:', err);
-    res.status(500).json({ error: err.message });
-  }
 });
 
 module.exports = router;
