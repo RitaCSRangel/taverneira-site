@@ -1855,27 +1855,34 @@ function salvarPreferenciaGerador(campoId, valorSelecionado) {
 async function abrirGeradorNPC() {
   tabelasGeradorCache = {};
 
-  const savedTabelas = localStorage.getItem('tabelasRolagem');
-  if (savedTabelas) {
-    try {
-      const parsed = JSON.parse(savedTabelas);
-      parsed.forEach(t => { tabelasGeradorCache[t.nome] = t.entradas; });
-    } catch (e) { console.error('Erro ao ler tabelas locais', e); }
+  try {
+    const res = await fetch('/admin/worlds/tabelas');
+    if (!res.ok) throw new Error('Falha ao buscar tabelas no servidor');
+
+    const data = await res.json();
+
+    if (data.tabelas && data.tabelas.length > 0) {
+      data.tabelas.forEach(t => {
+        tabelasGeradorCache[t.nome] = (t.entradas || []).map(e =>
+          typeof e === 'string' ? e : (e.texto || e.valor || '')
+        ).filter(Boolean);
+      });
+    } else if (data.rows && data.rows.length > 0) {
+      // Fallback caso o backend retorne apenas as linhas cruas
+      data.rows.forEach(r => {
+        if (!tabelasGeradorCache[r.categoria]) tabelasGeradorCache[r.categoria] = [];
+        if (r.valor) tabelasGeradorCache[r.categoria].push(r.valor);
+      });
+    }
+  } catch (err) {
+    console.error('Erro ao carregar tabelas do banco:', err);
+    toast('Erro ao carregar tabelas do banco.', 'error');
+    return;
   }
 
   if (Object.keys(tabelasGeradorCache).length === 0) {
-    tabelasGeradorCache = {
-      'Nomes Humanos': ["Aldric", "Edith", "Edric", "Matilda", "Godwin", "Agatha"],
-      'Raças': ["Humano", "Elfo", "Anão", "Halfling", "Meio-Orc"],
-      'Funções': ["Ferreiro", "Tavernheiro", "Guarda", "Mercador"],
-      'Gêneros': ["Masculino", "Feminino", "Neutro"],
-      'Defeitos': ["Ganância", "Arrogância", "Medo de altura", "Impulsividade"],
-      'Traços Positivos': ["Corajoso", "Leal", "Engenhoso", "Gentil"],
-      'Traços Negativos': ["Teimoso", "Avarento", "Fofoqueiro", "Covarde"],
-      'Eventos': ["Sobreviveu a um ataque", "Perdeu um ente querido", "Ganhou um prêmio"],
-      'Gostos': ["Cerveja escura", "Histórias antigas", "Ouro", "Música"],
-      'Desgostos': ["Elfos arrogantes", "Barulho", "Trabalho duro", "Magia"]
-    };
+    toast('Nenhuma tabela cadastrada no banco. Cadastre tabelas primeiro.', 'error');
+    return;
   }
 
   const prefsSalvas = JSON.parse(localStorage.getItem('gerador_npc_prefs')) || {};
