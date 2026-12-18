@@ -6,7 +6,7 @@ let arcoIndexAtual = -1;
 let questIndexAtual = -1;
 let sessaoIndexAtual = -1;
 
-let abaRelatorioAtual = 'proxima'; 
+let abaRelatorioAtual = 'proxima';
 let buscaQuest = '';
 let buscaPersonagem = ''; // NOVA VARIÁVEL DE BUSCA
 let filtroPrioridade = 'todas';
@@ -30,7 +30,7 @@ function buscarComFoco(inputId, variavel, valor) {
 
 function formatarData(dataStr) {
   if (!dataStr) return 'Não definida';
-  const apenasData = dataStr.split('T')[0]; 
+  const apenasData = dataStr.split('T')[0];
   const parts = apenasData.split('-');
   if (parts.length !== 3) return dataStr;
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
@@ -55,13 +55,13 @@ function calcularDuracao(inicioStr) {
 }
 
 function getStatusBadgeClass(status) {
-  if (status === 'completo')     return 'bg-emerald-900/50 text-emerald-400 border border-emerald-800';
+  if (status === 'completo') return 'bg-emerald-900/50 text-emerald-400 border border-emerald-800';
   if (status === 'nao_iniciado') return 'bg-slate-800 text-slate-400 border border-slate-600';
   return 'bg-amber-900/50 text-amber-400 border border-amber-800';
 }
 
 function getStatusBorderClass(status) {
-  if (status === 'completo')     return 'border-l-emerald-500';
+  if (status === 'completo') return 'border-l-emerald-500';
   if (status === 'nao_iniciado') return 'border-l-slate-500';
   return 'border-l-amber-500';
 }
@@ -99,7 +99,7 @@ function abrirCampanhaMundo(index) {
     });
   }
   if (!campanhaAtual.arcos) campanhaAtual.arcos = [];
-  
+
   buscaQuest = ''; buscaPersonagem = ''; filtroPrioridade = 'todas'; filtroNivel = 'todos'; ordenacaoQuest = 'nome';
   mudarAbaCampanha('dashboard');
 }
@@ -107,7 +107,7 @@ function abrirCampanhaMundo(index) {
 function fecharCampanha() {
   resetarEstadoCampanha();
   renderizarAbaMundo();
-}function mudarAbaCampanha(aba) { abaCampanhaAtual = aba; renderizarAbaMundo(); }
+} function mudarAbaCampanha(aba) { abaCampanhaAtual = aba; renderizarAbaMundo(); }
 
 function renderizarAbaCampanha(c) {
 
@@ -136,7 +136,7 @@ function renderizarAbaCampanha(c) {
     }
     campanhaAtual._mundoId = mundoIdAtual;
   }
-  
+
   const header = `
     <div class="flex justify-between items-center mb-6 bg-black/20 p-4 rounded-xl border border-white/5">
       <div class="flex items-center gap-4">
@@ -165,19 +165,19 @@ function renderizarAbaCampanha(c) {
     </div>`;
 
   let conteudo = '';
-  if (abaCampanhaAtual === 'dashboard')   conteudo = getHTMLDashCampanha();
+  if (abaCampanhaAtual === 'dashboard') conteudo = getHTMLDashCampanha();
   if (abaCampanhaAtual === 'personagens') conteudo = getHTMLPersonagensCampanha();
-  if (abaCampanhaAtual === 'arcos')       conteudo = getHTMLArcos();
-  if (abaCampanhaAtual === 'quests')      conteudo = getHTMLQuests();
-  if (abaCampanhaAtual === 'sessoes')     conteudo = getHTMLSessoes();
-  if (abaCampanhaAtual === 'relatorios')  conteudo = getHTMLRelatorios();
-  
+  if (abaCampanhaAtual === 'arcos') conteudo = getHTMLArcos();
+  if (abaCampanhaAtual === 'quests') conteudo = getHTMLQuests();
+  if (abaCampanhaAtual === 'sessoes') conteudo = getHTMLSessoes();
+  if (abaCampanhaAtual === 'relatorios') conteudo = getHTMLRelatorios();
+
   c.innerHTML = header + abas + `<div>${conteudo}</div>`;
-  
-    if (abaCampanhaAtual === 'arcos') {
+
+  if (abaCampanhaAtual === 'arcos') {
     setTimeout(() => { if (typeof initDragArcos === 'function') initDragArcos(); }, 50);
   }
-  
+
   if (abaCampanhaAtual === 'relatorios' && abaRelatorioAtual === 'favoritos') {
     setTimeout(renderCharts, 50);
   }
@@ -222,11 +222,11 @@ async function uploadImgCampanha(input) {
   if (!input.files || input.files.length === 0) return;
   const formData = new FormData(); formData.append('image', input.files[0]);
   const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
-  if (res.ok) { 
-    const data = await res.json(); 
-    document.getElementById('camp-img-url').value = data.url; 
+  if (res.ok) {
+    const data = await res.json();
+    document.getElementById('camp-img-url').value = data.url;
     document.getElementById('camp-img-preview').outerHTML = `<img id="camp-img-preview" src="${data.url}" class="w-full h-full object-cover">`;
-    toast('Imagem carregada!', 'success'); 
+    toast('Imagem carregada!', 'success');
   }
 }
 
@@ -261,7 +261,7 @@ function getHTMLDashCampanha() {
       a.quests.forEach((q, qIndex) => { if (q.status !== 'completo') questsAtivas.push({ quest: q, arc: a, arIndex, qIndex }); });
     }
   });
-  
+
   const todosPersonagens = mundoAtual.personagens || [];
   const jogadoresAtivos = todosPersonagens.filter(p => p.is_jogador == 1 || p.is_jogador === true || p.is_jogador === '1');
   const npcsAtivos = todosPersonagens.filter(p => p.is_jogador != 1 && p.is_jogador !== true && p.is_jogador !== '1');
@@ -353,9 +353,9 @@ function getHTMLPersonagensCampanha() {
       
       <div class="flex flex-col md:flex-row gap-3 w-full max-w-2xl justify-end">
         <div class="flex-1 relative">
-          <input type="text" id="input-busca-personagem" oninput="atualizarListaPersonagens()" value="${buscaPersonagem}" 
-            placeholder="Buscar por nome, função ou objetivo..." 
-            class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 text-sm">
+         <input type="text" id="input-busca-personagem" oninput="atualizarListaPersonagens()" value="${buscaPersonagem}" 
+  placeholder="Buscar por nome, raça ou local..." 
+  class="w-full bg-black/30 border border-white/10 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 text-sm">
         </div>
         <div class="flex gap-2 shrink-0">
           <button class="bg-emerald-600 hover:bg-emerald-500 text-white text-sm py-2.5 px-4 rounded-lg transition shadow-lg shadow-emerald-900/50" onclick="abrirGeradorNPC()">Gerar NPC</button>
@@ -371,13 +371,13 @@ function getHTMLPersonagensCampanha() {
 
 function gerarHTMLListaPersonagens() {
   let personagens = mundoAtual.personagens || [];
-  
+
   if (buscaPersonagem) {
     const termo = buscaPersonagem.toLowerCase();
-    personagens = personagens.filter(p => 
-      (p.nome || '').toLowerCase().includes(termo) || 
-      (p.funcao || '').toLowerCase().includes(termo) ||
-      (p.objetivo || '').toLowerCase().includes(termo)
+    personagens = personagens.filter(p =>
+      (p.nome || '').toLowerCase().includes(termo) ||
+      (p.raca || '').toLowerCase().includes(termo) ||
+      (p.local || '').toLowerCase().includes(termo)
     );
   }
 
@@ -409,10 +409,10 @@ function gerarHTMLListaPersonagens() {
   `}).join('') || '<p class="text-[#94a3b8] italic text-sm col-span-full text-center py-8">Nenhum personagem encontrado.</p>';
 }
 
-window.atualizarListaPersonagens = function() {
+window.atualizarListaPersonagens = function () {
   const input = document.getElementById('input-busca-personagem');
   if (input) buscaPersonagem = input.value;
-  
+
   const container = document.getElementById('lista-personagens-container');
   if (container) container.innerHTML = gerarHTMLListaPersonagens();
 };
@@ -426,11 +426,11 @@ async function uploadImgTempCampanha(input) {
   if (!input.files || input.files.length === 0) return;
   const formData = new FormData(); formData.append('image', input.files[0]);
   const res = await fetch(`/admin/worlds/upload`, { method: 'POST', body: formData });
-  if (res.ok) { 
-    const data = await res.json(); 
-    document.getElementById('p-img-url').value = data.url; 
+  if (res.ok) {
+    const data = await res.json();
+    document.getElementById('p-img-url').value = data.url;
     document.getElementById('p-img-preview').outerHTML = `<img id="p-img-preview" src="${data.url}" class="w-full h-full object-cover">`;
-    toast('Imagem carregada!', 'success'); 
+    toast('Imagem carregada!', 'success');
   }
 }
 
@@ -612,8 +612,8 @@ function getHTMLArcos() {
 
 function editarArco(index = -1) {
   const isNovo = index === -1;
-  const ar = isNovo ? { nome:'', objetivoGeral:'', premissa:'', conflito:'', conclusao:'', status:'em andamento', quests:[], sessoes:[] } : campanhaAtual.arcos[index];
-  
+  const ar = isNovo ? { nome: '', objetivoGeral: '', premissa: '', conflito: '', conclusao: '', status: 'em andamento', quests: [], sessoes: [] } : campanhaAtual.arcos[index];
+
   const html = `
     <div class="space-y-4">
       <div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome do Arco</label><input type="text" id="ar-nome" value="${ar.nome}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div>
@@ -672,7 +672,7 @@ function excluirArco(arIndex) { if (!confirm('Excluir este arco e todas as suas 
 // ==========================================
 let draggedArcoItem = null;
 
-window.initDragArcos = function() {
+window.initDragArcos = function () {
   const container = document.getElementById('lista-arcos-container');
   if (!container) return;
 
@@ -750,13 +750,13 @@ function handleArcoDragOver(e) {
 function abrirVisualArco(index) {
   const ar = campanhaAtual.arcos[index];
   arcoIndexAtual = index;
-  
+
   document.getElementById('va-nome').textContent = ar.nome;
   document.getElementById('va-objetivo').textContent = ar.objetivoGeral || ar.descricao || 'Nenhum objetivo definido.';
   document.getElementById('va-premissa').textContent = ar.premissa || 'Não informada.';
   document.getElementById('va-conflito').textContent = ar.conflito || 'Não informado.';
   document.getElementById('va-conclusao').textContent = ar.conclusao || 'Não informada.';
-  
+
   const statusEl = document.getElementById('va-status');
   statusEl.textContent = ar.status;
   statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(ar.status)}`;
@@ -796,18 +796,18 @@ function mudarParaEdicaoArco() {
 }
 
 function removerQuestVisual(qIndex) {
-  if(!confirm('Excluir esta quest?')) return;
+  if (!confirm('Excluir esta quest?')) return;
   campanhaAtual.arcos[arcoIndexAtual].quests.splice(qIndex, 1);
-  salvarMundo(); 
-  abrirVisualArco(arcoIndexAtual); 
-  renderizarAbaMundo(); 
+  salvarMundo();
+  abrirVisualArco(arcoIndexAtual);
+  renderizarAbaMundo();
 }
 
 // ==========================================
 // ABA: QUESTS (COM BUSCA)
 // ==========================================
 function getHTMLQuests() {
-  const niveisUnicos = [...new Set((campanhaAtual.arcos || []).flatMap(ar => (ar.quests || []).map(q => q.nivel)).filter(n => n))].sort((a,b) => a-b);
+  const niveisUnicos = [...new Set((campanhaAtual.arcos || []).flatMap(ar => (ar.quests || []).map(q => q.nivel)).filter(n => n))].sort((a, b) => a - b);
 
   return `
     <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
@@ -862,11 +862,11 @@ function gerarHTMLListaQuests() {
 
   if (filtroPrioridade !== 'todas') allQuests = allQuests.filter(q => q.prioridade === filtroPrioridade);
   if (filtroNivel !== 'todos') allQuests = allQuests.filter(q => q.nivel == filtroNivel);
-  
+
   if (buscaQuest) {
     const termo = buscaQuest.toLowerCase();
-    allQuests = allQuests.filter(q => 
-      (q.nome || '').toLowerCase().includes(termo) || 
+    allQuests = allQuests.filter(q =>
+      (q.nome || '').toLowerCase().includes(termo) ||
       (q.objetivoGeral || '').toLowerCase().includes(termo) ||
       (q.arcoNome || '').toLowerCase().includes(termo)
     );
@@ -904,10 +904,10 @@ function gerarHTMLListaQuests() {
   `).join('') || '<p class="text-[#94a3b8] italic text-center py-8">Nenhuma quest encontrada com esses filtros.</p>';
 }
 
-window.atualizarListaQuests = function() {
+window.atualizarListaQuests = function () {
   const input = document.getElementById('input-busca-quest');
   if (input) buscaQuest = input.value;
-  
+
   const container = document.getElementById('lista-quests-container');
   if (container) container.innerHTML = gerarHTMLListaQuests();
 };
@@ -917,8 +917,8 @@ function editarQuest(arIndex, qIndex = -1, dadosGerados = null) {
   const ar = campanhaAtual.arcos[arIndex];
   if (!ar) return toast('Erro: Arco não encontrado.', 'error');
 
-  const q = isNovo 
-    ? (dadosGerados ? dadosGerados : { nome:'', objetivoGeral:'', premissa:'', conflito:'', status:'ativa', tipo:'individual', prioridade:'media', conexoes:{} }) 
+  const q = isNovo
+    ? (dadosGerados ? dadosGerados : { nome: '', objetivoGeral: '', premissa: '', conflito: '', status: 'ativa', tipo: 'individual', prioridade: 'media', conexoes: {} })
     : JSON.parse(JSON.stringify(ar.quests[qIndex]));
 
   if (!q.conexoes) q.conexoes = {};
@@ -931,7 +931,7 @@ function editarQuest(arIndex, qIndex = -1, dadosGerados = null) {
   const arcModalEstavaAberto = !!(modalArco && !modalArco.classList.contains('hidden'));
   if (modalArco) { modalArco.classList.add('hidden'); modalArco.classList.remove('flex'); }
 
-  const arcOptions = (campanhaAtual.arcos || []).map((a, i) => 
+  const arcOptions = (campanhaAtual.arcos || []).map((a, i) =>
     `<option value="${i}" ${i === arIndex ? 'selected' : ''}>${a.nome}</option>`
   ).join('');
 
@@ -1024,10 +1024,10 @@ function editarQuest(arIndex, qIndex = -1, dadosGerados = null) {
       arcoDestino.quests.push(novaQuest);
       toast(`Quest movida para o arco "${arcoDestino.nome}".`, 'success');
     }
-    
-    salvarMundo(); 
-    fecharModal(); 
-    
+
+    salvarMundo();
+    fecharModal();
+
     if (arcModalEstavaAberto) {
       abrirVisualArco(novoArcoIndex);
     } else {
@@ -1046,11 +1046,11 @@ function abrirVisualQuest(arIndex, qIndex) {
   document.getElementById('vq-objetivo').textContent = q.objetivoGeral || q.descricao || 'Nenhum objetivo definido.';
   document.getElementById('vq-premissa').textContent = q.premissa || 'Não informada.';
   document.getElementById('vq-conflito').textContent = q.conflito || 'Não informado.';
-  
+
   const statusEl = document.getElementById('vq-status');
   statusEl.textContent = q.status || 'ativa';
   statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(q.status)}`;
-  
+
   document.getElementById('vq-tipo').textContent = q.tipo || 'individual';
 
   // Badge de NÍVEL no modal de visualização (se o elemento existir no HTML do modal)
@@ -1065,7 +1065,7 @@ function abrirVisualQuest(arIndex, qIndex) {
   }
 
   const renderBadges = (arr) => (arr || []).map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-[10px] text-white border border-white/20 whitespace-nowrap">${nome}</span>`).join('') || '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-  
+
   if (q.conexoes) {
     document.getElementById('vq-links-personagens').innerHTML = renderBadges(q.conexoes.personagens);
     document.getElementById('vq-links-locais').innerHTML = renderBadges(q.conexoes.locais);
@@ -1096,7 +1096,7 @@ function getHTMLSessoes() {
   const arcos = campanhaAtual.arcos || [];
   const totalSessoes = arcos.reduce((acc, a) => acc + (a.sessoes || []).length, 0);
   const arcosComSessoes = arcos.filter(a => (a.sessoes || []).length > 0);
-  
+
   return `
     <div class="flex justify-between items-center mb-4">
       <div>
@@ -1210,8 +1210,8 @@ function _abrirGeradorQuestModal(arIndex) {
   const html = `
     <div class="space-y-3">
       ${camposParaGerar.map(campo => {
-        const prefSalva = prefsSalvas[campo.id] || '';
-        return `
+    const prefSalva = prefsSalvas[campo.id] || '';
+    return `
           <div>
             <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${campo.label}</label>
             <select id="mapq-${campo.id}" onchange="salvarPreferenciaGeradorQuest('${campo.id}', this.value)" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
@@ -1220,7 +1220,7 @@ function _abrirGeradorQuestModal(arIndex) {
             </select>
           </div>
         `;
-      }).join('')}
+  }).join('')}
       
       <div class="border-t border-white/10 pt-3 mt-3">
         <p class="text-xs text-[#94a3b8] italic">O status inicial será <span class="text-slate-400 font-bold">Não Iniciado</span>. Conexões aleatórias com personagens, locais, facções e lendas serão sugeridas com base no mundo atual. Após gerar, você poderá revisar e editar todos os campos.</p>
@@ -1296,12 +1296,12 @@ function _gerarDadosQuest(arIndex) {
 function editarSessao(arIndex, sIndex = -1) {
   const isNovo = sIndex === -1;
   const ar = campanhaAtual.arcos[arIndex];
-  
-  const s = isNovo 
-    ? { nome:'', data: new Date().toISOString().split('T')[0], anotacoes:'', conexoes:{personagens:[],locais:[],faccoes:[],lendas:[]} } 
+
+  const s = isNovo
+    ? { nome: '', data: new Date().toISOString().split('T')[0], anotacoes: '', conexoes: { personagens: [], locais: [], faccoes: [], lendas: [] } }
     : JSON.parse(JSON.stringify(ar.sessoes[sIndex]));
 
-  if (!s.conexoes) s.conexoes = {personagens:[],locais:[],faccoes:[],lendas:[]};
+  if (!s.conexoes) s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
 
   const html = `
     <div class="space-y-4">
@@ -1356,10 +1356,10 @@ function editarSessao(arIndex, sIndex = -1) {
     if (!ar.sessoes) ar.sessoes = [];
     if (isNovo) ar.sessoes.push(novaSessao);
     else ar.sessoes[sIndex] = novaSessao;
-    
-    salvarMundo(); fecharModal(); 
+
+    salvarMundo(); fecharModal();
     if (document.getElementById('modal-view-sessao') && document.getElementById('modal-view-sessao').classList.contains('flex')) {
-      abrirVisualSessao(arIndex, isNovo ? ar.sessoes.length - 1 : sIndex); 
+      abrirVisualSessao(arIndex, isNovo ? ar.sessoes.length - 1 : sIndex);
     } else {
       renderizarAbaMundo();
     }
@@ -1373,14 +1373,14 @@ function abrirVisualSessao(arIndex, sIndex) {
   sessaoIndexAtual = sIndex;
 
   document.getElementById('vs-nome').textContent = s.nome;
-  
+
   const dataFormatada = s.data ? s.data.split('-').reverse().join('/') : 'Data não registrada';
   document.getElementById('vs-data').textContent = dataFormatada;
-  
+
   document.getElementById('vs-anotacoes').innerHTML = s.anotacoes || '<span class="italic text-[#94a3b8]">Nenhuma anotação registrada.</span>';
 
   const renderBadges = (arr) => (arr || []).map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-[10px] text-white border border-white/20 whitespace-nowrap">${nome}</span>`).join('') || '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-  
+
   if (s.conexoes) {
     document.getElementById('vs-links-personagens').innerHTML = renderBadges(s.conexoes.personagens);
     document.getElementById('vs-links-locais').innerHTML = renderBadges(s.conexoes.locais);
@@ -1408,7 +1408,7 @@ function mudarParaEdicaoSessao() {
 }
 
 function removerSessao(arIndex, sIndex) {
-  if(!confirm('Excluir esta sessão?')) return;
+  if (!confirm('Excluir esta sessão?')) return;
   campanhaAtual.arcos[arIndex].sessoes.splice(sIndex, 1);
   salvarMundo(); renderizarAbaMundo();
 }
@@ -1416,7 +1416,7 @@ function removerSessao(arIndex, sIndex) {
 function renderBadgeSelect(id, label, items, selected) {
   const allItems = (items || []).map(i => i.nome || i);
   const safeSelected = selected || [];
-  
+
   const badgesHtml = safeSelected.map(val => `
     <span class="inline-flex items-center gap-1.5 bg-[#1a1816] border border-white/20 text-white text-[11px] px-2.5 py-1 rounded-md">
       ${val} 
@@ -1439,7 +1439,7 @@ function renderBadgeSelect(id, label, items, selected) {
   `;
 }
 
-window.addBadgeSelect = function(id, selectEl) {
+window.addBadgeSelect = function (id, selectEl) {
   const val = selectEl.value;
   if (!val) return;
   const input = document.getElementById(id);
@@ -1449,10 +1449,10 @@ window.addBadgeSelect = function(id, selectEl) {
     input.value = JSON.stringify(arr).replace(/'/g, "&apos;");
     updateBadgesUI(id);
   }
-  selectEl.value = ""; 
+  selectEl.value = "";
 };
 
-window.removeBadgeSelect = function(id, val, btnEl) {
+window.removeBadgeSelect = function (id, val, btnEl) {
   const input = document.getElementById(id);
   let arr = JSON.parse(input.value || "[]");
   arr = arr.filter(x => x !== val);
@@ -1460,7 +1460,7 @@ window.removeBadgeSelect = function(id, val, btnEl) {
   updateBadgesUI(id);
 };
 
-window.updateBadgesUI = function(id) {
+window.updateBadgesUI = function (id) {
   const input = document.getElementById(id);
   const container = document.getElementById(`badges-${id}`);
   const select = document.querySelector(`select[onchange="addBadgeSelect('${id}', this)"]`);
@@ -1555,7 +1555,7 @@ function renderCharts() {
   if (typeof Chart === 'undefined') return console.error('Chart.js não carregado.');
   const arcos = campanhaAtual.arcos || [];
   const stats = { personagens: {}, locais: {}, lendas: {}, faccoes: {} };
-  
+
   arcos.forEach(ar => {
     (ar.sessoes || []).forEach(s => {
       if (s.conexoes) {
@@ -1567,7 +1567,7 @@ function renderCharts() {
     });
   });
 
-  const topData = (obj) => Object.entries(obj).sort((a,b) => b[1] - a[1]).slice(0, 6);
+  const topData = (obj) => Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, 6);
 
   const createPieChart = (canvasId, dataArray, bgColors) => {
     const ctx = document.getElementById(canvasId);
@@ -1608,15 +1608,15 @@ function renderCharts() {
   arcos.forEach(ar => {
     arcoLabels.push(ar.nome);
     const sessoes = (ar.sessoes || []).filter(s => s.data);
-    if (sessoes.length < 2) { arcoDurations.push(0); } 
+    if (sessoes.length < 2) { arcoDurations.push(0); }
     else {
-      sessoes.sort((a,b) => new Date(a.data) - new Date(b.data));
+      sessoes.sort((a, b) => new Date(a.data) - new Date(b.data));
       const first = new Date(sessoes[0].data);
       const last = new Date(sessoes[sessoes.length - 1].data);
       arcoDurations.push(Math.ceil(Math.abs(last - first) / (1000 * 60 * 60 * 24)));
     }
   });
-  
+
   const validArcos = arcoLabels.map((l, i) => [l, arcoDurations[i]]).filter(x => x[1] > 0);
   createPieChart('chart-arcos', validArcos, colors5);
 }
@@ -1637,69 +1637,226 @@ function renderListaGenerica(arrayName, containerId) {
 
 function abrirVisualPersonagemCampanha(index) {
   const p = mundoAtual.personagens[index];
+  if (!p) return;
   charIndexAtual = index;
-  
-  const imgEl = document.getElementById('vp-img');
-  if (p.imagem) { imgEl.src = p.imagem; imgEl.classList.remove('hidden'); } 
-  else { imgEl.src = ''; imgEl.classList.add('hidden'); }
-  
+
   const isJog = (p.is_jogador == 1 || p.is_jogador === true || p.is_jogador === '1');
-  document.getElementById('vp-nome').innerHTML = `
-    ${p.nome} 
-    ${isJog ? '<span class="text-xs bg-emerald-600 text-white px-2 py-1 rounded-md uppercase tracking-wider align-middle ml-2 shadow-lg shadow-emerald-900/50">Jogador</span>' : ''}
+
+  const renderBadges = (arr) => (arr || []).length
+    ? arr.map(t => `<span class="bg-white/10 px-2.5 py-1 rounded-md text-xs text-white border border-white/20">${t}</span>`).join('')
+    : '<span class="text-xs text-[#94a3b8] italic">Nenhum.</span>';
+
+  const modal = document.getElementById('modal-view-personagem');
+
+  modal.innerHTML = `
+    <div class="w-full max-w-5xl h-[88vh] max-h-[800px] bg-[#12100E] border border-white/10 rounded-2xl shadow-2xl flex flex-col md:flex-row overflow-hidden relative" onclick="event.stopPropagation()">
+      
+      <!-- BOTÃO FECHAR (TOPO DIREITO) -->
+      <button onclick="fecharVisualPersonagem()" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center transition" title="Fechar">✕</button>
+
+      <!-- LADO ESQUERDO: FOTO + IDENTIDADE -->
+      <div class="md:w-80 lg:w-96 shrink-0 bg-black/50 border-b md:border-b-0 md:border-r border-white/10 flex flex-col">
+        <div class="relative w-full h-64 md:h-96 bg-black/80 overflow-hidden shrink-0">
+          ${p.imagem
+      ? `<img src="${p.imagem}" class="w-full h-full object-cover">`
+      : `<div class="w-full h-full flex flex-col items-center justify-center text-[#94a3b8] gap-2">
+                 <span class="text-4xl opacity-40">👤</span>
+                 <span class="text-xs uppercase tracking-widest">Sem Foto</span>
+               </div>`
+    }
+          <div class="absolute inset-0 bg-gradient-to-t from-[#12100E] via-transparent to-transparent"></div>
+        </div>
+
+        <div class="p-6 flex-1 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap mb-2">
+              <h2 id="vp-nome" class="font-serif text-3xl text-white leading-tight">
+                ${p.nome}
+              </h2>
+              ${isJog ? `<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-bold uppercase tracking-wider shadow-lg shadow-emerald-900/50">Jogador</span>` : ''}
+            </div>
+            <p id="vp-funcao" class="text-xs text-amber-400 font-bold uppercase tracking-widest">
+              ${p.funcao ? `Função: ${p.funcao}` : 'Sem função definida'}
+            </p>
+          </div>
+
+          <div class="mt-6 pt-4 border-t border-white/10 space-y-1 text-[11px] text-[#94a3b8]">
+            <p><strong class="text-white/70">Gênero:</strong> ${p.genero || 'Não informado'}</p>
+            <p><strong class="text-white/70">Raça:</strong> ${p.raca || 'Não informada'}</p>
+            <p><strong class="text-white/70">Idade:</strong> ${p.idade ? `${p.idade} anos` : 'Desconhecida'}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- LADO DIREITO: CARD DE DETALHES COM ROLAGEM -->
+      <div class="flex-1 flex flex-col min-h-0 bg-[#12100E]">
+        
+        <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+          
+          <!-- Principal -->
+          <div>
+            <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest border-b border-white/10 pb-2 mb-4">Principal</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-3">
+              <div class="bg-white/[0.03] border border-white/5 rounded-xl p-3.5">
+                <span class="block text-[10px] text-[#94a3b8] uppercase tracking-widest mb-1">Gênero</span>
+                <span id="vp-genero" class="text-sm text-white">${p.genero || 'Não informado'}</span>
+              </div>
+              <div class="bg-white/[0.03] border border-white/5 rounded-xl p-3.5">
+                <span class="block text-[10px] text-[#94a3b8] uppercase tracking-widest mb-1">Raça</span>
+                <span id="vp-raca" class="text-sm text-white">${p.raca || 'Não informada'}</span>
+              </div>
+              <div class="bg-white/[0.03] border border-white/5 rounded-xl p-3.5">
+                <span class="block text-[10px] text-[#94a3b8] uppercase tracking-widest mb-1">Idade</span>
+                <span id="vp-idade" class="text-sm text-white">${p.idade ? `${p.idade} anos` : 'Desconhecida'}</span>
+              </div>
+              <div class="bg-white/[0.03] border border-white/5 rounded-xl p-3.5 sm:col-span-3">
+                <span class="block text-[10px] text-[#94a3b8] uppercase tracking-widest mb-1">Defeito</span>
+                <span id="vp-defeito" class="text-sm text-white">${p.defeito || 'Nenhum'}</span>
+              </div>
+            </div>
+
+            <div class="bg-white/[0.03] border border-white/5 rounded-xl p-4 mb-3">
+              <span class="block text-[10px] text-[#94a3b8] uppercase tracking-widest mb-1">Objetivo</span>
+              <p id="vp-objetivo" class="text-sm text-white">${p.objetivo || p.desejo || 'Nenhum objetivo.'}</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div class="bg-white/[0.03] border border-white/5 rounded-xl p-4">
+                <span class="block text-[10px] text-[#94a3b8] uppercase tracking-widest mb-1">Segredo</span>
+                <p id="vp-segredo" class="text-sm text-white italic">${p.segredo || 'Nenhum segredo conhecido.'}</p>
+              </div>
+              <div class="bg-white/[0.03] border border-white/5 rounded-xl p-4">
+                <span class="block text-[10px] text-[#94a3b8] uppercase tracking-widest mb-1">Gostos</span>
+                <p id="vp-gostos" class="text-sm text-emerald-300">${p.gostos || 'Não informado.'}</p>
+              </div>
+              <div class="bg-white/[0.03] border border-white/5 rounded-xl p-4">
+                <span class="block text-[10px] text-[#94a3b8] uppercase tracking-widest mb-1">Desgostos</span>
+                <p id="vp-desgostos" class="text-sm text-amber-300">${p.desgostos || 'Não informado.'}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Família & Origem -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-4 space-y-2">
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest border-b border-white/10 pb-1.5">Família</h3>
+              <p class="text-xs text-[#cbd5e1]"><strong class="text-[#94a3b8]">PAÍS:</strong> <span id="vp-pais">${p.pais || 'Não informado.'}</span></p>
+              <p class="text-xs text-[#cbd5e1]"><strong class="text-[#94a3b8]">MEMBROS:</strong> <span id="vp-familia">${p.membros_familia || 'Não informado.'}</span></p>
+            </div>
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-4 space-y-2">
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest border-b border-white/10 pb-1.5">Origem</h3>
+              <p class="text-xs text-[#cbd5e1]"><strong class="text-[#94a3b8]">ESTILO DE VIDA:</strong> <span id="vp-estilo">${p.estilo_vida || 'Não informado.'}</span></p>
+              <p class="text-xs text-[#cbd5e1]"><strong class="text-[#94a3b8]">MEMÓRIAS DE INFÂNCIA:</strong> <span id="vp-memorias">${p.memorias_infancia || 'Nenhuma memória registrada.'}</span></p>
+            </div>
+          </div>
+
+          <!-- Traços -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-4">
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2.5">Traços Positivos</h3>
+              <div id="vp-tracos-pos" class="flex flex-wrap gap-1.5">${renderBadges(p.tracos_positivos)}</div>
+            </div>
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-4">
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2.5">Traços Negativos</h3>
+              <div id="vp-tracos-neg" class="flex flex-wrap gap-1.5">${renderBadges(p.tracos_negativos)}</div>
+            </div>
+          </div>
+
+          <!-- Eventos Marcantes -->
+          <div>
+            <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2.5">Eventos Marcantes</h3>
+            <div id="vp-eventos-marcantes" class="space-y-2">
+              ${(p.eventos_marcantes || []).length
+      ? p.eventos_marcantes.map(ev => `<div class="bg-white/[0.03] p-2.5 rounded-lg border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('')
+      : '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>'
+    }
+            </div>
+          </div>
+
+          <!-- História e Notas -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-4">
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">História</h3>
+              <p id="vp-historia" class="text-sm text-[#cbd5e1] whitespace-pre-wrap leading-relaxed">${p.historia || 'Nenhuma história registrada.'}</p>
+            </div>
+            <div class="bg-white/[0.02] border border-white/5 rounded-xl p-4">
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">História / Notas</h3>
+              <p id="vp-notas" class="text-sm text-[#cbd5e1] whitespace-pre-wrap italic leading-relaxed">${p.notas || 'Nenhuma nota.'}</p>
+            </div>
+          </div>
+
+          <!-- Relações, Projetos e Dívidas -->
+          <div class="space-y-4">
+            <div>
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Relações</h3>
+              <div id="vp-lista-relacoes" class="space-y-1.5">
+                ${(p.relacoes || []).length
+      ? p.relacoes.map(r => `<div class="bg-black/30 p-2.5 rounded-lg border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('')
+      : '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>'
+    }
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Projetos</h3>
+              <div id="vp-lista-projetos" class="space-y-2">
+                ${(p.projetos || []).length
+      ? p.projetos.map(proj => `<div class="bg-black/30 p-3 rounded-lg border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('')
+      : '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>'
+    }
+              </div>
+            </div>
+
+            <div>
+              <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Dívidas</h3>
+              <div id="vp-lista-dividas" class="flex flex-wrap gap-2">
+                ${(p.dividas || []).length
+      ? p.dividas.map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('')
+      : '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>'
+    }
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- RODAPÉ DE AÇÕES -->
+        <div class="p-4 md:px-8 border-t border-white/10 bg-black/40 flex justify-between items-center gap-3 shrink-0">
+          <button id="btn-excluir-npc" onclick="excluirPersonagemCampanha(${index})" class="bg-red-600 hover:bg-red-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition shadow-lg shadow-red-900/30">
+            Excluir NPC
+          </button>
+          <div class="flex gap-2">
+            <button onclick="fecharVisualPersonagem()" class="bg-white/5 hover:bg-white/10 text-white border border-white/10 text-sm font-medium px-4 py-2 rounded-lg transition">
+              Fechar
+            </button>
+            <button onclick="mudarParaEdicao()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+              Editar
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
   `;
-  
-  document.getElementById('vp-funcao').textContent = p.funcao ? `Função: ${p.funcao}` : '';
-  document.getElementById('vp-genero').textContent = p.genero || 'Não informado';
-  document.getElementById('vp-raca').textContent = p.raca || 'Não informada';
-  document.getElementById('vp-idade').textContent = p.idade ? `${p.idade} anos` : 'Desconhecida';
-  document.getElementById('vp-defeito').textContent = p.defeito || 'Nenhum';
-  document.getElementById('vp-objetivo').textContent = p.objetivo || p.desejo || 'Nenhum objetivo.';
-  
-  document.getElementById('vp-segredo').textContent = p.segredo || 'Nenhum segredo conhecido.';
-  document.getElementById('vp-gostos').textContent = p.gostos || 'Não informado.';
-  document.getElementById('vp-desgostos').textContent = p.desgostos || 'Não informado.';
-  
-  document.getElementById('vp-pais').textContent = p.pais || 'Não informado.';
-  document.getElementById('vp-familia').textContent = p.membros_familia || 'Não informado.';
-  
-  document.getElementById('vp-estilo').textContent = p.estilo_vida || 'Não informado.';
-  document.getElementById('vp-memorias').textContent = p.memorias_infancia || 'Nenhuma memória registrada.';
-  
-  const renderBadges = (arr) => (arr || []).map(t => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${t}</span>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum.</span>';
-  document.getElementById('vp-tracos-pos').innerHTML = renderBadges(p.tracos_positivos);
-  document.getElementById('vp-tracos-neg').innerHTML = renderBadges(p.tracos_negativos);
-  
-  document.getElementById('vp-eventos-marcantes').innerHTML = (p.eventos_marcantes || []).map(ev => `<div class="bg-black/30 p-2 rounded border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
 
-  document.getElementById('vp-historia').textContent = p.historia || 'Nenhuma história registrada.';
-  document.getElementById('vp-notas').textContent = p.notas || 'Nenhuma nota.';
-  
-  document.getElementById('vp-lista-relacoes').innerHTML = (p.relacoes || []).map(r => `<div class="bg-black/30 p-2 rounded border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>';
-  document.getElementById('vp-lista-projetos').innerHTML = (p.projetos || []).map(proj => `<div class="bg-black/30 p-3 rounded border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>';
-  document.getElementById('vp-lista-dividas').innerHTML = (p.dividas || []).map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>';
-  
-  const btnExcluir = document.getElementById('btn-excluir-npc');
-  if (btnExcluir) btnExcluir.onclick = () => excluirPersonagemCampanha(index);
-
-  document.getElementById('modal-view-personagem').classList.remove('hidden');
-  document.getElementById('modal-view-personagem').classList.add('flex');
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
 }
 
 function editarPersonagemCampanha(index = -1, dadosGerados = null) {
   const isNovo = index === -1;
   if (isNovo) {
-    charEditando = dadosGerados ? dadosGerados : { nome:'', funcao:'', genero:'', raca:'', idade:'', objetivo:'', defeito:'', pais:'', membros_familia:'', memorias_infancia:'', estilo_vida:'', gostos:'', desgostos:'', segredo:'', historia:'', notas:'', imagem:'', relacoes:[], projetos:[], dividas:[], eventos_marcantes:[], tracos_positivos:[], tracos_negativos:[], is_jogador: false };
-  } else { 
-    charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index])); 
-    ['relacoes','projetos','dividas','eventos_marcantes','tracos_positivos','tracos_negativos'].forEach(k => { if (!charEditando[k]) charEditando[k] = []; });
-    if(!charEditando.objetivo && charEditando.desejo) charEditando.objetivo = charEditando.desejo;
+    charEditando = dadosGerados ? dadosGerados : { nome: '', funcao: '', genero: '', raca: '', idade: '', objetivo: '', defeito: '', pais: '', membros_familia: '', memorias_infancia: '', estilo_vida: '', gostos: '', desgostos: '', segredo: '', historia: '', notas: '', imagem: '', relacoes: [], projetos: [], dividas: [], eventos_marcantes: [], tracos_positivos: [], tracos_negativos: [], is_jogador: false };
+  } else {
+    charEditando = JSON.parse(JSON.stringify(mundoAtual.personagens[index]));
+    ['relacoes', 'projetos', 'dividas', 'eventos_marcantes', 'tracos_positivos', 'tracos_negativos'].forEach(k => { if (!charEditando[k]) charEditando[k] = []; });
+    if (!charEditando.objetivo && charEditando.desejo) charEditando.objetivo = charEditando.desejo;
     if (charEditando.is_jogador === undefined) charEditando.is_jogador = false;
   }
-  
-  const input = (id, label, val, type='text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
+
+  const input = (id, label, val, type = 'text') => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><input type="${type}" id="${id}" value="${val || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500"></div>`;
   const textarea = (id, label, val) => `<div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">${label}</label><textarea id="${id}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500 h-20 resize-none">${val || ''}</textarea></div>`;
-  
+
   const html = `
     <div class="flex items-center gap-4 mb-6 bg-black/20 p-4 rounded-lg border border-white/5">
       <div class="w-20 h-20 rounded-lg bg-black/50 overflow-hidden shrink-0 border border-white/10 flex items-center justify-center">
@@ -1794,9 +1951,9 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
         <button onclick="addDivida()" class="bg-blue-600 hover:bg-blue-500 text-white font-bold px-4 rounded-lg">+</button>
       </div>
     </div>`;
-    
+
   abrirModal(isNovo ? 'Novo Personagem' : 'Editar Personagem', html, () => {
-    charEditando.nome = document.getElementById('p-nome').value; 
+    charEditando.nome = document.getElementById('p-nome').value;
     charEditando.funcao = document.getElementById('p-funcao').value;
     charEditando.is_jogador = document.getElementById('p-is-jogador').value === '1';
     charEditando.genero = document.getElementById('p-genero').value;
@@ -1808,13 +1965,13 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
     charEditando.membros_familia = document.getElementById('p-familia').value;
     charEditando.memorias_infancia = document.getElementById('p-memorias').value;
     charEditando.estilo_vida = document.getElementById('p-estilo').value;
-    charEditando.gostos = document.getElementById('p-gostos').value; 
-    charEditando.desgostos = document.getElementById('p-desgostos').value; 
-    charEditando.segredo = document.getElementById('p-segredo').value; 
-    charEditando.historia = document.getElementById('p-historia').value; 
-    charEditando.notas = document.getElementById('p-notas').value; 
+    charEditando.gostos = document.getElementById('p-gostos').value;
+    charEditando.desgostos = document.getElementById('p-desgostos').value;
+    charEditando.segredo = document.getElementById('p-segredo').value;
+    charEditando.historia = document.getElementById('p-historia').value;
+    charEditando.notas = document.getElementById('p-notas').value;
     charEditando.imagem = document.getElementById('p-img-url').value;
-    
+
     charEditando.tracos_positivos = document.getElementById('p-tracos-pos').value.split('\n').filter(t => t.trim() !== '');
     charEditando.tracos_negativos = document.getElementById('p-tracos-neg').value.split('\n').filter(t => t.trim() !== '');
 
@@ -1837,7 +1994,7 @@ function editarPersonagemCampanha(index = -1, dadosGerados = null) {
 
     salvarMundo(); fecharModal(); renderizarAbaMundo();
   });
-  
+
   setTimeout(() => {
     renderListasPersonagemCampanha();
     renderListaGenerica('eventos_marcantes', 'lista-eventos-marcantes');
@@ -1931,40 +2088,40 @@ function executarGeracaoNPC() {
     const item = arr[Math.floor(Math.random() * arr.length)];
     return (typeof item === 'object' && item !== null && item.texto !== undefined) ? item.texto : item;
   };
-  
+
   const pegarValor = (campoId) => {
     const select = document.getElementById('map-' + campoId);
     const categoria = select.value;
     if (categoria && tabelasGeradorCache[categoria]) {
       return getRandom(tabelasGeradorCache[categoria]);
     }
-    return ''; 
+    return '';
   };
 
   const pegarArray = (campoId, maxItens = 2) => {
     const select = document.getElementById('map-' + campoId);
     const categoria = select.value;
     if (categoria && tabelasGeradorCache[categoria]) {
-      const qtd = Math.floor(Math.random() * maxItens) + 1; 
+      const qtd = Math.floor(Math.random() * maxItens) + 1;
       let resultado = [];
-      for(let i=0; i<qtd; i++) {
+      for (let i = 0; i < qtd; i++) {
         resultado.push(getRandom(tabelasGeradorCache[categoria]));
       }
-      return [...new Set(resultado)]; 
+      return [...new Set(resultado)];
     }
     return [];
   };
 
-  const novoNPC = { 
-    nome: pegarValor('nome'), 
-    funcao: pegarValor('funcao'), 
-    genero: pegarValor('genero'), 
-    raca: pegarValor('raca'), 
-    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18, 
-    objetivo: pegarValor('objetivo'), 
-    gostos: pegarValor('gostos'), 
-    desgostos: pegarValor('desgostos'), 
-    segredo: pegarValor('segredo'), 
+  const novoNPC = {
+    nome: pegarValor('nome'),
+    funcao: pegarValor('funcao'),
+    genero: pegarValor('genero'),
+    raca: pegarValor('raca'),
+    idade: Math.floor(Math.random() * (80 - 18 + 1)) + 18,
+    objetivo: pegarValor('objetivo'),
+    gostos: pegarValor('gostos'),
+    desgostos: pegarValor('desgostos'),
+    segredo: pegarValor('segredo'),
     defeito: pegarValor('defeito'),
     pais: pegarValor('pais'),
     membros_familia: pegarValor('membros_familia'),
@@ -1981,7 +2138,7 @@ function executarGeracaoNPC() {
   };
 
   document.getElementById('modal-gerador-npc').classList.add('hidden');
-  
+
   editarPersonagemCampanha(-1, novoNPC);
   toast('NPC Gerado com sucesso!', 'success');
 }
@@ -2020,22 +2177,22 @@ function initDragQuests() {
     if (arco && arco.quests) {
       // Pega todos os itens baseados na nova ordem do DOM
       const novaOrdemElementos = Array.from(lista.querySelectorAll('.quest-item'));
-      
+
       // Cria a nova array de quests baseada na ordem visual
       const questsReordenadas = novaOrdemElementos.map(el => {
         const originalIdx = parseInt(el.getAttribute('data-original-index'));
         return arco.quests[originalIdx];
       });
-      
+
       // Atualiza o array na memória
       arco.quests = questsReordenadas;
-      
+
       // Atualiza os atributos (data-index) e eventos de clique para não bugar
       novaOrdemElementos.forEach((el, newIdx) => {
         el.setAttribute('data-original-index', newIdx);
         el.setAttribute('onclick', `abrirVisualQuest(${arcoIndexAtual}, ${newIdx})`);
         const btnExcluir = el.querySelector('button');
-        if(btnExcluir) btnExcluir.setAttribute('onclick', `event.stopPropagation(); removerQuestVisual(${newIdx})`);
+        if (btnExcluir) btnExcluir.setAttribute('onclick', `event.stopPropagation(); removerQuestVisual(${newIdx})`);
       });
 
       salvarMundo(); // Salva no backend (que irá reordenar no banco)
@@ -2046,10 +2203,10 @@ function initDragQuests() {
   function handleQuestDragOver(e) {
     e.preventDefault();
     if (!draggedItem || draggedItem === this) return;
-    
+
     const rect = this.getBoundingClientRect();
     const depois = e.clientY > rect.top + rect.height / 2;
-    
+
     if (depois) {
       this.parentNode.insertBefore(draggedItem, this.nextSibling);
     } else {
