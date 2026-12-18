@@ -196,4 +196,31 @@ router.post('/:mundoId/quests/reorder', async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ==========================================
+// TABELAS DE ROLAGEM (tabelas_gerador)
+// ==========================================
+router.get('/tabelas', async (req, res) => {
+  try {
+    const [rows] = await db.pool.execute(
+      'SELECT id, categoria, valor FROM tabelas_gerador ORDER BY categoria ASC, id ASC'
+    );
+
+    const map = {};
+    rows.forEach(r => {
+      if (!map[r.categoria]) map[r.categoria] = [];
+      map[r.categoria].push(r.valor);
+    });
+
+    const tabelas = Object.entries(map).map(([nome, entradas]) => ({
+      nome,
+      entradas: entradas.map(texto => ({ texto }))
+    }));
+
+    res.json({ tabelas, rows });
+  } catch (err) {
+    console.error('Erro ao buscar tabelas:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;
