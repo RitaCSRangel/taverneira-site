@@ -65,46 +65,119 @@ function parsearEntrada(linha) {
 // RENDERIZAÇÃO DA TELA
 // ==========================================
 function renderTabelasView() {
-  carregarTabelas();
-  const container = document.getElementById('view-tabelas');
+let tabelasViewCache = [];
+
+async function renderTabelasView() {
+  const container = document.getElementById('tabelas-lista') || document.getElementById('view-tabelas');
   if (!container) return;
 
-  container.innerHTML = `
-    <div class="flex justify-between items-center mb-6">
+  container.innerHTML = '<p class="text-[#94a3b8] italic text-sm">Carregando tabelas do banco...</p>';
+
+  try {
+    const res = await fetch('/admin/worlds/tabelas');
+    if (!res.ok) throw new Error('Erro ao buscar tabelas');
+    const data = await res.json();
+
+    tabelasViewCache = (data.tabelas || []).map(t => {
+      const total = (t.entradas || []).length;
+      return {
+        id: t.nome,
+        nome: t.nome,
+        dado: `d${total || 1}`,
+        entradas: (t.entradas || []).map((e, i) => ({
+          min: i + 1,
+          max: i + 1,
+          texto: typeof e === 'string' ? e : (e.texto || e.valor || '')
+        }))
+      };
+    });
+
+    desenharCardsTabelas(container);
+  } catch (err) {
+    console.error(err);
+    container.innerHTML = '<p class="text-red-400 italic text-sm">Erro ao carregar tabelas do banco.</p>';
+  }
+}
+
+function desenharCardsTabelas(container) {
+  // Mantém o cabeçalho da sua tela (Tabelas de Rolagem + botão + Nova Tabela)
+  const html = `
+    <div class="flex justify-between items-start mb-6">
       <div>
-        <h1 class="text-2xl font-serif text-white">Tabelas de Rolagem</h1>
-        <p class="text-xs text-[#94a3b8] mt-1">Crie tabelas com intervalos de dados (ex: 1 a 4: Feminino).</p>
+        <h2 class="text-2xl font-serif text-white">Tabelas de Rolagem</h2>
+        <p class="text-sm text-[#94a3b8] mt-1">Crie tabelas com intervalos de dados (ex: 1 a 4: Feminino).</p>
       </div>
-      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2 px-4 rounded-lg transition" onclick="abrirModalNovaTabela()">+ Nova Tabela</button>
+      <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2.5 rounded-lg transition" onclick="abrirModalNovaTabela()">+ Nova Tabela</button>
     </div>
-    
-    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      ${tabelasRolagem.map((t, i) => `
-        <div class="glass p-5 flex flex-col h-64">
-          <div class="flex justify-between items-start mb-3">
-            <div class="min-w-0">
-              <h3 class="font-serif text-white text-lg truncate">${t.nome}</h3>
-              <p class="text-xs text-[#94a3b8]">${t.entradas.length} entradas · ${t.dado || 'aleatório'}</p>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      ${tabelasViewCache.map((t, idx) => `
+        <div class="glass p-5 rounded-xl border border-white/10 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-start gap-2 mb-1">
+              <h3 class="font-serif text-xl text-white">${t.nome}</h3>
+              <div class="flex gap-1 shrink-0">
+                <button class="text-xs bg-white/5 hover:bg-white/10 border border-white/10 px-2 py-1 rounded" onclick="editarTabelaView(${idx})">✏️</button>
+                <button class="text-xs bg-white/5 hover:bg-red-500/20 border border-white/10 px-2 py-1 rounded" onclick="excluirTabelaView(${idx})">🗑️</button>
+              </div>
             </div>
-            <div class="flex gap-1 shrink-0">
-              <button class="text-xs text-white bg-white/5 hover:bg-white/10 px-2 py-1 rounded border border-white/10" onclick="editarTabela(${i})" title="Editar">✏️</button>
-              <button class="text-xs text-red-400 bg-white/5 hover:bg-red-400/10 px-2 py-1 rounded border border-white/10" onclick="deletarTabela(${i})" title="Excluir">🗑️</button>
+            <p class="text-xs text-[#94a3b8] mb-3">${t.entradas.length} entradas · ${t.dado}</p>
+            <div class="space-y-1 max-h-40 overflow-y-auto pr-1">
+              ${t.entradas.slice(0, 5).map(e => `
+                <div class="text-xs text-[#cbd5e1] border-b border-white/5 py-1">
+                  <span class="text-blue-400 font-mono">[${e.min === e.max ? e.min : `${e.min}-${e.max}`}]</span> ${e.texto}
+                </div>
+              `).join('')}
+              ${t.entradas.length > 5 ? `<p class="text-[10px] text-[#94a3b8] italic pt-1">+ ${t.entradas.length - 5} entradas...</p>` : ''}
             </div>
           </div>
-          
-          <div class="flex-1 overflow-y-auto space-y-1 pr-2 mb-3">
-            ${t.entradas.slice(0, 4).map(e => {
-              const rangeStr = (e.min !== null && e.max !== null) ? `<span class="text-blue-400 font-mono text-[10px] mr-1">[${e.min}-${e.max}]</span>` : '';
-              return `<p class="text-xs text-[#cbd5e1] border-b border-white/5 pb-1 truncate">${rangeStr}${e.texto}</p>`;
-            }).join('')}
-            ${t.entradas.length > 4 ? `<p class="text-xs text-[#94a3b8] italic mt-2">+ ${t.entradas.length - 4} entradas...</p>` : ''}
-          </div>
-          
-          <button class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-2 rounded-lg text-sm transition-colors" onclick="rolarTabelaPorId(${i})">🎲 Rolar</button>
+          <button class="w-full mt-4 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold py-2 rounded-lg transition" onclick="rolarTabelaView(${idx})">
+            🎲 Rolar
+          </button>
+          <p id="roll-result-${idx}" class="text-sm text-center text-emerald-400 mt-2 min-h-[20px] font-medium"></p>
         </div>
-      `).join('') || '<p class="text-[#94a3b8] italic text-sm col-span-3">Nenhuma tabela criada.</p>'}
+      `).join('') || '<p class="text-[#94a3b8] italic text-sm">Nenhuma tabela cadastrada no banco.</p>'}
     </div>
   `;
+
+  container.innerHTML = html;
+}
+
+function rolarTabelaView(idx) {
+  const t = tabelasViewCache[idx];
+  if (!t || !t.entradas.length) return;
+  const escolha = t.entradas[Math.floor(Math.random() * t.entradas.length)];
+  const el = document.getElementById(`roll-result-${idx}`);
+  if (el) el.textContent = `Resultado: ${escolha.texto}`;
+}
+
+async function excluirTabelaView(idx) {
+  if (!confirm('Excluir esta tabela do banco?')) return;
+  tabelasViewCache.splice(idx, 1);
+  await salvarTabelasNoBanco();
+}
+
+async function salvarTabelasNoBanco() {
+  const payload = {
+    tabelas: tabelasViewCache.map(t => ({
+      nome: t.nome,
+      entradas: t.entradas.map(e => e.texto)
+    }))
+  };
+
+  const res = await fetch('/admin/worlds/tabelas', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+
+  if (!res.ok) {
+    toast('Erro ao salvar tabelas no banco.', 'error');
+    return false;
+  }
+  toast('Tabelas salvas no banco!', 'success');
+  return true;
+}
 }
 
 // ==========================================
