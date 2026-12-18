@@ -1652,47 +1652,35 @@ function abrirVisualPersonagemCampanha(index) {
     <div class="w-full max-w-5xl h-[88vh] max-h-[800px] bg-[#12100E] border border-white/10 rounded-2xl shadow-2xl flex flex-col md:flex-row overflow-hidden relative" onclick="event.stopPropagation()">
       
       <!-- BOTÃO FECHAR (TOPO DIREITO) -->
-      <button onclick="fecharVisualPersonagem()" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center transition" title="Fechar">✕</button>
+      <button onclick="fecharVisualPersonagem()" class="absolute top-4 right-4 z-20 w-9 h-9 rounded-full bg-black/70 hover:bg-black/90 border border-white/15 text-white flex items-center justify-center transition" title="Fechar">✕</button>
 
-      <!-- LADO ESQUERDO: FOTO + IDENTIDADE -->
-      <div class="md:w-80 lg:w-96 shrink-0 bg-black/50 border-b md:border-b-0 md:border-r border-white/10 flex flex-col">
-        <div class="relative w-full h-64 md:h-96 bg-black/80 overflow-hidden shrink-0">
-          ${p.imagem
-      ? `<img src="${p.imagem}" class="w-full h-full object-cover">`
-      : `<div class="w-full h-full flex flex-col items-center justify-center text-[#94a3b8] gap-2">
-                 <span class="text-4xl opacity-40">👤</span>
-                 <span class="text-xs uppercase tracking-widest">Sem Foto</span>
-               </div>`
-    }
-          <div class="absolute inset-0 bg-gradient-to-t from-[#12100E] via-transparent to-transparent"></div>
-        </div>
+      <!-- LADO ESQUERDO: FOTO PREENCHENDO TUDO -->
+      <div class="md:w-80 lg:w-96 shrink-0 bg-black relative overflow-hidden border-b md:border-b-0 md:border-r border-white/10 h-64 md:h-full">
+        ${p.imagem 
+          ? `<img src="${p.imagem}" class="w-full h-full object-cover">` 
+          : `<div class="w-full h-full flex flex-col items-center justify-center text-[#94a3b8] gap-2">
+               <span class="text-4xl opacity-40">👤</span>
+               <span class="text-xs uppercase tracking-widest">Sem Foto</span>
+             </div>`
+        }
+      </div>
 
-        <div class="p-6 flex-1 flex flex-col justify-between">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap mb-2">
-              <h2 id="vp-nome" class="font-serif text-3xl text-white leading-tight">
-                ${p.nome}
-              </h2>
-              ${isJog ? `<span class="text-[10px] bg-emerald-600 text-white px-2 py-0.5 rounded font-bold uppercase tracking-wider shadow-lg shadow-emerald-900/50">Jogador</span>` : ''}
+      <!-- LADO DIREITO: CABEÇALHO + CARD DE DETALHES COM ROLAGEM -->
+      <div class="flex-1 flex flex-col min-h-0 bg-[#12100E]">
+        
+        <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
+          
+          <!-- Cabeçalho com Nome e Função -->
+          <div class="pr-10 border-b border-white/10 pb-4">
+            <div class="flex items-center gap-3 flex-wrap mb-1">
+              <h2 id="vp-nome" class="font-serif text-3xl md:text-4xl text-white leading-tight">${p.nome}</h2>
+              ${isJog ? `<span class="text-[10px] bg-emerald-600 text-white px-2.5 py-0.5 rounded font-bold uppercase tracking-wider shadow-lg shadow-emerald-900/50">Jogador</span>` : ''}
             </div>
             <p id="vp-funcao" class="text-xs text-amber-400 font-bold uppercase tracking-widest">
               ${p.funcao ? `Função: ${p.funcao}` : 'Sem função definida'}
             </p>
           </div>
 
-          <div class="mt-6 pt-4 border-t border-white/10 space-y-1 text-[11px] text-[#94a3b8]">
-            <p><strong class="text-white/70">Gênero:</strong> ${p.genero || 'Não informado'}</p>
-            <p><strong class="text-white/70">Raça:</strong> ${p.raca || 'Não informada'}</p>
-            <p><strong class="text-white/70">Idade:</strong> ${p.idade ? `${p.idade} anos` : 'Desconhecida'}</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- LADO DIREITO: CARD DE DETALHES COM ROLAGEM -->
-      <div class="flex-1 flex flex-col min-h-0 bg-[#12100E]">
-        
-        <div class="flex-1 overflow-y-auto p-6 md:p-8 space-y-6">
-          
           <!-- Principal -->
           <div>
             <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest border-b border-white/10 pb-2 mb-4">Principal</h3>
@@ -1767,9 +1755,9 @@ function abrirVisualPersonagemCampanha(index) {
             <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2.5">Eventos Marcantes</h3>
             <div id="vp-eventos-marcantes" class="space-y-2">
               ${(p.eventos_marcantes || []).length
-      ? p.eventos_marcantes.map(ev => `<div class="bg-white/[0.03] p-2.5 rounded-lg border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('')
-      : '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>'
-    }
+                ? p.eventos_marcantes.map(ev => `<div class="bg-white/[0.03] p-2.5 rounded-lg border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('')
+                : '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>'
+              }
             </div>
           </div>
 
@@ -1791,9 +1779,9 @@ function abrirVisualPersonagemCampanha(index) {
               <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Relações</h3>
               <div id="vp-lista-relacoes" class="space-y-1.5">
                 ${(p.relacoes || []).length
-      ? p.relacoes.map(r => `<div class="bg-black/30 p-2.5 rounded-lg border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('')
-      : '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>'
-    }
+                  ? p.relacoes.map(r => `<div class="bg-black/30 p-2.5 rounded-lg border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('')
+                  : '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>'
+                }
               </div>
             </div>
 
@@ -1801,9 +1789,9 @@ function abrirVisualPersonagemCampanha(index) {
               <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Projetos</h3>
               <div id="vp-lista-projetos" class="space-y-2">
                 ${(p.projetos || []).length
-      ? p.projetos.map(proj => `<div class="bg-black/30 p-3 rounded-lg border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('')
-      : '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>'
-    }
+                  ? p.projetos.map(proj => `<div class="bg-black/30 p-3 rounded-lg border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('')
+                  : '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>'
+                }
               </div>
             </div>
 
@@ -1811,9 +1799,9 @@ function abrirVisualPersonagemCampanha(index) {
               <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Dívidas</h3>
               <div id="vp-lista-dividas" class="flex flex-wrap gap-2">
                 ${(p.dividas || []).length
-      ? p.dividas.map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('')
-      : '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>'
-    }
+                  ? p.dividas.map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('')
+                  : '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>'
+                }
               </div>
             </div>
           </div>
