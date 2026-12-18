@@ -12,6 +12,64 @@ const pool = mysql.createPool({
   dateStrings: true
 });
 
+// ==========================================
+// HELPERS DE APOIO
+// ==========================================
+async function limparCampanhasDoMundo(conn, mundoId) {
+  const [camps] = await conn.execute('SELECT id FROM campanhas WHERE mundo_id = ?', [mundoId]);
+  const campIds = camps.map(c => c.id);
+  if (campIds.length === 0) return;
+
+  const campPh = campIds.map(() => '?').join(',');
+  const [arcos] = await conn.execute(`SELECT id FROM arcos WHERE campanha_id IN (${campPh})`, campIds);
+  const arcoIds = arcos.map(a => a.id);
+
+  if (arcoIds.length > 0) {
+    const arcoPh = arcoIds.map(() => '?').join(',');
+
+    const [quests] = await conn.execute(`SELECT id FROM quests WHERE arco_id IN (${arcoPh})`, arcoIds);
+    const questIds = quests.map(q => q.id);
+    if (questIds.length > 0) {
+      const qPh = questIds.map(() => '?').join(',');
+      await conn.execute(`DELETE FROM quests_conexoes WHERE quest_id IN (${qPh})`, questIds);
+      await conn.execute(`DELETE FROM quests WHERE id IN (${qPh})`, questIds);
+    }
+
+    const [sessoes] = await conn.execute(`SELECT id FROM sessoes WHERE arco_id IN (${arcoPh})`, arcoIds);
+    const sessaoIds = sessoes.map(s => s.id);
+    if (sessaoIds.length > 0) {
+      const sPh = sessaoIds.map(() => '?').join(',');
+      await conn.execute(`DELETE FROM sessoes_conexoes WHERE sessao_id IN (${sPh})`, sessaoIds);
+      await conn.execute(`DELETE FROM sessoes WHERE id IN (${sPh})`, sessaoIds);
+    }
+
+    await conn.execute(`DELETE FROM arcos WHERE id IN (${arcoPh})`, arcoIds);
+  }
+
+  await conn.execute(`DELETE FROM campanhas WHERE id IN (${campPh})`, campIds);
+}
+
+const toIntOrNull = (v) => {
+  if (v === null || v === undefined || v === '') return null;
+  const n = parseInt(v, 10);
+  return Number.isNaN(n) ? null : n;
+};
+
+const toDateOrNull = (v) => {
+  if (!v) return null;
+  const s = String(v).trim();
+  if (!s || s === 'Invalid Date') return null;
+  return s;
+};
+
+const parseJsonSafe = (val, fallback) => {
+  if (val === null || val === undefined) return fallback;
+  if (typeof val !== 'string') return val;
+  const trimmed = val.trim();
+  if (!trimmed) return fallback;
+  try { return JSON.parse(trimmed); } catch (e) { return fallback; }
+};
+
 const db = {
   pool,
   load: async () => {
@@ -106,135 +164,190 @@ const db = {
     await pool.execute('DELETE FROM transacoes WHERE id = ?', [id]);
   },
 
-getMundoCompleto: async (mundoId) => {
-  const [mRows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [mundoId]);
-  if (mRows.length === 0) return null;
-  
-  const mundo = mRows[0];
+  getMundoCompleto: async (mundoId) => {
+    const [mRows] = await pool.execute('SELECT * FROM mundos WHERE id = ?', [mundoId]);
+    if (mRows.length === 0) return null;
 
-  const parseJsonSafe = (val, fallback) => {
-    if (val === null || val === undefined) return fallback;
-    if (typeof val !== 'string') return val;
-    const trimmed = val.trim();
-    if (!trimmed) return fallback;
-    try { return JSON.parse(trimmed); } catch (e) { return fallback; }
-  };
+    const mundo = mRows[0];
 
-  mundo.mapa = parseJsonSafe(mundo.mapa, { imagem: "", pins: [] });
-  mundo.linhaTempo = parseJsonSafe(mundo.linhaTempo, []);
+    mundo.mapa = parseJsonSafe(mundo.mapa, { imagem: "", pins: [] });
+    mundo.linhaTempo = parseJsonSafe(mundo.linhaTempo, []);
 
-  const [personagens] = await pool.execute('SELECT * FROM personagens WHERE mundo_id = ?', [mundoId]);
-  const [locais] = await pool.execute('SELECT * FROM locais WHERE mundo_id = ?', [mundoId]);
-  const [faccoes] = await pool.execute('SELECT * FROM faccoes WHERE mundo_id = ?', [mundoId]);
-  const [lendas] = await pool.execute('SELECT * FROM lendas WHERE mundo_id = ?', [mundoId]);
+    const [personagens] = await pool.execute('SELECT * FROM personagens WHERE mundo_id = ?', [mundoId]);
+    const [locais] = await pool.execute('SELECT * FROM locais WHERE mundo_id = ?', [mundoId]);
+    const [faccoes] = await pool.execute('SELECT * FROM faccoes WHERE mundo_id = ?', [mundoId]);
+    const [lendas] = await pool.execute('SELECT * FROM lendas WHERE mundo_id = ?', [mundoId]);
 
-  mundo.personagens = personagens.map(p => ({
-    ...p,
-    relacoes: parseJsonSafe(p.relacoes, []),
-    projetos: parseJsonSafe(p.projetos, []),
-    dividas: parseJsonSafe(p.dividas, []),
-    eventos_marcantes: parseJsonSafe(p.eventos_marcantes, []),
-    tracos_positivos: parseJsonSafe(p.tracos_positivos, []),
-    tracos_negativos: parseJsonSafe(p.tracos_negativos, [])
-  }));
+    mundo.personagens = personagens.map(p => ({
+      ...p,
+      relacoes: parseJsonSafe(p.relacoes, []),
+      projetos: parseJsonSafe(p.projetos, []),
+      dividas: parseJsonSafe(p.dividas, []),
+      eventos_marcantes: parseJsonSafe(p.eventos_marcantes, []),
+      tracos_positivos: parseJsonSafe(p.tracos_positivos, []),
+      tracos_negativos: parseJsonSafe(p.tracos_negativos, [])
+    }));
 
-  mundo.locais = locais.map(l => ({
-    ...l,
-    eventos: parseJsonSafe(l.eventos, []),
-    personagens: [],
-    locaisInteresse: [],
-    faccoes: [],
-    lendas: []
-  }));
+    mundo.locais = locais.map(l => ({
+      ...l,
+      eventos: parseJsonSafe(l.eventos, []),
+      personagens: [],
+      locaisInteresse: [],
+      faccoes: [],
+      lendas: []
+    }));
 
-  mundo.faccoes = faccoes.map(f => ({
-    ...f,
-    objetivos: parseJsonSafe(f.objetivos, []),
-    membros: [],
-    locais: []
-  }));
+    mundo.faccoes = faccoes.map(f => ({
+      ...f,
+      objetivos: parseJsonSafe(f.objetivos, []),
+      membros: [],
+      locais: []
+    }));
 
-  mundo.lendas = lendas.map(l => ({ ...l, locais: [] }));
+    mundo.lendas = lendas.map(l => ({ ...l, locais: [] }));
 
-  const [campanhas] = await pool.execute('SELECT * FROM campanhas WHERE mundo_id = ?', [mundoId]);
-  mundo.campanhas = [];
+    const [campanhas] = await pool.execute('SELECT * FROM campanhas WHERE mundo_id = ?', [mundoId]);
+    mundo.campanhas = [];
 
-  for (let camp of (campanhas || [])) {
-    camp.temNivel = camp.tem_nivel === 1;
-    camp.dataInicio = camp.data_inicio;
-    if (!camp.capa && camp.imagem) camp.capa = camp.imagem;
+    for (let camp of (campanhas || [])) {
+      camp.temNivel = camp.tem_nivel === 1;
+      camp.dataInicio = camp.data_inicio;
+      if (!camp.capa && camp.imagem) camp.capa = camp.imagem;
 
-    const [arcos] = await pool.execute('SELECT * FROM arcos WHERE campanha_id = ? ORDER BY id ASC', [camp.id]);
-    camp.arcos = [];
+      const [arcos] = await pool.execute('SELECT * FROM arcos WHERE campanha_id = ? ORDER BY id ASC', [camp.id]);
+      camp.arcos = [];
 
-    for (let arco of (arcos || [])) {
-      arco.objetivoGeral = arco.objetivo_geral;
-      arco.nivelMin = arco.nivel_min;
-      arco.nivelMax = arco.nivel_max;
+      for (let arco of (arcos || [])) {
+        arco.objetivoGeral = arco.objetivo_geral;
+        arco.nivelMin = arco.nivel_min;
+        arco.nivelMax = arco.nivel_max;
 
-      const [quests] = await pool.execute('SELECT * FROM quests WHERE arco_id = ? ORDER BY ordem ASC, id ASC', [arco.id]);
-      arco.quests = [];
+        const [quests] = await pool.execute('SELECT * FROM quests WHERE arco_id = ? ORDER BY ordem ASC, id ASC', [arco.id]);
+        arco.quests = [];
 
-      for (let q of (quests || [])) {
-        q.objetivoGeral = q.objetivo_geral;
-        q.dataPrevista = q.data_prevista;
-        q.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
+        for (let q of (quests || [])) {
+          q.objetivoGeral = q.objetivo_geral;
+          q.dataPrevista = q.data_prevista;
+          q.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
 
-        const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM quests_conexoes WHERE quest_id = ?', [q.id]);
-        for (let c of (conns || [])) {
-          if (q.conexoes[c.tipo] && Array.isArray(q.conexoes[c.tipo]) && c.nome_entidade) {
-            q.conexoes[c.tipo].push(c.nome_entidade);
+          const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM quests_conexoes WHERE quest_id = ?', [q.id]);
+          for (let c of (conns || [])) {
+            if (q.conexoes[c.tipo] && Array.isArray(q.conexoes[c.tipo]) && c.nome_entidade) {
+              q.conexoes[c.tipo].push(c.nome_entidade);
+            }
           }
+          arco.quests.push(q);
         }
-        arco.quests.push(q);
-      }
 
-      const [sessoes] = await pool.execute('SELECT * FROM sessoes WHERE arco_id = ?', [arco.id]);
-      arco.sessoes = [];
+        const [sessoes] = await pool.execute('SELECT * FROM sessoes WHERE arco_id = ?', [arco.id]);
+        arco.sessoes = [];
 
-      for (let s of (sessoes || [])) {
-        s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
+        for (let s of (sessoes || [])) {
+          s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
 
-        const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM sessoes_conexoes WHERE sessao_id = ?', [s.id]);
-        for (let c of (conns || [])) {
-          if (s.conexoes[c.tipo] && Array.isArray(s.conexoes[c.tipo]) && c.nome_entidade) {
-            s.conexoes[c.tipo].push(c.nome_entidade);
+          const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM sessoes_conexoes WHERE sessao_id = ?', [s.id]);
+          for (let c of (conns || [])) {
+            if (s.conexoes[c.tipo] && Array.isArray(s.conexoes[c.tipo]) && c.nome_entidade) {
+              s.conexoes[c.tipo].push(c.nome_entidade);
+            }
           }
+          arco.sessoes.push(s);
         }
-        arco.sessoes.push(s);
+        camp.arcos.push(arco);
       }
-      camp.arcos.push(arco);
+      mundo.campanhas.push(camp);
     }
-    mundo.campanhas.push(camp);
-  }
 
-  return mundo;
-},
+    return mundo;
+  },
+
+  deletarMundoCompleto: async (mundoId) => {
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+      await limparCampanhasDoMundo(conn, mundoId);
+      await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => {});
+      await conn.execute('DELETE FROM personagens WHERE mundo_id = ?', [mundoId]);
+      await conn.execute('DELETE FROM locais WHERE mundo_id = ?', [mundoId]);
+      await conn.execute('DELETE FROM faccoes WHERE mundo_id = ?', [mundoId]);
+      await conn.execute('DELETE FROM lendas WHERE mundo_id = ?', [mundoId]);
+      await conn.execute('DELETE FROM mundos WHERE id = ?', [mundoId]);
+      await conn.commit();
+    } catch (e) {
+      await conn.rollback();
+      throw e;
+    } finally {
+      conn.release();
+    }
+  },
 
   syncMundoCompleto: async (mundoId, mundoData) => {
     const conn = await pool.getConnection();
     await conn.beginTransaction();
 
     try {
-      await conn.execute(
-        'UPDATE mundos SET nome = ?, descricao = ?, capa = ?, mapa = ?, linhaTempo = ? WHERE id = ?',
-        [mundoData.nome, mundoData.descricao, mundoData.capa, JSON.stringify(mundoData.mapa || {}), JSON.stringify(mundoData.linhaTempo || []), mundoId]
-      );
+      try {
+        await conn.execute(
+          'UPDATE mundos SET nome = ?, descricao = ?, capa = ?, mapa = ?, linhaTempo = ? WHERE id = ?',
+          [mundoData.nome, mundoData.descricao || '', mundoData.capa || '', JSON.stringify(mundoData.mapa || {}), JSON.stringify(mundoData.linhaTempo || []), mundoId]
+        );
+      } catch (colErr) {
+        if (colErr.code === 'ER_BAD_FIELD_ERROR') {
+          await conn.execute(
+            'UPDATE mundos SET nome = ?, descricao = ?, capa = ?, mapa = ?, linha_tempo = ? WHERE id = ?',
+            [mundoData.nome, mundoData.descricao || '', mundoData.capa || '', JSON.stringify(mundoData.mapa || {}), JSON.stringify(mundoData.linhaTempo || []), mundoId]
+          );
+        } else {
+          throw colErr;
+        }
+      }
 
-      await conn.execute('DELETE FROM campanhas WHERE mundo_id = ?', [mundoId]);
+      // Limpa campanhas + arcos + quests + sessões + conexões antes de recriar
+      await limparCampanhasDoMundo(conn, mundoId);
+
       await conn.execute('DELETE FROM personagens WHERE mundo_id = ?', [mundoId]);
+
+      // Desvincula POIs antes de deletar locais (evita FK principal_id)
+      await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => {});
       await conn.execute('DELETE FROM locais WHERE mundo_id = ?', [mundoId]);
+
       await conn.execute('DELETE FROM faccoes WHERE mundo_id = ?', [mundoId]);
       await conn.execute('DELETE FROM lendas WHERE mundo_id = ?', [mundoId]);
 
       for (let p of (mundoData.personagens || [])) {
-        if (!p || !p.nome) continue; // Segurança contra nulos
+        if (!p || !p.nome) continue;
         await conn.execute(
           'INSERT INTO personagens (mundo_id, nome, is_jogador, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
-          [mundoId, p.nome, p.is_jogador ? 1 : 0, p.funcao || '', p.genero || '', p.raca || '', p.idade || null, p.objetivo || '', p.defeito || '', p.pais || '', p.membros_familia || '', p.memorias_infancia || '', p.estilo_vida || '', p.gostos || '', p.desgostos || '', p.segredo || '', p.historia || '', p.notas || '', p.imagem || '', JSON.stringify(p.relacoes || []), JSON.stringify(p.projetos || []), JSON.stringify(p.dividas || []), JSON.stringify(p.eventos_marcantes || []), JSON.stringify(p.tracos_positivos || []), JSON.stringify(p.tracos_negativos || [])]
+          [
+            mundoId,
+            p.nome,
+            p.is_jogador ? 1 : 0,
+            p.funcao || '',
+            p.genero || '',
+            p.raca || '',
+            toIntOrNull(p.idade),
+            p.objetivo || '',
+            p.defeito || '',
+            p.pais || '',
+            p.membros_familia || '',
+            p.memorias_infancia || '',
+            p.estilo_vida || '',
+            p.gostos || '',
+            p.desgostos || '',
+            p.segredo || '',
+            p.historia || '',
+            p.notas || '',
+            p.imagem || '',
+            JSON.stringify(p.relacoes || []),
+            JSON.stringify(p.projetos || []),
+            JSON.stringify(p.dividas || []),
+            JSON.stringify(p.eventos_marcantes || []),
+            JSON.stringify(p.tracos_positivos || []),
+            JSON.stringify(p.tracos_negativos || [])
+          ]
         );
       }
-      
+
       const locaisArr = mundoData.locais || [];
       const mapaIdsLocais = {};
 
@@ -245,7 +358,7 @@ getMundoCompleto: async (mundoId) => {
           [mundoId, l.nome, l.regiao || null, 'principal', l.descricao || '', l.imagem || '', JSON.stringify(l.eventos || [])]
         );
         mapaIdsLocais[l.nome] = res.insertId;
-        l.id = res.insertId; 
+        l.id = res.insertId;
       }
 
       for (let l of locaisArr.filter(x => x.tipo === 'interesse')) {
@@ -257,7 +370,7 @@ getMundoCompleto: async (mundoId) => {
         );
         l.id = res.insertId;
       }
-      
+
       for (let f of (mundoData.faccoes || [])) {
         if (!f || !f.nome) continue;
         await conn.execute(
@@ -265,6 +378,7 @@ getMundoCompleto: async (mundoId) => {
           [mundoId, f.nome, f.descricao || '', f.imagem || '', JSON.stringify(f.objetivos || [])]
         );
       }
+
       for (let le of (mundoData.lendas || [])) {
         if (!le || !le.nome) continue;
         await conn.execute(
@@ -277,7 +391,7 @@ getMundoCompleto: async (mundoId) => {
         if (!c || !c.nome) continue;
         const [campRes] = await conn.execute(
           'INSERT INTO campanhas (mundo_id, nome, descricao, capa, tem_nivel, nivel, data_inicio) VALUES (?,?,?,?,?,?,?)',
-          [mundoId, c.nome, c.descricao || '', c.capa || c.imagem || null, c.temNivel ? 1 : 0, c.nivel || 1, c.dataInicio || null]
+          [mundoId, c.nome, c.descricao || '', c.capa || c.imagem || null, c.temNivel ? 1 : 0, toIntOrNull(c.nivel) || 1, toDateOrNull(c.dataInicio)]
         );
         const campId = campRes.insertId;
 
@@ -285,20 +399,20 @@ getMundoCompleto: async (mundoId) => {
           if (!a || !a.nome) continue;
           const [arcoRes] = await conn.execute(
             'INSERT INTO arcos (campanha_id, nome, objetivo_geral, premissa, conflito, conclusao, status, nivel_min, nivel_max) VALUES (?,?,?,?,?,?,?,?,?)',
-            [campId, a.nome, a.objetivoGeral || '', a.premissa || '', a.conflito || '', a.conclusao || '', a.status || 'em andamento', a.nivelMin || null, a.nivelMax || null]
+            [campId, a.nome, a.objetivoGeral || '', a.premissa || '', a.conflito || '', a.conclusao || '', a.status || 'em andamento', toIntOrNull(a.nivelMin), toIntOrNull(a.nivelMax)]
           );
           const arcoId = arcoRes.insertId;
 
           const arrQuests = a.quests || [];
-          let ordemCount = 0; // Contador seguro para a ordem
-          
+          let ordemCount = 0;
+
           for (let i = 0; i < arrQuests.length; i++) {
             let q = arrQuests[i];
-            if (!q || !q.nome) continue; // Segurança contra nulos
-            
+            if (!q || !q.nome) continue;
+
             const [questRes] = await conn.execute(
               'INSERT INTO quests (arco_id, nome, tipo, status, prioridade, nivel, data_prevista, objetivo_geral, premissa, conflito, ordem) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
-              [arcoId, q.nome, q.tipo || 'individual', q.status || 'ativa', q.prioridade || 'media', q.nivel || null, q.dataPrevista || null, q.objetivoGeral || '', q.premissa || '', q.conflito || '', ordemCount++]
+              [arcoId, q.nome, q.tipo || 'individual', q.status || 'ativa', q.prioridade || 'media', toIntOrNull(q.nivel), toDateOrNull(q.dataPrevista), q.objetivoGeral || '', q.premissa || '', q.conflito || '', ordemCount++]
             );
             const questId = questRes.insertId;
             q.id = questId;
@@ -316,7 +430,7 @@ getMundoCompleto: async (mundoId) => {
             if (!s || !s.nome) continue;
             const [sessaoRes] = await conn.execute(
               'INSERT INTO sessoes (arco_id, nome, data, anotacoes) VALUES (?,?,?,?)',
-              [arcoId, s.nome, s.data || null, s.anotacoes || '']
+              [arcoId, s.nome, toDateOrNull(s.data), s.anotacoes || '']
             );
             const sessaoId = sessaoRes.insertId;
             s.id = sessaoId;
@@ -331,8 +445,9 @@ getMundoCompleto: async (mundoId) => {
           }
         }
       }
+
       await conn.commit();
-      return mundoData; 
+      return mundoData;
     } catch (err) {
       await conn.rollback();
       throw err;
