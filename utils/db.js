@@ -13,7 +13,7 @@ const pool = mysql.createPool({
 });
 
 // ==========================================
-// HELPERS DE APOIO
+// HELPERS
 // ==========================================
 async function limparCampanhasDoMundo(conn, mundoId) {
   const [camps] = await conn.execute('SELECT id FROM campanhas WHERE mundo_id = ?', [mundoId]);
@@ -188,14 +188,25 @@ const db = {
       tracos_negativos: parseJsonSafe(p.tracos_negativos, [])
     }));
 
-    mundo.locais = locais.map(l => ({
-      ...l,
-      eventos: parseJsonSafe(l.eventos, []),
-      personagens: [],
-      locaisInteresse: [],
-      faccoes: [],
-      lendas: []
-    }));
+    // Mapa id -> nome dos locais principais para garantir local_principal_nome nos POIs
+    const locaisPorId = {};
+    locais.forEach(l => { locaisPorId[l.id] = l; });
+
+    mundo.locais = locais.map(l => {
+      let local_principal_nome = l.local_principal_nome || null;
+      if ((l.tipo === 'interesse') && l.principal_id && locaisPorId[l.principal_id]) {
+        local_principal_nome = local_principal_nome || locaisPorId[l.principal_id].nome;
+      }
+      return {
+        ...l,
+        local_principal_nome,
+        eventos: parseJsonSafe(l.eventos, []),
+        personagens: [],
+        locaisInteresse: [],
+        faccoes: [],
+        lendas: []
+      };
+    });
 
     mundo.faccoes = faccoes.map(f => ({
       ...f,
@@ -302,12 +313,16 @@ const db = {
         }
       }
 
-      // Limpa campanhas + arcos + quests + sessões + conexões antes de recriar
       await limparCampanhasDoMundo(conn, mundoId);
 
       await conn.execute('DELETE FROM personagens WHERE mundo_id = ?', [mundoId]);
 
-      // Desvincula POIs antes de deletar locais (evita FK principal_id)
+      // Salva mapa de IDs antigos -> Nome antes de deletar os locais
+      const [oldLocais] = await conn.execute('SELECT id, nome FROM locais WHERE mundo_id = ?', [mundoId]);
+      const oldIdToNome = {};
+      oldLocais.forEach(l => { oldIdToNome[l.id] = l.nome; });
+
+      // Desvincula POIs antes de deletar locais (evita FK)
       await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => {});
       await conn.execute('DELETE FROM locais WHERE mundo_id = ?', [mundoId]);
 
@@ -348,8 +363,20 @@ const db = {
         );
       }
 
+      // ==========================================
+      // LOCAIS E POIs (preservando vínculo por nome)
+      // ==========================================
       const locaisArr = mundoData.locais || [];
-      const mapaIdsLocais = {};
+
+      // Mapa de IDs temporários/atuais do payload -> Nome
+      const incomingIdToNome = {};
+      locaisArr.forEach(l => {
+        if (l && (l.tipo || 'principal') === 'principal' && l.id != null) {
+          incomingIdToNome[String(l.id)] = l.nome;
+        }
+      });
+
+      const mapaIdsLocais = {}; // nome -> novo id no banco
 
       for (let l of locaisArr.filter(x => (x.tipo || 'principal') === 'principal')) {
         if (!l || !l.nome) continue;
@@ -359,16 +386,29 @@ const db = {
         );
         mapaIdsLocais[l.nome] = res.insertId;
         l.id = res.insertId;
+        l.local_principal_nome = null;
       }
 
       for (let l of locaisArr.filter(x => x.tipo === 'interesse')) {
         if (!l || !l.nome) continue;
-        const pid = mapaIdsLocais[l.local_principal_nome] || l.principal_id || null;
+
+        const principalNome =
+          (l.local_principal_nome && mapaIdsLocais[l.local_principal_nome] ? l.local_principal_nome : null) ||
+          oldIdToNome[l.principal_id] ||
+          incomingIdToNome[String(l.principal_id)] ||
+          (typeof l.principal_id === 'string' && mapaIdsLocais[l.principal_id] ? l.principal_id : null) ||
+          null;
+
+        const pid = principalNome ? (mapaIdsLocais[principalNome] || null) : null;
+
         const [res] = await conn.execute(
           'INSERT INTO locais (mundo_id, nome, regiao, tipo, principal_id, local_principal_nome, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?,?,?)',
-          [mundoId, l.nome, l.regiao || null, 'interesse', pid, l.local_principal_nome || null, l.descricao || '', l.imagem || '', JSON.stringify(l.eventos || [])]
+          [mundoId, l.nome, l.regiao || null, 'interesse', pid, principalNome, l.descricao || '', l.imagem || '', JSON.stringify(l.eventos || [])]
         );
+
         l.id = res.insertId;
+        l.principal_id = pid;
+        l.local_principal_nome = principalNome;
       }
 
       for (let f of (mundoData.faccoes || [])) {
