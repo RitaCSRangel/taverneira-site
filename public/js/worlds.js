@@ -291,8 +291,8 @@ function gerarHTMLListaLocais() {
 
   if (buscaLocal) {
     const termo = buscaLocal.toLowerCase();
-    locaisParaMostrar = locaisParaMostrar.filter(l => 
-      (l.nome || '').toLowerCase().includes(termo) || 
+    locaisParaMostrar = locaisParaMostrar.filter(l =>
+      (l.nome || '').toLowerCase().includes(termo) ||
       (l.descricao || '').toLowerCase().includes(termo)
     );
   }
@@ -301,20 +301,24 @@ function gerarHTMLListaLocais() {
     const realIndex = mundoAtual.locais.indexOf(l);
     const isPOI = l.tipo === 'interesse';
     let imgSrc = l.imagem;
-    
+
     // Se for POI e não tiver imagem, puxa a do principal
     if (isPOI && !imgSrc) {
-      const principal = mundoAtual.locais.find(p => p.id === l.principal_id);
-      if (principal) imgSrc = principal.imagem;
+      const principal = mundoAtual.locais.find(p =>
+        p.id === l.principal_id ||
+        (l.local_principal_nome && p.nome === l.local_principal_nome)
+      ); if (principal) imgSrc = principal.imagem;
     }
-    
+
     const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=400&auto=format&fit=crop';
 
     // Pega o nome do principal para mostrar no badge
     let nomePrincipal = '';
     if (isPOI) {
-      const principal = mundoAtual.locais.find(p => p.id === l.principal_id);
-      if (principal) nomePrincipal = principal.nome;
+      const principal = mundoAtual.locais.find(p =>
+        p.id === l.principal_id ||
+        (l.local_principal_nome && p.nome === l.local_principal_nome)
+      ); if (principal) nomePrincipal = principal.nome;
     }
 
     return `
@@ -335,13 +339,13 @@ function gerarHTMLListaLocais() {
   }).join('') || '<p class="text-[#94a3b8] italic text-sm col-span-full text-center py-8">Nenhum local encontrado.</p>';
 }
 
-window.atualizarListaLocais = function() {
+window.atualizarListaLocais = function () {
   const inputBusca = document.getElementById('input-busca-local');
   if (inputBusca) buscaLocal = inputBusca.value;
-  
+
   const selectRegiao = document.getElementById('filtro-regiao-local');
   if (selectRegiao) filtroRegiaoLocal = selectRegiao.value;
-  
+
   const container = document.getElementById('lista-locais-container');
   if (container) container.innerHTML = gerarHTMLListaLocais();
 };
@@ -360,27 +364,32 @@ function abrirVisualLocal(index) {
 
   let htmlPOIs = '';
   if (l.tipo === 'principal') {
-    const pois = mundoAtual.locais.filter(poi => poi.principal_id === l.id);
-    if (pois.length > 0) {
+    const pois = mundoAtual.locais.filter(poi =>
+      poi.tipo === 'interesse' &&
+      (poi.principal_id === l.id || (poi.local_principal_nome && poi.local_principal_nome === l.nome))
+    ); if (pois.length > 0) {
       htmlPOIs = `
         <div class="mt-6 border-t border-white/10 pt-4">
           <h3 class="text-sm font-serif text-blue-400 mb-3">Pontos de Interesse</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             ${pois.map(poi => {
-              const poiIndex = mundoAtual.locais.findIndex(orig => orig.id === poi.id);
-              return `
+        const poiIndex = mundoAtual.locais.findIndex(orig => orig.id === poi.id);
+        return `
                 <div class="bg-black/30 p-3 rounded-lg border border-white/5 hover:border-blue-500/50 cursor-pointer transition" onclick="fecharVisualLocal(); abrirVisualLocal(${poiIndex})">
                   <h5 class="text-sm font-medium text-white">${poi.nome}</h5>
                   <p class="text-xs text-[#94a3b8] line-clamp-1 mt-1">${poi.descricao || 'Sem descrição'}</p>
                 </div>
               `;
-            }).join('')}
+      }).join('')}
           </div>
         </div>
       `;
     }
   } else if (l.tipo === 'interesse') {
-    const principal = mundoAtual.locais.find(p => p.id === l.principal_id);
+    const principal = mundoAtual.locais.find(p =>
+      p.id === l.principal_id ||
+      (l.local_principal_nome && p.nome === l.local_principal_nome)
+    );
     htmlPOIs = `
       <div class="mt-4 bg-blue-900/20 p-3 rounded-lg border border-blue-500/30">
         <p class="text-xs text-blue-300"><strong>Local Principal:</strong> ${principal ? principal.nome : 'Desconhecido'}</p>
@@ -418,21 +427,27 @@ function mudarParaEdicaoLocal() {
 
 function editarLocal(index = -1) {
   const isNovo = index === -1;
-  
+
   if (isNovo) {
-    localEditando = { 
-        id: null,
-        nome:'', regiao:'', descricao:'', eventos:[], personagens:[], locaisInteresse:[], faccoes:[], lendas:[], imagem:'', 
-        tipo: 'principal', principal_id: null 
+    localEditando = {
+      id: null,
+      nome: '', regiao: '', descricao: '', eventos: [], personagens: [], locaisInteresse: [], faccoes: [], lendas: [], imagem: '',
+      tipo: 'principal', principal_id: null
     };
   } else {
     localEditando = JSON.parse(JSON.stringify(mundoAtual.locais[index]));
     ['eventos', 'personagens', 'locaisInteresse', 'faccoes', 'lendas'].forEach(k => { if (!localEditando[k]) localEditando[k] = []; });
-    
+
     // Se for principal, carrega os POIs filhos para edição
     if (localEditando.tipo === 'principal') {
       localEditando._pois = JSON.parse(JSON.stringify(
-        mundoAtual.locais.filter(l => l.tipo === 'interesse' && l.principal_id === localEditando.id)
+        mundoAtual.locais.filter(l =>
+          l.tipo === 'interesse' &&
+          (
+            l.principal_id === localEditando.id ||
+            (l.local_principal_nome && l.local_principal_nome === localEditando.nome)
+          )
+        )
       ));
     }
   }
@@ -521,14 +536,18 @@ function editarLocal(index = -1) {
     localEditando.tipo = document.getElementById('l-tipo').value;
     localEditando.descricao = document.getElementById('l-desc').value;
     localEditando.imagem = document.getElementById('l-img-url').value;
-    
+
     if (localEditando.tipo === 'interesse') {
-      localEditando.principal_id = parseInt(document.getElementById('l-principal-id').value);
-      if (!localEditando.principal_id) return toast('Selecione o local principal.', 'error');
+      const pid = parseInt(document.getElementById('l-principal-id').value);
+      if (!pid) return toast('Selecione o local principal.', 'error');
+      localEditando.principal_id = pid;
+      const principal = mundoAtual.locais.find(p => p.id === pid || String(p.id) === String(pid));
+      localEditando.local_principal_nome = principal ? principal.nome : null;
     } else {
       localEditando.principal_id = null;
+      localEditando.local_principal_nome = null;
     }
-    
+
     localEditando.personagens = getSelectedValues('l-conn-personagens');
     localEditando.faccoes = getSelectedValues('l-conn-faccoes');
     localEditando.lendas = getSelectedValues('l-conn-lendas');
@@ -537,21 +556,25 @@ function editarLocal(index = -1) {
 
     // Se for novo, gera um ID provisório para linkar os POIs
     if (isNovo) {
-        localEditando.id = Date.now(); // O backend vai sobrescrever com o ID real se usar sync, ou precisamos ajustar isso no backend
-        mundoAtual.locais.push(localEditando);
+      localEditando.id = Date.now(); // O backend vai sobrescrever com o ID real se usar sync, ou precisamos ajustar isso no backend
+      mundoAtual.locais.push(localEditando);
     } else {
-        mundoAtual.locais[index] = localEditando;
+      mundoAtual.locais[index] = localEditando;
     }
 
     // Se for principal, processa os POIs pendentes
     if (localEditando.tipo === 'principal') {
-      // Remove os antigos
-      mundoAtual.locais = mundoAtual.locais.filter(l => !(l.tipo === 'interesse' && l.principal_id === localEditando.id));
-      
-      // Adiciona os novos
+      mundoAtual.locais = mundoAtual.locais.filter(l =>
+        !(l.tipo === 'interesse' && (
+          l.principal_id === localEditando.id ||
+          (l.local_principal_nome && l.local_principal_nome === localEditando.nome)
+        ))
+      );
+
       if (localEditando._pois && localEditando._pois.length > 0) {
         localEditando._pois.forEach(poi => {
-          poi.principal_id = localEditando.id; 
+          poi.principal_id = localEditando.id;
+          poi.local_principal_nome = localEditando.nome;
           if (!poi.id) poi.id = Date.now() + Math.random().toString(36).substr(2, 9);
           mundoAtual.locais.push(poi);
         });
@@ -568,7 +591,7 @@ function editarLocal(index = -1) {
   }, 30);
 }
 
-window.toggleTipoLocalEdit = function() {
+window.toggleTipoLocalEdit = function () {
   const tipo = document.getElementById('l-tipo').value;
   document.getElementById('container-select-principal').classList.toggle('hidden', tipo === 'principal');
   document.getElementById('container-pois-edit').classList.toggle('hidden', tipo === 'interesse');
@@ -599,13 +622,15 @@ function addPOI() {
   if (!nome) return;
   if (!localEditando._pois) localEditando._pois = [];
   localEditando._pois.push({
-    nome: nome, tipo: 'interesse', principal_id: localEditando.id || null,
+    nome: nome,
+    tipo: 'interesse',
+    principal_id: localEditando.id || null,
+    local_principal_nome: localEditando.nome || null,
     descricao: '', imagem: '', eventos: [], personagens: [], locaisInteresse: [], faccoes: [], lendas: []
   });
   input.value = '';
   renderPOIs();
 }
-
 function renderPOIs() {
   const div = document.getElementById('lista-pois');
   if (!div) return;
@@ -641,8 +666,8 @@ function gerarHTMLListaFaccoes() {
   let faccoes = mundoAtual.faccoes || [];
   if (buscaFaccao) {
     const termo = buscaFaccao.toLowerCase();
-    faccoes = faccoes.filter(f => 
-      (f.nome || '').toLowerCase().includes(termo) || 
+    faccoes = faccoes.filter(f =>
+      (f.nome || '').toLowerCase().includes(termo) ||
       (f.descricao || '').toLowerCase().includes(termo)
     );
   }
@@ -664,7 +689,7 @@ function gerarHTMLListaFaccoes() {
   }).join('') || '<p class="text-[#94a3b8] italic text-sm col-span-full text-center py-8">Nenhuma facção encontrada.</p>';
 }
 
-window.atualizarListaFaccoes = function() {
+window.atualizarListaFaccoes = function () {
   const input = document.getElementById('input-busca-faccao');
   if (input) buscaFaccao = input.value;
   const container = document.getElementById('lista-faccoes-container');
@@ -877,8 +902,8 @@ function gerarHTMLListaLendas() {
   let lendas = mundoAtual.lendas || [];
   if (buscaLenda) {
     const termo = buscaLenda.toLowerCase();
-    lendas = lendas.filter(l => 
-      (l.nome || '').toLowerCase().includes(termo) || 
+    lendas = lendas.filter(l =>
+      (l.nome || '').toLowerCase().includes(termo) ||
       (l.descricao || '').toLowerCase().includes(termo)
     );
   }
@@ -899,7 +924,7 @@ function gerarHTMLListaLendas() {
   }).join('') || '<p class="text-[#94a3b8] italic text-sm col-span-full text-center py-8">Nenhuma lenda encontrada.</p>';
 }
 
-window.atualizarListaLendas = function() {
+window.atualizarListaLendas = function () {
   const input = document.getElementById('input-busca-lenda');
   if (input) buscaLenda = input.value;
   const container = document.getElementById('lista-lendas-container');
@@ -1171,7 +1196,7 @@ function renderMapa(c) {
 }
 
 function excluirPinContexto(event, id) {
-  event.preventDefault(); 
+  event.preventDefault();
   event.stopPropagation();
 
   if (confirm('Deseja excluir este pin do mapa?')) {
@@ -1354,26 +1379,26 @@ function fecharModalPin() {
 
 async function uploadMapa(input) {
   if (!input.files || input.files.length === 0) return;
-  
-  const formData = new FormData(); 
-  formData.append('mapa', input.files[0]); 
+
+  const formData = new FormData();
+  formData.append('mapa', input.files[0]);
 
   try {
-    const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, { 
-      method: 'POST', 
-      body: formData 
+    const res = await fetch(`/admin/worlds/${mundoAtual.id}/upload`, {
+      method: 'POST',
+      body: formData
     });
-    
-    if (res.ok) { 
-      const data = await res.json(); 
+
+    if (res.ok) {
+      const data = await res.json();
       const imgElement = document.getElementById('mapa-img') || document.getElementById('img-mapa');
       if (imgElement) imgElement.src = data.url;
-      
+
       if (!mundoAtual.mapa) mundoAtual.mapa = {};
-      mundoAtual.mapa.imagem = data.url; 
-      
-      salvarMundo(); 
-      toast('Imagem carregada e salva!', 'success'); 
+      mundoAtual.mapa.imagem = data.url;
+
+      salvarMundo();
+      toast('Imagem carregada e salva!', 'success');
     } else {
       toast('Erro no servidor ao subir a imagem.', 'error');
     }
@@ -1424,14 +1449,14 @@ function editarEvento(index = -1) {
 function excluirLocalDefinitivo(index) {
   if (!confirm('Tem certeza que deseja excluir este Local? Ele será removido de todas as conexões.')) return;
   const localDeletado = mundoAtual.locais[index];
-  
+
   // Se for um Principal, deleta os filhos também do array local
   if (localDeletado.tipo === 'principal') {
-      mundoAtual.locais = mundoAtual.locais.filter(l => l.principal_id !== localDeletado.id);
+    mundoAtual.locais = mundoAtual.locais.filter(l => l.principal_id !== localDeletado.id);
   }
-  
+
   mundoAtual.locais.splice(mundoAtual.locais.indexOf(localDeletado), 1);
-  
+
   fecharVisualLocal();
   salvarMundo();
   renderizarAbaMundo();
@@ -1493,7 +1518,7 @@ function rolarTabela(nome) {
 // vamos usar um MutationObserver para injetar a lógica assim que o modal abrir.
 document.addEventListener('DOMContentLoaded', () => {
   const modalArco = document.getElementById('modal-view-arco');
-  
+
   if (modalArco) {
     const observerArco = new MutationObserver((mutations) => {
       mutations.forEach((mutation) => {
@@ -1513,13 +1538,13 @@ function initQuestDrag() {
   if (!lista) return;
 
   // Pega todos os itens que foram renderizados (assumindo que tenham a classe .glass)
-  const items = lista.children; 
-  
+  const items = lista.children;
+
   Array.from(items).forEach(item => {
     // Adicionamos o atributo draggable dinamicamente
     item.setAttribute('draggable', 'true');
     item.classList.add('cursor-grab', 'active:cursor-grabbing');
-    
+
     // Remove ouvintes antigos para não duplicar
     item.removeEventListener('dragstart', handleDragStart);
     item.removeEventListener('dragend', handleDragEnd);
@@ -1545,10 +1570,10 @@ function handleDragEnd(e) {
 function handleDragOver(e) {
   e.preventDefault();
   if (!draggedQuestItem || draggedQuestItem === this) return;
-  
+
   const rect = this.getBoundingClientRect();
   const depois = e.clientY > rect.top + rect.height / 2;
-  
+
   // Insere no DOM
   if (depois) {
     this.parentNode.insertBefore(draggedQuestItem, this.nextSibling);
@@ -1561,39 +1586,39 @@ async function salvarNovaOrdemQuests() {
   const lista = document.getElementById('va-lista-quests');
   // Assume que as quests renderizadas têm um data-id ou data-index
   const novaOrdemIds = [...lista.children].map(el => el.dataset.id || el.dataset.index);
-  
+
   // 1. Tenta atualizar o array local para que o salvarMundo não sobrescreva com a ordem antiga
   if (window.mundoAtual && window.arcoIndexAtual !== undefined && window.campanhaIndexAtual !== undefined) {
-      const campanha = window.mundoAtual.campanhas[window.campanhaIndexAtual];
-      if (campanha && campanha.arcos && campanha.arcos[window.arcoIndexAtual]) {
-          const arco = campanha.arcos[window.arcoIndexAtual];
-          if (arco.quests) {
-              const questsReordenadas = [];
-              novaOrdemIds.forEach(id => {
-                  const q = arco.quests.find(x => String(x.id) === String(id) || String(x.index) === String(id));
-                  if(q) questsReordenadas.push(q);
-              });
-              // Se encontrou todas, atualiza a ordem
-              if (questsReordenadas.length === arco.quests.length) {
-                  arco.quests = questsReordenadas;
-              }
-          }
+    const campanha = window.mundoAtual.campanhas[window.campanhaIndexAtual];
+    if (campanha && campanha.arcos && campanha.arcos[window.arcoIndexAtual]) {
+      const arco = campanha.arcos[window.arcoIndexAtual];
+      if (arco.quests) {
+        const questsReordenadas = [];
+        novaOrdemIds.forEach(id => {
+          const q = arco.quests.find(x => String(x.id) === String(id) || String(x.index) === String(id));
+          if (q) questsReordenadas.push(q);
+        });
+        // Se encontrou todas, atualiza a ordem
+        if (questsReordenadas.length === arco.quests.length) {
+          arco.quests = questsReordenadas;
+        }
       }
+    }
   }
-  
+
   // 2. Salva as alterações no backend (via rota sync global)
   if (typeof window.salvarMundo === 'function') {
     window.salvarMundo();
   }
-  
+
   // 3. Se o backend tiver a rota dedicada com IDs do banco, chama ela também para garantir a ordem no SQL
   if (window.mundoAtual && novaOrdemIds.every(id => !isNaN(id))) {
-      await fetch(`/admin/worlds/${window.mundoAtual.id}/quests/reorder`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ids: novaOrdemIds })
-      });
+    await fetch(`/admin/worlds/${window.mundoAtual.id}/quests/reorder`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids: novaOrdemIds })
+    });
   }
-  
+
   if (typeof window.toast === 'function') window.toast('Ordem das quests atualizada!', 'success');
 }
