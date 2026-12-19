@@ -1119,7 +1119,8 @@ function getHTMLSessoes() {
                   <div class="flex-1 min-w-0">
                     <div class="flex items-center gap-2 mb-1">
                       <h5 class="text-sm font-medium text-white group-hover:text-blue-400 transition-colors">${s.nome}</h5>
-                      ${s.data ? `<span class="text-[9px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10">${s.data.split('-').reverse().join('/')}</span>` : ''}
+                        ${s.data ? `<span class="text-[9px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10">${s.data.split('-').reverse().join('/')}</span>` : ''}
+                        ${s.dias ? `<span class="text-[9px] text-blue-300 bg-blue-900/30 px-2 py-0.5 rounded border border-blue-800/50">Dias: ${s.dias}</span>` : ''}
                     </div>
                     <p class="text-xs text-[#94a3b8] line-clamp-2">${(s.anotacoes || 'Sem anotações.').replace(/<[^>]*>?/gm, '')}</p>
                   </div>
@@ -1298,21 +1299,24 @@ function editarSessao(arIndex, sIndex = -1) {
   const ar = campanhaAtual.arcos[arIndex];
 
   const s = isNovo
-    ? { nome: '', data: new Date().toISOString().split('T')[0], anotacoes: '', conexoes: { personagens: [], locais: [], faccoes: [], lendas: [] } }
+    ? { nome: '', data: new Date().toISOString().split('T')[0], dias: '', anotacoes: '', conexoes: { personagens: [], locais: [], faccoes: [], lendas: [] } }
     : JSON.parse(JSON.stringify(ar.sessoes[sIndex]));
 
   if (!s.conexoes) s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
 
   const html = `
-    <div class="space-y-4">
-      <div class="flex gap-4">
+      <div class="flex flex-col md:flex-row gap-4">
         <div class="flex-1">
           <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Sessão</label>
           <input type="text" id="s-nome" value="${s.nome}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
         </div>
-        <div class="w-40">
+        <div class="w-44">
           <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Data</label>
           <input type="date" id="s-data" value="${s.data || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+        </div>
+        <div class="w-56">
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Dias (ex: 1, 2-3)</label>
+          <input type="text" id="s-dias" value="${s.dias || ''}" placeholder="1, 2-3" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
         </div>
       </div>
 
@@ -1344,6 +1348,7 @@ function editarSessao(arIndex, sIndex = -1) {
     const novaSessao = {
       nome: document.getElementById('s-nome').value,
       data: document.getElementById('s-data').value,
+      dias: document.getElementById('s-dias').value.trim(),
       anotacoes: document.getElementById('s-anotacoes').innerHTML,
       conexoes: {
         personagens: getSelectedValues('s-conn-personagens'),
@@ -1375,7 +1380,7 @@ function abrirVisualSessao(arIndex, sIndex) {
   document.getElementById('vs-nome').textContent = s.nome;
 
   const dataFormatada = s.data ? s.data.split('-').reverse().join('/') : 'Data não registrada';
-  document.getElementById('vs-data').textContent = dataFormatada;
+  document.getElementById('vs-data').textContent = s.dias ? `${dataFormatada} · Dias: ${s.dias}` : dataFormatada;
 
   document.getElementById('vs-anotacoes').innerHTML = s.anotacoes || '<span class="italic text-[#94a3b8]">Nenhuma anotação registrada.</span>';
 
@@ -1483,6 +1488,44 @@ function getSelectedValues(containerId) {
   try { return JSON.parse(input.value); } catch (e) { return []; }
 }
 
+function calcularDiasEmJogo() {
+  const arcos = campanhaAtual.arcos || [];
+  const diasSet = new Set();
+  let maiorDia = 0;
+
+  arcos.forEach(ar => {
+    (ar.sessoes || []).forEach(s => {
+      const texto = String(s.dias || '').trim();
+      if (!texto) return;
+      texto.split(/[,;]+/).forEach(parte => {
+        parte = parte.trim();
+        if (!parte) return;
+        const rangeMatch = parte.match(/^(\d+)\s*(?:-|–|a|até)\s*(\d+)$/i);
+        if (rangeMatch) {
+          const min = parseInt(rangeMatch[1], 10);
+          const max = parseInt(rangeMatch[2], 10);
+          if (!isNaN(min) && !isNaN(max) && max >= min) {
+            const limite = Math.min(max, min + 3650);
+            for (let d = min; d <= limite; d++) diasSet.add(d);
+            if (max > maiorDia) maiorDia = max;
+          }
+        } else {
+          const single = parseInt(parte, 10);
+          if (!isNaN(single)) {
+            diasSet.add(single);
+            if (single > maiorDia) maiorDia = single;
+          }
+        }
+      });
+    });
+  });
+
+  return {
+    totalDias: diasSet.size,
+    maiorDia
+  };
+}
+
 function getHTMLRelatorios() {
   const abasRelatorio = `
     <div class="flex gap-2 mb-6 bg-black/20 p-1.5 rounded-lg w-max border border-white/5">
@@ -1502,27 +1545,40 @@ function getHTMLRelatorios() {
     });
     proxiQuests.sort((a, b) => new Date(a.dataPrevista) - new Date(b.dataPrevista));
 
-    return abasRelatorio + `
-      <div class="space-y-4">
-        <h3 class="text-lg font-serif text-white mb-4">Quests Programadas</h3>
-        ${proxiQuests.map(q => `
-          <div class="glass p-5 border-l-4 border-l-blue-500 hover:bg-white/5 transition cursor-pointer flex justify-between items-center" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})">
-            <div>
-              <div class="flex items-center gap-2 mb-1 flex-wrap">
-                <h4 class="text-lg font-serif text-white">${q.nome}</h4>
-                ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-1.5 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
-                <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10 uppercase">${q.arcoNome}</span>
-              </div>
-              <p class="text-sm text-[#94a3b8] line-clamp-1">${q.objetivoGeral || 'Sem detalhes.'}</p>
-            </div>
-            <div class="text-right shrink-0">
-              <p class="text-xs text-blue-400 font-bold uppercase tracking-widest">Data Prevista</p>
-              <p class="text-lg text-white font-serif">${q.dataPrevista.split('-').reverse().join('/')}</p>
-            </div>
-          </div>
-        `).join('') || '<p class="text-[#94a3b8] italic text-center py-8">Nenhuma quest programada com data.</p>'}
+  const diasInfo = calcularDiasEmJogo();
+
+  return abasRelatorio + `
+    <div class="mb-6">
+      <div class="glass p-4 inline-flex flex-col border-l-4 border-l-blue-500 rounded-xl">
+        <span class="text-[10px] text-[#94a3b8] uppercase tracking-widest font-bold">Dias em Jogo</span>
+        <span class="text-2xl font-serif text-white mt-1">
+          ${diasInfo.totalDias}
+          <span class="text-xs text-[#94a3b8] font-sans font-normal">
+            ${diasInfo.maiorDia > diasInfo.totalDias ? `(até o dia ${diasInfo.maiorDia})` : 'dia(s)'}
+          </span>
+        </span>
       </div>
-    `;
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
+        <h3 class="text-sm font-serif text-blue-400 mb-4 uppercase tracking-widest text-center">Personagens em Sessões</h3>
+        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-personagens"></canvas></div>
+      </div>
+      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
+        <h3 class="text-sm font-serif text-emerald-400 mb-4 uppercase tracking-widest text-center">Locais Mais Visitados</h3>
+        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-locais"></canvas></div>
+      </div>
+      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
+        <h3 class="text-sm font-serif text-amber-400 mb-4 uppercase tracking-widest text-center">Lendas Mais Presentes</h3>
+        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-lendas"></canvas></div>
+      </div>
+      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
+        <h3 class="text-sm font-serif text-purple-400 mb-4 uppercase tracking-widest text-center">Facções em Destaque</h3>
+        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-faccoes"></canvas></div>
+      </div>
+    </div>
+  `;
   }
 
   return abasRelatorio + `
@@ -1604,21 +1660,6 @@ function renderCharts() {
   createPieChart('chart-lendas', topData(stats.lendas), colors3);
   createPieChart('chart-faccoes', topData(stats.faccoes), colors4);
 
-  const arcoLabels = [], arcoDurations = [];
-  arcos.forEach(ar => {
-    arcoLabels.push(ar.nome);
-    const sessoes = (ar.sessoes || []).filter(s => s.data);
-    if (sessoes.length < 2) { arcoDurations.push(0); }
-    else {
-      sessoes.sort((a, b) => new Date(a.data) - new Date(b.data));
-      const first = new Date(sessoes[0].data);
-      const last = new Date(sessoes[sessoes.length - 1].data);
-      arcoDurations.push(Math.ceil(Math.abs(last - first) / (1000 * 60 * 60 * 24)));
-    }
-  });
-
-  const validArcos = arcoLabels.map((l, i) => [l, arcoDurations[i]]).filter(x => x[1] > 0);
-  createPieChart('chart-arcos', validArcos, colors5);
 }
 
 function addListaGenerica(arrayName, inputId) {
@@ -1656,13 +1697,13 @@ function abrirVisualPersonagemCampanha(index) {
 
       <!-- LADO ESQUERDO: FOTO PREENCHENDO TUDO -->
       <div class="md:w-80 lg:w-96 shrink-0 bg-black relative overflow-hidden border-b md:border-b-0 md:border-r border-white/10 h-64 md:h-full">
-        ${p.imagem 
-          ? `<img src="${p.imagem}" class="w-full h-full object-cover">` 
-          : `<div class="w-full h-full flex flex-col items-center justify-center text-[#94a3b8] gap-2">
+        ${p.imagem
+      ? `<img src="${p.imagem}" class="w-full h-full object-cover">`
+      : `<div class="w-full h-full flex flex-col items-center justify-center text-[#94a3b8] gap-2">
                <span class="text-4xl opacity-40">👤</span>
                <span class="text-xs uppercase tracking-widest">Sem Foto</span>
              </div>`
-        }
+    }
       </div>
 
       <!-- LADO DIREITO: CABEÇALHO + CARD DE DETALHES COM ROLAGEM -->
@@ -1755,9 +1796,9 @@ function abrirVisualPersonagemCampanha(index) {
             <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2.5">Eventos Marcantes</h3>
             <div id="vp-eventos-marcantes" class="space-y-2">
               ${(p.eventos_marcantes || []).length
-                ? p.eventos_marcantes.map(ev => `<div class="bg-white/[0.03] p-2.5 rounded-lg border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('')
-                : '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>'
-              }
+      ? p.eventos_marcantes.map(ev => `<div class="bg-white/[0.03] p-2.5 rounded-lg border border-white/5 text-sm text-[#cbd5e1]">${ev}</div>`).join('')
+      : '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>'
+    }
             </div>
           </div>
 
@@ -1779,9 +1820,9 @@ function abrirVisualPersonagemCampanha(index) {
               <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Relações</h3>
               <div id="vp-lista-relacoes" class="space-y-1.5">
                 ${(p.relacoes || []).length
-                  ? p.relacoes.map(r => `<div class="bg-black/30 p-2.5 rounded-lg border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('')
-                  : '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>'
-                }
+      ? p.relacoes.map(r => `<div class="bg-black/30 p-2.5 rounded-lg border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('')
+      : '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>'
+    }
               </div>
             </div>
 
@@ -1789,9 +1830,9 @@ function abrirVisualPersonagemCampanha(index) {
               <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Projetos</h3>
               <div id="vp-lista-projetos" class="space-y-2">
                 ${(p.projetos || []).length
-                  ? p.projetos.map(proj => `<div class="bg-black/30 p-3 rounded-lg border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('')
-                  : '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>'
-                }
+      ? p.projetos.map(proj => `<div class="bg-black/30 p-3 rounded-lg border border-white/5 text-sm text-white"><div class="flex justify-between mb-1"><span class="font-medium">${proj.nome}</span><span class="text-xs text-blue-400 font-bold">${proj.progresso}%</span></div><p class="text-xs text-[#94a3b8]">${proj.detalhes || ''}</p></div>`).join('')
+      : '<span class="text-xs text-[#94a3b8] italic">Nenhum projeto.</span>'
+    }
               </div>
             </div>
 
@@ -1799,9 +1840,9 @@ function abrirVisualPersonagemCampanha(index) {
               <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Dívidas</h3>
               <div id="vp-lista-dividas" class="flex flex-wrap gap-2">
                 ${(p.dividas || []).length
-                  ? p.dividas.map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('')
-                  : '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>'
-                }
+      ? p.dividas.map(d => `<span class="bg-red-900/30 text-red-200 border border-red-900/50 px-3 py-1 rounded-full text-xs">${d}</span>`).join('')
+      : '<span class="text-xs text-[#94a3b8] italic">Nenhuma dívida.</span>'
+    }
               </div>
             </div>
           </div>

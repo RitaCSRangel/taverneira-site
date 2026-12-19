@@ -108,7 +108,7 @@ const db = {
       const [rows] = await conn.execute('SELECT bolsinha FROM jogadores WHERE id = ? FOR UPDATE', [id]);
       let novoSaldo = rows[0].bolsinha + (tipo === 'add' ? valor : -valor);
       if (novoSaldo < 0) novoSaldo = 0;
-      
+
       await conn.execute('UPDATE jogadores SET bolsinha = ? WHERE id = ?', [novoSaldo, id]);
       await conn.execute('INSERT INTO transacoes (jogador_id, tipo, descricao, valor, saldo) VALUES (?, ?, ?, ?, ?)', [id, tipo, descricao, valor, novoSaldo]);
       await conn.commit();
@@ -277,7 +277,7 @@ const db = {
     await conn.beginTransaction();
     try {
       await limparCampanhasDoMundo(conn, mundoId);
-      await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => {});
+      await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => { });
       await conn.execute('DELETE FROM personagens WHERE mundo_id = ?', [mundoId]);
       await conn.execute('DELETE FROM locais WHERE mundo_id = ?', [mundoId]);
       await conn.execute('DELETE FROM faccoes WHERE mundo_id = ?', [mundoId]);
@@ -323,7 +323,7 @@ const db = {
       oldLocais.forEach(l => { oldIdToNome[l.id] = l.nome; });
 
       // Desvincula POIs antes de deletar locais (evita FK)
-      await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => {});
+      await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => { });
       await conn.execute('DELETE FROM locais WHERE mundo_id = ?', [mundoId]);
 
       await conn.execute('DELETE FROM faccoes WHERE mundo_id = ?', [mundoId]);
@@ -469,8 +469,8 @@ const db = {
           for (let s of (a.sessoes || [])) {
             if (!s || !s.nome) continue;
             const [sessaoRes] = await conn.execute(
-              'INSERT INTO sessoes (arco_id, nome, data, anotacoes) VALUES (?,?,?,?)',
-              [arcoId, s.nome, toDateOrNull(s.data), s.anotacoes || '']
+              'INSERT INTO sessoes (arco_id, nome, data, dias, anotacoes) VALUES (?,?,?,?,?)',
+              [arcoId, s.nome, toDateOrNull(s.data), s.dias || null, s.anotacoes || '']
             );
             const sessaoId = sessaoRes.insertId;
             s.id = sessaoId;
