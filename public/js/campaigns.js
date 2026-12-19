@@ -1497,9 +1497,11 @@ function calcularDiasEmJogo() {
     (ar.sessoes || []).forEach(s => {
       const texto = String(s.dias || '').trim();
       if (!texto) return;
+
       texto.split(/[,;]+/).forEach(parte => {
         parte = parte.trim();
         if (!parte) return;
+
         const rangeMatch = parte.match(/^(\d+)\s*(?:-|–|a|até)\s*(\d+)$/i);
         if (rangeMatch) {
           const min = parseInt(rangeMatch[1], 10);
@@ -1520,10 +1522,7 @@ function calcularDiasEmJogo() {
     });
   });
 
-  return {
-    totalDias: diasSet.size,
-    maiorDia
-  };
+  return { totalDias: diasSet.size, maiorDia };
 }
 
 function getHTMLRelatorios() {
@@ -1544,6 +1543,29 @@ function getHTMLRelatorios() {
       });
     });
     proxiQuests.sort((a, b) => new Date(a.dataPrevista) - new Date(b.dataPrevista));
+
+    return abasRelatorio + `
+      <div class="space-y-4">
+        <h3 class="text-lg font-serif text-white mb-4">Quests Programadas</h3>
+        ${proxiQuests.map(q => `
+          <div class="glass p-5 border-l-4 border-l-blue-500 hover:bg-white/5 transition cursor-pointer flex justify-between items-center" onclick="abrirVisualQuest(${q.arIndex}, ${q.qIndex})">
+            <div>
+              <div class="flex items-center gap-2 mb-1 flex-wrap">
+                <h4 class="text-lg font-serif text-white">${q.nome}</h4>
+                ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-1.5 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
+                <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10 uppercase">${q.arcoNome}</span>
+              </div>
+              <p class="text-sm text-[#94a3b8] line-clamp-1">${q.objetivoGeral || 'Sem detalhes.'}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-xs text-blue-400 font-bold uppercase tracking-widest">Data Prevista</p>
+              <p class="text-lg text-white font-serif">${q.dataPrevista.split('-').reverse().join('/')}</p>
+            </div>
+          </div>
+        `).join('') || '<p class="text-[#94a3b8] italic text-center py-8">Nenhuma quest programada com data.</p>'}
+      </div>
+    `;
+  }
 
   const diasInfo = calcularDiasEmJogo();
 
@@ -1576,32 +1598,6 @@ function getHTMLRelatorios() {
       <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
         <h3 class="text-sm font-serif text-purple-400 mb-4 uppercase tracking-widest text-center">Facções em Destaque</h3>
         <div class="flex-1 relative w-full min-h-0"><canvas id="chart-faccoes"></canvas></div>
-      </div>
-    </div>
-  `;
-  }
-
-  return abasRelatorio + `
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
-        <h3 class="text-sm font-serif text-blue-400 mb-4 uppercase tracking-widest text-center">Personagens em Sessões</h3>
-        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-personagens"></canvas></div>
-      </div>
-      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
-        <h3 class="text-sm font-serif text-emerald-400 mb-4 uppercase tracking-widest text-center">Locais Mais Visitados</h3>
-        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-locais"></canvas></div>
-      </div>
-      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
-        <h3 class="text-sm font-serif text-amber-400 mb-4 uppercase tracking-widest text-center">Lendas Mais Presentes</h3>
-        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-lendas"></canvas></div>
-      </div>
-      <div class="glass p-5 flex flex-col h-[350px] overflow-hidden">
-        <h3 class="text-sm font-serif text-purple-400 mb-4 uppercase tracking-widest text-center">Facções em Destaque</h3>
-        <div class="flex-1 relative w-full min-h-0"><canvas id="chart-faccoes"></canvas></div>
-      </div>
-      <div class="glass p-5 flex flex-col h-[400px] md:col-span-2 overflow-hidden">
-        <h3 class="text-sm font-serif text-pink-400 mb-4 uppercase tracking-widest text-center">Duração dos Arcos (em dias)</h3>
-        <div class="flex-1 relative w-full min-h-0 flex justify-center"><canvas id="chart-arcos"></canvas></div>
       </div>
     </div>
   `;
@@ -1643,8 +1639,14 @@ function renderCharts() {
         }]
       },
       options: {
-        responsive: true, maintainAspectRatio: false,
-        plugins: { legend: { position: 'right', labels: { color: hasData ? '#cbd5e1' : '#666', font: { size: 11 }, boxWidth: 12 } } }
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'right',
+            labels: { color: hasData ? '#cbd5e1' : '#666', font: { size: 11 }, boxWidth: 12 }
+          }
+        }
       }
     });
   };
@@ -1653,13 +1655,11 @@ function renderCharts() {
   const colors2 = ['#10b981', '#34d399', '#6ee7b7', '#a7f3d0', '#d1fae5'];
   const colors3 = ['#f59e0b', '#fbbf24', '#fcd34d', '#fde68a', '#fef3c7'];
   const colors4 = ['#8b5cf6', '#a78bfa', '#c4b5fd', '#ddd6fe', '#ede9fe'];
-  const colors5 = ['#ec4899', '#f472b6', '#f9a8d4', '#fbcfe8', '#fce7f3'];
 
   createPieChart('chart-personagens', topData(stats.personagens), colors1);
   createPieChart('chart-locais', topData(stats.locais), colors2);
   createPieChart('chart-lendas', topData(stats.lendas), colors3);
   createPieChart('chart-faccoes', topData(stats.faccoes), colors4);
-
 }
 
 function addListaGenerica(arrayName, inputId) {
