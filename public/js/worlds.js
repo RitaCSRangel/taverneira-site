@@ -276,14 +276,14 @@ function renderLocais(c) {
       <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2.5 px-4 rounded-lg whitespace-nowrap transition" onclick="editarLocal()">+ Novo Local</button>
     </div>
 
-    <div id="lista-locais-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div id="lista-locais-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       ${gerarHTMLListaLocais()}
     </div>
   `;
 }
 
 function gerarHTMLListaLocais() {
-  let locaisParaMostrar = [...mundoAtual.locais];
+  let locaisParaMostrar = [...(mundoAtual.locais || [])];
 
   if (filtroRegiaoLocal !== 'todas') {
     locaisParaMostrar = locaisParaMostrar.filter(l => (l.regiao || 'Sem Região') === filtroRegiaoLocal);
@@ -291,8 +291,8 @@ function gerarHTMLListaLocais() {
 
   if (buscaLocal) {
     const termo = buscaLocal.toLowerCase();
-    locaisParaMostrar = locaisParaMostrar.filter(l =>
-      (l.nome || '').toLowerCase().includes(termo) ||
+    locaisParaMostrar = locaisParaMostrar.filter(l => 
+      (l.nome || '').toLowerCase().includes(termo) || 
       (l.descricao || '').toLowerCase().includes(termo)
     );
   }
@@ -300,39 +300,26 @@ function gerarHTMLListaLocais() {
   return locaisParaMostrar.map((l) => {
     const realIndex = mundoAtual.locais.indexOf(l);
     const isPOI = l.tipo === 'interesse';
-    let imgSrc = l.imagem;
 
-    // Se for POI e não tiver imagem, puxa a do principal
-    if (isPOI && !imgSrc) {
-      const principal = mundoAtual.locais.find(p =>
-        p.id === l.principal_id ||
-        (l.local_principal_nome && p.nome === l.local_principal_nome)
-      ); if (principal) imgSrc = principal.imagem;
-    }
-
-    const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=400&auto=format&fit=crop';
-
-    // Pega o nome do principal para mostrar no badge
     let nomePrincipal = '';
     if (isPOI) {
       const principal = mundoAtual.locais.find(p =>
         p.id === l.principal_id ||
         (l.local_principal_nome && p.nome === l.local_principal_nome)
-      ); if (principal) nomePrincipal = principal.nome;
+      );
+      if (principal) nomePrincipal = principal.nome;
     }
 
     return `
-    <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300 ${isPOI ? 'border-l-4 border-l-amber-500' : ''}" 
+    <div class="relative group p-5 rounded-xl cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 bg-black/40 hover:bg-white/5 transition-all duration-300 flex flex-col justify-between min-h-[130px] ${isPOI ? 'border-l-4 border-l-amber-500' : ''}" 
          onclick="abrirVisualLocal(${realIndex})" oncontextmenu="abrirMenuContexto(event, 'local', ${realIndex})">
-      <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${imgSrc || fallbackImg}');"></div>
-      <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
-      <div class="absolute inset-0 p-5 flex flex-col justify-end">
-        <div class="flex flex-wrap gap-2 self-start mb-1">
+      <div>
+        <div class="flex flex-wrap gap-1.5 mb-2">
           ${l.regiao ? `<span class="text-[9px] bg-blue-900/60 text-blue-200 border border-blue-700/50 px-2 py-0.5 rounded uppercase font-bold tracking-widest">${l.regiao}</span>` : ''}
           ${isPOI && nomePrincipal ? `<span class="text-[9px] bg-amber-900/80 text-amber-200 border border-amber-700/50 px-2 py-0.5 rounded uppercase font-bold tracking-widest">📍 ${nomePrincipal}</span>` : ''}
         </div>
-        <h4 class="font-serif text-2xl text-white drop-shadow-md">${l.nome}</h4>
-        <p class="text-xs text-[#cbd5e1] line-clamp-2 mt-2">${l.descricao || 'Sem descrição...'}</p>
+        <h4 class="font-serif text-xl text-white group-hover:text-blue-400 transition-colors leading-tight">${l.nome}</h4>
+        <p class="text-xs text-[#94a3b8] line-clamp-2 mt-2">${l.descricao || 'Sem descrição...'}</p>
       </div>
     </div>
     `;
@@ -349,13 +336,13 @@ window.atualizarListaLocais = function () {
   const container = document.getElementById('lista-locais-container');
   if (container) container.innerHTML = gerarHTMLListaLocais();
 };
-
 function abrirVisualLocal(index) {
   const l = mundoAtual.locais[index];
   localIndexAtual = index;
-  const fallbackImg = 'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?q=80&w=800&auto=format&fit=crop';
 
-  document.getElementById('vl-img').src = l.imagem || fallbackImg;
+  const vlImg = document.getElementById('vl-img');
+  if (vlImg) vlImg.style.display = 'none';
+
   document.getElementById('vl-nome').textContent = l.nome;
   const regiaoEl = document.getElementById('vl-regiao');
   if (regiaoEl) regiaoEl.textContent = l.regiao ? `Região: ${l.regiao}` : '';
@@ -535,7 +522,6 @@ function editarLocal(index = -1) {
     localEditando.regiao = document.getElementById('l-regiao').value.trim();
     localEditando.tipo = document.getElementById('l-tipo').value;
     localEditando.descricao = document.getElementById('l-desc').value;
-    localEditando.imagem = document.getElementById('l-img-url').value;
 
     if (localEditando.tipo === 'interesse') {
       const pid = parseInt(document.getElementById('l-principal-id').value);
@@ -699,9 +685,9 @@ window.atualizarListaFaccoes = function () {
 function abrirVisualFaccao(index) {
   const f = mundoAtual.faccoes[index];
   faccaoIndexAtual = index;
-  const fallbackImg = 'https://images.unsplash.com/photo-1594122230689-45899d9e6f69?q=80&w=800&auto=format&fit=crop';
+  const vfImg = document.getElementById('vf-img');
+  if (vfImg) vfImg.style.display = 'none';
 
-  document.getElementById('vf-img').src = f.imagem || fallbackImg;
   document.getElementById('vf-nome').textContent = f.nome;
   document.getElementById('vf-desc').textContent = f.descricao || 'Nenhuma descrição registrada.';
 
@@ -798,7 +784,6 @@ function editarFaccao(index = -1) {
     const nomeAntigo = faccaoEditando.nome;
     faccaoEditando.nome = novoNome;
     faccaoEditando.descricao = document.getElementById('fac-desc').value;
-    faccaoEditando.imagem = document.getElementById('fac-img-url').value;
 
     if (!isNovo && nomeAntigo !== novoNome) {
       mundoAtual.locais.forEach(loc => {
@@ -892,7 +877,7 @@ function renderLendas(c) {
       </div>
       <button class="bg-blue-600 hover:bg-blue-500 text-white text-sm py-2.5 px-4 rounded-lg whitespace-nowrap transition" onclick="editarLenda()">+ Nova Lenda</button>
     </div>
-    <div id="lista-lendas-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+    <div id="lista-lendas-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
       ${gerarHTMLListaLendas()}
     </div>
   `;
@@ -902,22 +887,23 @@ function gerarHTMLListaLendas() {
   let lendas = mundoAtual.lendas || [];
   if (buscaLenda) {
     const termo = buscaLenda.toLowerCase();
-    lendas = lendas.filter(l =>
-      (l.nome || '').toLowerCase().includes(termo) ||
+    lendas = lendas.filter(l => 
+      (l.nome || '').toLowerCase().includes(termo) || 
       (l.descricao || '').toLowerCase().includes(termo)
     );
   }
-  const fallbackImg = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=400&auto=format&fit=crop';
 
   return lendas.map((l) => {
     const realIndex = mundoAtual.lendas.indexOf(l);
     return `
-    <div class="relative group h-64 rounded-xl overflow-hidden cursor-pointer shadow-lg border border-white/10 hover:border-blue-500/50 transition-all duration-300" onclick="abrirVisualLenda(${realIndex})" oncontextmenu="abrirMenuContexto(event, 'lenda', ${realIndex})">
-      <div class="absolute inset-0 bg-cover bg-center transition-transform duration-700 group-hover:scale-110" style="background-image: url('${l.imagem || fallbackImg}');"></div>
-      <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/40 to-transparent"></div>
-      <div class="absolute inset-0 p-5 flex flex-col justify-end">
-        <h4 class="font-serif text-2xl text-white drop-shadow-md">${l.nome}</h4>
-        <p class="text-xs text-[#cbd5e1] line-clamp-2 mt-2">${l.descricao || 'Sem descrição...'}</p>
+    <div class="relative group p-5 rounded-xl cursor-pointer shadow-lg border border-white/10 hover:border-amber-500/50 bg-black/40 hover:bg-white/5 transition-all duration-300 flex flex-col justify-between min-h-[130px]" 
+         onclick="abrirVisualLenda(${realIndex})" oncontextmenu="abrirMenuContexto(event, 'lenda', ${realIndex})">
+      <div>
+        <div class="mb-2">
+          <span class="text-[9px] bg-amber-900/40 text-amber-300 border border-amber-800/50 px-2 py-0.5 rounded uppercase font-bold tracking-widest">Lenda</span>
+        </div>
+        <h4 class="font-serif text-xl text-white group-hover:text-amber-400 transition-colors leading-tight">${l.nome}</h4>
+        <p class="text-xs text-[#94a3b8] line-clamp-3 mt-2">${l.descricao || 'Sem descrição...'}</p>
       </div>
     </div>
     `;
@@ -934,9 +920,9 @@ window.atualizarListaLendas = function () {
 function abrirVisualLenda(index) {
   const l = mundoAtual.lendas[index];
   lendaIndexAtual = index;
-  const fallbackImg = 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?q=80&w=800&auto=format&fit=crop';
+  const vlendImg = document.getElementById('vlend-img');
+  if (vlendImg) vlendImg.style.display = 'none';
 
-  document.getElementById('vlend-img').src = l.imagem || fallbackImg;
   document.getElementById('vlend-nome').textContent = l.nome;
   document.getElementById('vlend-desc').textContent = l.descricao || 'Nenhuma descrição registrada.';
 
@@ -1014,7 +1000,6 @@ function editarLenda(index = -1) {
     const nomeAntigo = lendaEditando.nome;
     lendaEditando.nome = novoNome;
     lendaEditando.descricao = document.getElementById('lend-desc').value;
-    lendaEditando.imagem = document.getElementById('lend-img-url').value;
 
     if (!isNovo && nomeAntigo !== novoNome) {
       mundoAtual.locais.forEach(loc => {
