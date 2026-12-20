@@ -382,8 +382,8 @@ const db = {
       for (let l of locaisArr.filter(x => (x.tipo || 'principal') === 'principal')) {
         if (!l || !l.nome) continue;
         const [res] = await conn.execute(
-          'INSERT INTO locais (mundo_id, nome, regiao, tipo, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?)',
-          [mundoId, l.nome, l.regiao || null, 'principal', l.descricao || '', l.imagem || '', JSON.stringify(l.eventos || [])]
+          'INSERT INTO locais (mundo_id, nome, regiao, tipo, descricao, eventos) VALUES (?,?,?,?,?,?)',
+          [mundoId, l.nome, l.regiao || null, 'principal', l.descricao || '', JSON.stringify(l.eventos || [])]
         );
         mapaIdsLocais[l.nome] = res.insertId;
         l.id = res.insertId;
@@ -403,28 +403,28 @@ const db = {
         const pid = principalNome ? (mapaIdsLocais[principalNome] || null) : null;
 
         const [res] = await conn.execute(
-          'INSERT INTO locais (mundo_id, nome, regiao, tipo, principal_id, local_principal_nome, descricao, imagem, eventos) VALUES (?,?,?,?,?,?,?,?,?)',
-          [mundoId, l.nome, l.regiao || null, 'interesse', pid, principalNome, l.descricao || '', l.imagem || '', JSON.stringify(l.eventos || [])]
+          'INSERT INTO locais (mundo_id, nome, regiao, tipo, principal_id, local_principal_nome, descricao, eventos) VALUES (?,?,?,?,?,?,?,?)',
+          [mundoId, l.nome, l.regiao || null, 'interesse', pid, principalNome, l.descricao || '', JSON.stringify(l.eventos || [])]
         );
 
         l.id = res.insertId;
         l.principal_id = pid;
         l.local_principal_nome = principalNome;
       }
-
+      
       for (let f of (mundoData.faccoes || [])) {
         if (!f || !f.nome) continue;
         await conn.execute(
-          'INSERT INTO faccoes (mundo_id, nome, descricao, imagem, objetivos) VALUES (?,?,?,?,?)',
-          [mundoId, f.nome, f.descricao || '', f.imagem || '', JSON.stringify(f.objetivos || [])]
+          'INSERT INTO faccoes (mundo_id, nome, descricao, objetivos) VALUES (?,?,?,?)',
+          [mundoId, f.nome, f.descricao || '', JSON.stringify(f.objetivos || [])]
         );
       }
 
       for (let le of (mundoData.lendas || [])) {
         if (!le || !le.nome) continue;
         await conn.execute(
-          'INSERT INTO lendas (mundo_id, nome, descricao, imagem) VALUES (?,?,?,?)',
-          [mundoId, le.nome, le.descricao || '', le.imagem || '']
+          'INSERT INTO lendas (mundo_id, nome, descricao) VALUES (?,?,?)',
+          [mundoId, le.nome, le.descricao || '']
         );
       }
 
