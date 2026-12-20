@@ -322,8 +322,18 @@ function getHTMLDashCampanha() {
       <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Jogadores em Destaque
     </h3>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-      ${jogadoresAtivos.map((p) => `
-        <div class="glass p-4 border-t-2 border-t-emerald-500 relative group cursor-pointer hover:border-emerald-500/50 transition" onclick="abrirVisualPersonagemCampanha(${todosPersonagens.indexOf(p)})">
+      ${jogadoresAtivos.map((p) => {
+        const idx = todosPersonagens.indexOf(p);
+        const t = p.timer || null;
+        const rodando = !!(t && t.running && t.endAt);
+        const restante = rodando
+          ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000))
+          : (t ? (t.remaining || 0) : 0);
+        const temTimer = !!t;
+        const finalizado = temTimer && !rodando && restante <= 0;
+
+        return `
+        <div class="glass p-4 border-t-2 ${rodando ? 'border-t-amber-400' : (finalizado ? 'border-t-red-500' : 'border-t-emerald-500')} relative group cursor-pointer hover:border-emerald-500/50 transition flex flex-col justify-between" onclick="abrirVisualPersonagemCampanha(${idx})">
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 rounded-full bg-black/50 overflow-hidden border border-emerald-500/30 shrink-0">
               ${p.imagem ? `<img src="${p.imagem}" class="w-full h-full object-cover">` : `<div class="w-full h-full flex items-center justify-center text-[10px] text-emerald-400 font-bold">PJ</div>`}
@@ -333,8 +343,30 @@ function getHTMLDashCampanha() {
               <p class="text-[10px] text-[#94a3b8] truncate">${p.funcao || 'Aventureiro'}</p>
             </div>
           </div>
+
+          <div class="mt-3 pt-3 border-t border-white/10" onclick="event.stopPropagation()">
+            ${temTimer ? `
+              <div class="flex items-center justify-between gap-2 mb-2">
+                <span class="text-[10px] uppercase tracking-widest text-[#94a3b8] truncate" title="${t.label || 'Timer'}">${t.label || 'Timer'}</span>
+                <span id="timer-display-${idx}" class="font-mono text-lg font-bold ${finalizado ? 'text-red-400' : (rodando ? 'text-amber-300' : 'text-white')}">${formatarTempoTimer(restante)}</span>
+              </div>
+              <div class="flex gap-1.5">
+                ${rodando
+                  ? `<button onclick="pausarTimerJogador(${idx})" class="flex-1 text-[11px] bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/30 py-1.5 px-2 rounded transition">Pausar</button>`
+                  : `<button onclick="iniciarTimerJogador(${idx})" class="flex-1 text-[11px] bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/30 py-1.5 px-2 rounded transition">${restante <= 0 ? 'Reiniciar' : 'Iniciar'}</button>`
+                }
+                <button onclick="abrirModalTimerJogador(${idx})" class="text-[11px] bg-white/5 hover:bg-white/10 text-white border border-white/10 py-1.5 px-2.5 rounded transition" title="Configurar tempo">⚙</button>
+                <button onclick="resetarTimerJogador(${idx})" class="text-[11px] bg-white/5 hover:bg-red-500/20 text-red-300 border border-white/10 py-1.5 px-2.5 rounded transition" title="Zerar timer">↺</button>
+              </div>
+            ` : `
+              <button onclick="abrirModalTimerJogador(${idx})" class="w-full text-[11px] bg-white/5 hover:bg-white/10 text-[#cbd5e1] border border-white/10 py-1.5 px-3 rounded transition flex items-center justify-center gap-1.5">
+                ⏱ Definir Timer
+              </button>
+            `}
+          </div>
         </div>
-      `).join('')}
+        `;
+      }).join('')}
     </div>
     ` : ''}
 
@@ -364,6 +396,202 @@ function editarDataInicio() {
   const html = `<div class="space-y-4"><div><label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Data de Início da Campanha</label><input type="date" id="camp-data-inicio" value="${campanhaAtual.dataInicio || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white"></div><p class="text-xs text-[#94a3b8] italic">Defina quando a campanha começou para calcular a duração.</p></div>`;
   abrirModal('Data de Início', html, () => { campanhaAtual.dataInicio = document.getElementById('camp-data-inicio').value || null; salvarMundo(); fecharModal(); renderizarAbaMundo(); });
 }
+
+// ==========================================
+// TIMERS DOS JOGADORES
+// ==========================================
+function formatarTempoTimer(totalSegundos) {
+  const s = Math.max(0, Math.floor(Number(totalSegundos) || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const seg = s % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(seg).padStart(2, '0')}`;
+}
+
+function tocarSomAlertaTimer() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.25, 0.5].forEach(delay => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.15, ctx.currentTime + delay);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.2);
+    });
+  } catch (e) {}
+}
+
+function notificarTimerJogador(nomeJogador, label) {
+  const msg = label
+    ? `O tempo de "${nomeJogador}" (${label}) acabou!`
+    : `O tempo de "${nomeJogador}" acabou!`;
+
+  toast(msg, 'success');
+  tocarSomAlertaTimer();
+
+  if ('Notification' in window && Notification.permission === 'granted') {
+    try {
+      new Notification('Timer Finalizado', { body: msg });
+    } catch (e) {}
+  }
+}
+
+function solicitarPermissaoNotificacao() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    Notification.requestPermission().catch(() => {});
+  }
+}
+
+function abrirModalTimerJogador(charIndex) {
+  const p = mundoAtual.personagens[charIndex];
+  if (!p) return;
+
+  solicitarPermissaoNotificacao();
+
+  const t = p.timer || { duration: 600, remaining: 600, running: false, label: '' };
+  const total = t.running && t.endAt
+    ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000))
+    : (t.remaining != null ? t.remaining : (t.duration || 600));
+
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+
+  const html = `
+    <div class="space-y-4">
+      <div>
+        <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome / Descrição do Timer (Opcional)</label>
+        <input type="text" id="timer-label" value="${(t.label || '').replace(/"/g, '&quot;')}" placeholder="Ex: Descanso Longo, Veneno, Buff..." class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white focus:outline-none focus:border-blue-500">
+      </div>
+      <div class="grid grid-cols-3 gap-3">
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Horas</label>
+          <input type="number" id="timer-h" min="0" max="99" value="${h}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-center">
+        </div>
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Minutos</label>
+          <input type="number" id="timer-m" min="0" max="59" value="${m}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-center">
+        </div>
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Segundos</label>
+          <input type="number" id="timer-s" min="0" max="59" value="${s}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white text-center">
+        </div>
+      </div>
+      <label class="flex items-center gap-3 pt-2 cursor-pointer">
+        <input type="checkbox" id="timer-autostart" checked class="w-4 h-4 rounded bg-black/30 border-white/10 text-emerald-500 focus:ring-0">
+        <span class="text-sm text-white">Iniciar imediatamente ao salvar</span>
+      </label>
+      <p class="text-[11px] text-[#94a3b8] italic">Ao finalizar, o sistema envia um aviso na tela, toca um som e dispara notificação do navegador (caso permitido).</p>
+    </div>
+  `;
+
+  abrirModal('Configurar Timer — ' + p.nome, html, () => {
+    const hh = parseInt(document.getElementById('timer-h').value, 10) || 0;
+    const mm = parseInt(document.getElementById('timer-m').value, 10) || 0;
+    const ss = parseInt(document.getElementById('timer-s').value, 10) || 0;
+    const totalSeg = hh * 3600 + mm * 60 + ss;
+    if (totalSeg <= 0) return toast('Defina um tempo maior que zero.', 'error');
+
+    const autostart = document.getElementById('timer-autostart').checked;
+    const label = document.getElementById('timer-label').value.trim();
+
+    p.timer = {
+      label,
+      duration: totalSeg,
+      remaining: totalSeg,
+      running: autostart,
+      endAt: autostart ? Date.now() + totalSeg * 1000 : null,
+      notified: false
+    };
+
+    salvarMundo();
+    fecharModal();
+    renderizarAbaMundo();
+    toast(autostart ? 'Timer iniciado!' : 'Timer salvo.', 'success');
+  });
+}
+
+function iniciarTimerJogador(charIndex) {
+  const p = mundoAtual.personagens[charIndex];
+  if (!p || !p.timer) return;
+
+  solicitarPermissaoNotificacao();
+
+  if (!p.timer.remaining || p.timer.remaining <= 0) {
+    p.timer.remaining = p.timer.duration || 60;
+  }
+
+  p.timer.running = true;
+  p.timer.endAt = Date.now() + p.timer.remaining * 1000;
+  p.timer.notified = false;
+
+  salvarMundo();
+  renderizarAbaMundo();
+  toast('Timer iniciado!', 'success');
+}
+
+function pausarTimerJogador(charIndex) {
+  const p = mundoAtual.personagens[charIndex];
+  if (!p || !p.timer) return;
+
+  if (p.timer.running && p.timer.endAt) {
+    p.timer.remaining = Math.max(0, Math.ceil((p.timer.endAt - Date.now()) / 1000));
+  }
+  p.timer.running = false;
+  p.timer.endAt = null;
+
+  salvarMundo();
+  renderizarAbaMundo();
+  toast('Timer pausado.', 'info');
+}
+
+function resetarTimerJogador(charIndex) {
+  const p = mundoAtual.personagens[charIndex];
+  if (!p || !p.timer) return;
+
+  p.timer.remaining = p.timer.duration || 0;
+  p.timer.running = false;
+  p.timer.endAt = null;
+  p.timer.notified = false;
+
+  salvarMundo();
+  renderizarAbaMundo();
+  toast('Timer zerado.', 'info');
+}
+
+// Loop global que atualiza os timers a cada segundo
+setInterval(() => {
+  if (!campanhaAtual || abaCampanhaAtual !== 'dashboard') return;
+  const personagens = mundoAtual.personagens || [];
+  let algumFinalizou = false;
+
+  personagens.forEach((p, idx) => {
+    if (!p.timer || !p.timer.running || !p.timer.endAt) return;
+
+    const restante = Math.max(0, Math.ceil((p.timer.endAt - Date.now()) / 1000));
+    const el = document.getElementById(`timer-display-${idx}`);
+    if (el) el.textContent = formatarTempoTimer(restante);
+
+    if (restante <= 0 && !p.timer.notified) {
+      p.timer.running = false;
+      p.timer.remaining = 0;
+      p.timer.endAt = null;
+      p.timer.notified = true;
+      algumFinalizou = true;
+      notificarTimerJogador(p.nome, p.timer.label);
+    }
+  });
+
+  if (algumFinalizou) {
+    salvarMundo();
+    renderizarAbaMundo();
+  }
+}, 1000);
 
 // ==========================================
 // ABA: PERSONAGENS (COM BUSCA)

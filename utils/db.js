@@ -180,6 +180,7 @@ const db = {
 
     mundo.personagens = personagens.map(p => ({
       ...p,
+      timer: parseJsonSafe(p.timer, null),
       relacoes: parseJsonSafe(p.relacoes, []),
       projetos: parseJsonSafe(p.projetos, []),
       dividas: parseJsonSafe(p.dividas, []),
@@ -332,7 +333,7 @@ const db = {
       for (let p of (mundoData.personagens || [])) {
         if (!p || !p.nome) continue;
         await conn.execute(
-          'INSERT INTO personagens (mundo_id, nome, is_jogador, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          'INSERT INTO personagens (mundo_id, nome, is_jogador, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, timer, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
           [
             mundoId,
             p.nome,
@@ -353,6 +354,7 @@ const db = {
             p.historia || '',
             p.notas || '',
             p.imagem || '',
+            p.timer ? JSON.stringify(p.timer) : null,
             JSON.stringify(p.relacoes || []),
             JSON.stringify(p.projetos || []),
             JSON.stringify(p.dividas || []),
@@ -362,7 +364,6 @@ const db = {
           ]
         );
       }
-
       // ==========================================
       // LOCAIS E POIs (preservando vínculo por nome)
       // ==========================================
