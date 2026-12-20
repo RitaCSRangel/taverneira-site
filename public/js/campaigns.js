@@ -240,10 +240,14 @@ function getInfoAcessoRapido() {
   const arcoAtivo = arcos.find(a => a.status === 'em andamento') || null;
   let questAtiva = null;
   for (let i = 0; i < arcos.length; i++) {
-    if (arcos[i].status === 'completo') continue;
+    if ((arcos[i].status || '').toLowerCase() === 'completo') continue;
     const quests = arcos[i].quests || [];
     for (let j = 0; j < quests.length; j++) {
-      if (quests[j].status === 'ativa') { questAtiva = { quest: quests[j], arc: arcos[i], arIndex: i, qIndex: j }; break; }
+      const st = (quests[j].status || 'ativa').trim().toLowerCase();
+      if (st === 'ativa') {
+        questAtiva = { quest: quests[j], arc: arcos[i], arIndex: i, qIndex: j };
+        break;
+      }
     }
     if (questAtiva) break;
   }
@@ -257,8 +261,14 @@ function getHTMLDashCampanha() {
   const info = getInfoAcessoRapido();
   const questsAtivas = [];
   arcos.forEach((a, arIndex) => {
-    if (a.status !== 'completo' && a.quests) {
-      a.quests.forEach((q, qIndex) => { if (q.status !== 'completo') questsAtivas.push({ quest: q, arc: a, arIndex, qIndex }); });
+    const statusArco = (a.status || '').toLowerCase();
+    if (statusArco !== 'completo' && a.quests) {
+      a.quests.forEach((q, qIndex) => {
+        const statusQuest = (q.status || 'ativa').trim().toLowerCase();
+        if (statusQuest === 'ativa') {
+          questsAtivas.push({ quest: q, arc: a, arIndex, qIndex });
+        }
+      });
     }
   });
 
