@@ -55,15 +55,27 @@ function calcularDuracao(inicioStr) {
 }
 
 function getStatusBadgeClass(status) {
-  if (status === 'completo') return 'bg-emerald-900/50 text-emerald-400 border border-emerald-800';
-  if (status === 'nao_iniciado') return 'bg-slate-800 text-slate-400 border border-slate-600';
-  return 'bg-amber-900/50 text-amber-400 border border-amber-800';
+  const s = String(status || '').trim().toLowerCase();
+  const base = 'inline-flex items-center no-underline decoration-0';
+  if (s === 'completo') return `${base} bg-emerald-900/50 text-emerald-400 border border-emerald-800`;
+  if (s === 'nao_iniciado' || s === 'nao iniciado' || s === 'não iniciado') {
+    return `${base} bg-slate-800 text-slate-400 border border-slate-600`;
+  }
+  return `${base} bg-amber-900/50 text-amber-400 border border-amber-800`;
 }
 
 function getStatusBorderClass(status) {
-  if (status === 'completo') return 'border-l-emerald-500';
-  if (status === 'nao_iniciado') return 'border-l-slate-500';
+  const s = String(status || '').trim().toLowerCase();
+  if (s === 'completo') return 'border-l-emerald-500';
+  if (s === 'nao_iniciado' || s === 'nao iniciado' || s === 'não iniciado') return 'border-l-slate-500';
   return 'border-l-amber-500';
+}
+
+function getStatusLabel(status) {
+  const s = String(status || '').trim().toLowerCase();
+  if (s === 'completo') return 'COMPLETO';
+  if (s === 'nao_iniciado' || s === 'nao iniciado' || s === 'não iniciado') return 'NÃO INICIADO';
+  return 'EM ANDAMENTO';
 }
 
 function resetarEstadoCampanha() {
@@ -602,7 +614,7 @@ function getHTMLArcos() {
             <div class="flex-1 min-w-[200px]">
               <div class="flex items-center gap-3 flex-wrap">
                 <h4 class="font-serif text-white text-xl group-hover:text-blue-400 transition-colors">${ar.nome}</h4>
-                <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(ar.status)}">${ar.status}</span>
+                <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(ar.status)}" style="text-decoration: none !important;">${getStatusLabel(ar.status)}</span>
                 ${campanhaAtual.temNivel && ar.nivelMin ? `<span class="text-[10px] bg-purple-900/40 text-purple-400 px-2 py-0.5 rounded border border-purple-800 font-bold">Nível ${ar.nivelMin} - ${ar.nivelMax}</span>` : ''}
                 <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10">${(ar.quests || []).length} quests</span>
                 <span class="text-[10px] text-[#94a3b8] bg-white/5 px-2 py-0.5 rounded border border-white/10">${(ar.sessoes || []).length} sessões</span>
@@ -768,7 +780,8 @@ function abrirVisualArco(index) {
   document.getElementById('va-conclusao').textContent = ar.conclusao || 'Não informada.';
 
   const statusEl = document.getElementById('va-status');
-  statusEl.textContent = ar.status;
+  statusEl.textContent = getStatusLabel(ar.status);
+  statusEl.style.textDecoration = 'none';
   statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(ar.status)}`;
 
   // ADICIONADO O DRAGGABLE E O DATA-ORIGINAL-INDEX
@@ -778,7 +791,7 @@ function abrirVisualArco(index) {
       <div class="flex-1 pointer-events-none">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-sm font-medium text-white group-hover:text-blue-400">${q.nome}</span>
-          <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${getStatusBadgeClass(q.status)}">${q.status || 'ativa'}</span>
+          <span class="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase ${getStatusBadgeClass(q.status)}" style="text-decoration: none !important;">${getStatusLabel(q.status)}</span>
           <span class="text-[9px] bg-blue-900/30 text-blue-300 px-1.5 py-0.5 rounded border border-blue-800/50 uppercase">${q.tipo || 'individual'}</span>
           ${campanhaAtual.temNivel && q.nivel ? `<span class="text-[9px] bg-purple-900/40 text-purple-400 px-1.5 py-0.5 rounded border border-purple-800 uppercase font-bold">Nível ${q.nivel}</span>` : ''}
         </div>
@@ -1058,7 +1071,8 @@ function abrirVisualQuest(arIndex, qIndex) {
   document.getElementById('vq-conflito').textContent = q.conflito || 'Não informado.';
 
   const statusEl = document.getElementById('vq-status');
-  statusEl.textContent = q.status || 'ativa';
+  statusEl.textContent = getStatusLabel(q.status);
+  statusEl.style.textDecoration = 'none';
   statusEl.className = `text-[10px] uppercase font-bold px-2 py-0.5 rounded ${getStatusBadgeClass(q.status)}`;
 
   document.getElementById('vq-tipo').textContent = q.tipo || 'individual';
