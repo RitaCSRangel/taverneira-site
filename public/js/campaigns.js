@@ -323,16 +323,16 @@ function getHTMLDashCampanha() {
     </h3>
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
       ${jogadoresAtivos.map((p) => {
-        const idx = todosPersonagens.indexOf(p);
-        const t = p.timer || null;
-        const rodando = !!(t && t.running && t.endAt);
-        const restante = rodando
-          ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000))
-          : (t ? (t.remaining || 0) : 0);
-        const temTimer = !!t;
-        const finalizado = temTimer && !rodando && restante <= 0;
+    const idx = todosPersonagens.indexOf(p);
+    const t = p.timer || null;
+    const rodando = !!(t && t.running && t.endAt);
+    const restante = rodando
+      ? Math.max(0, Math.ceil((t.endAt - Date.now()) / 1000))
+      : (t ? (t.remaining || 0) : 0);
+    const temTimer = !!t;
+    const finalizado = temTimer && !rodando && restante <= 0;
 
-        return `
+    return `
         <div class="glass p-4 border-t-2 ${rodando ? 'border-t-amber-400' : (finalizado ? 'border-t-red-500' : 'border-t-emerald-500')} relative group cursor-pointer hover:border-emerald-500/50 transition flex flex-col justify-between" onclick="abrirVisualPersonagemCampanha(${idx})">
           <div class="flex items-center gap-3">
             <div class="w-12 h-12 rounded-full bg-black/50 overflow-hidden border border-emerald-500/30 shrink-0">
@@ -352,9 +352,9 @@ function getHTMLDashCampanha() {
               </div>
               <div class="flex gap-1.5">
                 ${rodando
-                  ? `<button onclick="pausarTimerJogador(${idx})" class="flex-1 text-[11px] bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/30 py-1.5 px-2 rounded transition">Pausar</button>`
-                  : `<button onclick="iniciarTimerJogador(${idx})" class="flex-1 text-[11px] bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/30 py-1.5 px-2 rounded transition">${restante <= 0 ? 'Reiniciar' : 'Iniciar'}</button>`
-                }
+          ? `<button onclick="pausarTimerJogador(${idx})" class="flex-1 text-[11px] bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/30 py-1.5 px-2 rounded transition">Pausar</button>`
+          : `<button onclick="iniciarTimerJogador(${idx})" class="flex-1 text-[11px] bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-200 border border-emerald-500/30 py-1.5 px-2 rounded transition">${restante <= 0 ? 'Reiniciar' : 'Iniciar'}</button>`
+        }
                 <button onclick="abrirModalTimerJogador(${idx})" class="text-[11px] bg-white/5 hover:bg-white/10 text-white border border-white/10 py-1.5 px-2.5 rounded transition" title="Configurar tempo">⚙</button>
                 <button onclick="resetarTimerJogador(${idx})" class="text-[11px] bg-white/5 hover:bg-red-500/20 text-red-300 border border-white/10 py-1.5 px-2.5 rounded transition" title="Zerar timer">↺</button>
               </div>
@@ -366,7 +366,7 @@ function getHTMLDashCampanha() {
           </div>
         </div>
         `;
-      }).join('')}
+  }).join('')}
     </div>
     ` : ''}
 
@@ -423,7 +423,7 @@ function tocarSomAlertaTimer() {
       osc.start(ctx.currentTime + delay);
       osc.stop(ctx.currentTime + delay + 0.2);
     });
-  } catch (e) {}
+  } catch (e) { }
 }
 
 function notificarTimerJogador(nomeJogador, label) {
@@ -437,13 +437,13 @@ function notificarTimerJogador(nomeJogador, label) {
   if ('Notification' in window && Notification.permission === 'granted') {
     try {
       new Notification('Timer Finalizado', { body: msg });
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
 function solicitarPermissaoNotificacao() {
   if ('Notification' in window && Notification.permission === 'default') {
-    Notification.requestPermission().catch(() => {});
+    Notification.requestPermission().catch(() => { });
   }
 }
 
@@ -667,9 +667,16 @@ window.atualizarListaPersonagens = function () {
   if (container) container.innerHTML = gerarHTMLListaPersonagens();
 };
 
-function fecharVisualPersonagem() {
+function fecharVisualPersonagem(skipBack = false) {
   const el = document.getElementById('modal-view-personagem');
   if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+  if (!skipBack && typeof tentarVoltarModalAnterior === 'function') tentarVoltarModalAnterior();
+}
+
+function mudarParaEdicao() {
+  window._modalNavStack = [];
+  fecharVisualPersonagem(true);
+  editarPersonagemCampanha(charIndexAtual);
 }
 
 async function uploadImgTempCampanha(input) {
@@ -1015,7 +1022,7 @@ function abrirVisualArco(index) {
   // ADICIONADO O DRAGGABLE E O DATA-ORIGINAL-INDEX
   // Também adicionado o badge de NÍVEL da quest (quando a campanha tem nível)
   document.getElementById('va-lista-quests').innerHTML = (ar.quests || []).map((q, qi) => `
-    <div class="quest-item bg-black/30 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-grab active:cursor-grabbing transition flex justify-between items-start gap-3" draggable="true" data-original-index="${qi}" onclick="abrirVisualQuest(${index}, ${qi})">
+    <div class="quest-item bg-black/30 p-3 rounded-lg border border-white/5 hover:border-blue-500/30 hover:bg-white/5 cursor-grab active:cursor-grabbing transition flex justify-between items-start gap-3" draggable="true" data-original-index="${qi}" onclick="navegarParaConexao('quest', [${index}, ${qi}])">
       <div class="flex-1 pointer-events-none">
         <div class="flex items-center gap-2 flex-wrap">
           <span class="text-sm font-medium text-white group-hover:text-blue-400">${q.nome}</span>
@@ -1036,22 +1043,24 @@ function abrirVisualArco(index) {
   initDragQuests();
 }
 
-function fecharVisualArco() {
-  document.getElementById('modal-view-arco').classList.add('hidden');
-  document.getElementById('modal-view-arco').classList.remove('flex');
+function fecharVisualArco(skipBack = false) {
+  const el = document.getElementById('modal-view-arco');
+  if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+  if (!skipBack && typeof tentarVoltarModalAnterior === 'function') tentarVoltarModalAnterior();
 }
 
 function mudarParaEdicaoArco() {
-  fecharVisualArco();
+  window._modalNavStack = [];
+  fecharVisualArco(true);
   editarArco(arcoIndexAtual);
 }
 
 function removerQuestVisual(qIndex) {
-  if (!confirm('Excluir esta quest?')) return;
+  if(!confirm('Excluir esta quest?')) return;
   campanhaAtual.arcos[arcoIndexAtual].quests.splice(qIndex, 1);
-  salvarMundo();
-  abrirVisualArco(arcoIndexAtual);
-  renderizarAbaMundo();
+  salvarMundo(); 
+  abrirVisualArco(arcoIndexAtual, true); 
+  renderizarAbaMundo(); 
 }
 
 // ==========================================
@@ -1178,8 +1187,10 @@ function editarQuest(arIndex, qIndex = -1, dadosGerados = null) {
   if (!q.conexoes.faccoes) q.conexoes.faccoes = [];
   if (!q.conexoes.lendas) q.conexoes.lendas = [];
 
+  const arcoParentIndex = (window._modalNavStack && window._modalNavStack.length > 0 && window._modalNavStack[window._modalNavStack.length - 1].tipo === 'arco')
+    ? window._modalNavStack[window._modalNavStack.length - 1].args[0]
+    : -1;
   const modalArco = document.getElementById('modal-view-arco');
-  const arcModalEstavaAberto = !!(modalArco && !modalArco.classList.contains('hidden'));
   if (modalArco) { modalArco.classList.add('hidden'); modalArco.classList.remove('flex'); }
 
   const arcOptions = (campanhaAtual.arcos || []).map((a, i) =>
@@ -1279,8 +1290,9 @@ function editarQuest(arIndex, qIndex = -1, dadosGerados = null) {
     salvarMundo();
     fecharModal();
 
-    if (arcModalEstavaAberto) {
-      abrirVisualArco(novoArcoIndex);
+    if (arcoParentIndex !== -1) {
+      window._modalNavStack.pop();
+      abrirVisualArco(novoArcoIndex, true);
     } else {
       renderizarAbaMundo();
     }
@@ -1316,13 +1328,13 @@ function abrirVisualQuest(arIndex, qIndex) {
     }
   }
 
-  const renderBadges = (arr) => (arr || []).map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-[10px] text-white border border-white/20 whitespace-nowrap">${nome}</span>`).join('') || '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-
+  const renderBadges = (arr, tipo) => (arr || []).map(nome => renderLinkBadge(tipo, nome, 'text-[10px]')).join('') || '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+  
   if (q.conexoes) {
-    document.getElementById('vq-links-personagens').innerHTML = renderBadges(q.conexoes.personagens);
-    document.getElementById('vq-links-locais').innerHTML = renderBadges(q.conexoes.locais);
-    document.getElementById('vq-links-faccoes').innerHTML = renderBadges(q.conexoes.faccoes);
-    document.getElementById('vq-links-lendas').innerHTML = renderBadges(q.conexoes.lendas);
+    document.getElementById('vq-links-personagens').innerHTML = renderBadges(q.conexoes.personagens, 'personagem');
+    document.getElementById('vq-links-locais').innerHTML = renderBadges(q.conexoes.locais, 'local');
+    document.getElementById('vq-links-faccoes').innerHTML = renderBadges(q.conexoes.faccoes, 'faccao');
+    document.getElementById('vq-links-lendas').innerHTML = renderBadges(q.conexoes.lendas, 'lenda');
   } else {
     document.getElementById('vq-links-personagens').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
     document.getElementById('vq-links-locais').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
@@ -1334,13 +1346,14 @@ function abrirVisualQuest(arIndex, qIndex) {
   document.getElementById('modal-view-quest').classList.add('flex');
 }
 
-function fecharVisualQuest() {
-  document.getElementById('modal-view-quest').classList.add('hidden');
-  document.getElementById('modal-view-quest').classList.remove('flex');
+function fecharVisualQuest(skipBack = false) {
+  const el = document.getElementById('modal-view-quest');
+  if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+  if (!skipBack && typeof tentarVoltarModalAnterior === 'function') tentarVoltarModalAnterior();
 }
 
 function mudarParaEdicaoQuest() {
-  fecharVisualQuest();
+  fecharVisualQuest(true);
   editarQuest(arcoIndexAtual, questIndexAtual);
 }
 
@@ -1636,13 +1649,13 @@ function abrirVisualSessao(arIndex, sIndex) {
 
   document.getElementById('vs-anotacoes').innerHTML = s.anotacoes || '<span class="italic text-[#94a3b8]">Nenhuma anotação registrada.</span>';
 
-  const renderBadges = (arr) => (arr || []).map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-[10px] text-white border border-white/20 whitespace-nowrap">${nome}</span>`).join('') || '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-
+  const renderBadges = (arr, tipo) => (arr || []).map(nome => renderLinkBadge(tipo, nome, 'text-[10px]')).join('') || '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+  
   if (s.conexoes) {
-    document.getElementById('vs-links-personagens').innerHTML = renderBadges(s.conexoes.personagens);
-    document.getElementById('vs-links-locais').innerHTML = renderBadges(s.conexoes.locais);
-    document.getElementById('vs-links-faccoes').innerHTML = renderBadges(s.conexoes.faccoes);
-    document.getElementById('vs-links-lendas').innerHTML = renderBadges(s.conexoes.lendas);
+    document.getElementById('vs-links-personagens').innerHTML = renderBadges(s.conexoes.personagens, 'personagem');
+    document.getElementById('vs-links-locais').innerHTML = renderBadges(s.conexoes.locais, 'local');
+    document.getElementById('vs-links-faccoes').innerHTML = renderBadges(s.conexoes.faccoes, 'faccao');
+    document.getElementById('vs-links-lendas').innerHTML = renderBadges(s.conexoes.lendas, 'lenda');
   } else {
     document.getElementById('vs-links-personagens').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
     document.getElementById('vs-links-locais').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
@@ -1654,13 +1667,15 @@ function abrirVisualSessao(arIndex, sIndex) {
   document.getElementById('modal-view-sessao').classList.add('flex');
 }
 
-function fecharVisualSessao() {
-  document.getElementById('modal-view-sessao').classList.add('hidden');
-  document.getElementById('modal-view-sessao').classList.remove('flex');
+function fecharVisualSessao(skipBack = false) {
+  const el = document.getElementById('modal-view-sessao');
+  if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+  if (!skipBack && typeof tentarVoltarModalAnterior === 'function') tentarVoltarModalAnterior();
 }
 
 function mudarParaEdicaoSessao() {
-  fecharVisualSessao();
+  window._modalNavStack = [];
+  fecharVisualSessao(true);
   editarSessao(arcoIndexAtual, sessaoIndexAtual);
 }
 
@@ -1928,7 +1943,8 @@ function renderListaGenerica(arrayName, containerId) {
   div.innerHTML = charEditando[arrayName].map((item, i) => `<div class="flex justify-between items-center bg-black/30 px-3 py-2 rounded-lg border border-white/5 text-sm text-white"><span>${item}</span><button onclick="charEditando['${arrayName}'].splice(${i}, 1); renderListaGenerica('${arrayName}', '${containerId}')" class="text-red-400 font-bold ml-2">X</button></div>`).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum registro.</span>';
 }
 
-function abrirVisualPersonagemCampanha(index) {
+function abrirVisualPersonagemCampanha(index, fromStack = false) {
+  if (!fromStack) window._modalNavStack = [];
   const p = mundoAtual.personagens[index];
   if (!p) return;
   charIndexAtual = index;
@@ -2071,10 +2087,10 @@ function abrirVisualPersonagemCampanha(index) {
             <div>
               <h3 class="text-xs font-bold text-blue-400 uppercase tracking-widest mb-2">Relações</h3>
               <div id="vp-lista-relacoes" class="space-y-1.5">
-                ${(p.relacoes || []).length
-      ? p.relacoes.map(r => `<div class="bg-black/30 p-2.5 rounded-lg border border-white/5 text-sm text-white flex justify-between"><span class="font-medium text-blue-400">${r.alvo}</span><span class="text-[#94a3b8] text-xs">${r.tipo}</span></div>`).join('')
-      : '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>'
-    }
+              ${(p.relacoes || []).length
+                ? p.relacoes.map(r => `<div class="bg-black/30 p-2.5 rounded-lg border border-white/5 text-sm text-white flex justify-between items-center gap-2"><button type="button" data-nome="${escapeHtml(r.alvo)}" onclick="abrirConexaoPorNome('personagem', this.dataset.nome)" class="font-medium text-blue-400 hover:text-blue-300 cursor-pointer text-left">${escapeHtml(r.alvo)}</button><span class="text-[#94a3b8] text-xs">${escapeHtml(r.tipo)}</span></div>`).join('')
+                : '<span class="text-xs text-[#94a3b8] italic">Nenhuma relação.</span>'
+              }
               </div>
             </div>
 
@@ -2471,7 +2487,7 @@ function initDragQuests() {
       // Atualiza os atributos (data-index) e eventos de clique para não bugar
       novaOrdemElementos.forEach((el, newIdx) => {
         el.setAttribute('data-original-index', newIdx);
-        el.setAttribute('onclick', `abrirVisualQuest(${arcoIndexAtual}, ${newIdx})`);
+        el.setAttribute('onclick', `navegarParaConexao('quest', [${arcoIndexAtual}, ${newIdx}])`);
         const btnExcluir = el.querySelector('button');
         if (btnExcluir) btnExcluir.setAttribute('onclick', `event.stopPropagation(); removerQuestVisual(${newIdx})`);
       });
