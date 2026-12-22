@@ -22,6 +22,146 @@ let filtroRegiaoLocal = 'todas';
 let buscaFaccao = '';
 let buscaLenda = '';
 
+// ==========================================
+// NAVEGAÇÃO ENTRE MODAIS (CONEXÕES)
+// ==========================================
+window._modalNavStack = [];
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function renderLinkBadge(tipo, nome, extraClass = 'text-xs') {
+  const safe = escapeHtml(nome);
+  return `<button type="button" data-nome="${safe}" onclick="abrirConexaoPorNome('${tipo}', this.dataset.nome)" class="bg-white/10 hover:bg-blue-600/30 ${extraClass} text-white border border-white/20 hover:border-blue-400/50 px-2 py-1 rounded-md transition-colors cursor-pointer inline-flex items-center gap-1 break-words text-left" title="Abrir ${tipo}">${safe}</button>`;
+}
+
+function encontrarIndicePorNome(lista, nome) {
+  if (!Array.isArray(lista) || !nome) return -1;
+  const norm = String(nome).trim().toLowerCase();
+  return lista.findIndex(item => (item && item.nome ? String(item.nome).trim().toLowerCase() : '') === norm);
+}
+
+function capturarModalAtivo() {
+  const candidatos = [
+    { id: 'modal-view-local', tipo: 'local', args: () => [localIndexAtual] },
+    { id: 'modal-view-faccao', tipo: 'faccao', args: () => [faccaoIndexAtual] },
+    { id: 'modal-view-lenda', tipo: 'lenda', args: () => [lendaIndexAtual] },
+    { id: 'modal-view-personagem', tipo: 'personagem', args: () => [charIndexAtual] },
+    { id: 'modal-view-quest', tipo: 'quest', args: () => [arcoIndexAtual, questIndexAtual] },
+    { id: 'modal-view-sessao', tipo: 'sessao', args: () => [arcoIndexAtual, sessaoIndexAtual] },
+    { id: 'modal-view-arco', tipo: 'arco', args: () => [arcoIndexAtual] }
+  ];
+
+  for (const c of candidatos) {
+    const el = document.getElementById(c.id);
+    if (el && el.classList.contains('flex') && !el.classList.contains('hidden')) {
+      const scroller = el.querySelector('.overflow-y-auto');
+      return {
+        id: c.id,
+        tipo: c.tipo,
+        args: c.args(),
+        scrollTop: scroller ? scroller.scrollTop : 0
+      };
+    }
+  }
+  return null;
+}
+
+function restaurarModalState(state) {
+  if (!state) return;
+  const a = state.args || [];
+  if (state.tipo === 'personagem' && typeof abrirVisualPersonagemCampanha === 'function') abrirVisualPersonagemCampanha(a[0], true);
+  else if (state.tipo === 'local' && typeof abrirVisualLocal === 'function') abrirVisualLocal(a[0], true);
+  else if (state.tipo === 'faccao' && typeof abrirVisualFaccao === 'function') abrirVisualFaccao(a[0], true);
+  else if (state.tipo === 'lenda' && typeof abrirVisualLenda === 'function') abrirVisualLenda(a[0], true);
+  else if (state.tipo === 'quest' && typeof abrirVisualQuest === 'function') abrirVisualQuest(a[0], a[1], true);
+  else if (state.tipo === 'sessao' && typeof abrirVisualSessao === 'function') abrirVisualSessao(a[0], a[1], true);
+  else if (state.tipo === 'arco' && typeof abrirVisualArco === 'function') abrirVisualArco(a[0], true);
+
+  setTimeout(() => {
+    const el = document.getElementById(state.id);
+    if (el) {
+      const scroller = el.querySelector('.overflow-y-auto');
+      if (scroller) scroller.scrollTop = state.scrollTop || 0;
+    }
+  }, 30);
+}
+
+function tentarVoltarModalAnterior() {
+  if (window._modalNavStack && window._modalNavStack.length > 0) {
+    const prev = window._modalNavStack.pop();
+    restaurarModalState(prev);
+    return true;
+  }
+  return false;
+}
+
+function navegarParaConexao(tipo, payload) {
+  const atual = capturarModalAtivo();
+  if (atual) {
+    window._modalNavStack.push(atual);
+    const elAtual = document.getElementById(atual.id);
+    if (elAtual) {
+      elAtual.classList.add('hidden');
+      elAtual.classList.remove('flex');
+    }
+  }
+
+  const args = Array.isArray(payload) ? payload : [payload];
+  if (tipo === 'personagem' && typeof abrirVisualPersonagemCampanha === 'function') abrirVisualPersonagemCampanha(args[0], true);
+  else if (tipo === 'local' && typeof abrirVisualLocal === 'function') abrirVisualLocal(args[0], true);
+  else if (tipo === 'faccao' && typeof abrirVisualFaccao === 'function') abrirVisualFaccao(args[0], true);
+  else if (tipo === 'lenda' && typeof abrirVisualLenda === 'function') abrirVisualLenda(args[0], true);
+  else if (tipo === 'quest' && typeof abrirVisualQuest === 'function') abrirVisualQuest(args[0], args[1], true);
+  else if (tipo === 'sessao' && typeof abrirVisualSessao === 'function') abrirVisualSessao(args[0], args[1], true);
+  else if (tipo === 'arco' && typeof abrirVisualArco === 'function') abrirVisualArco(args[0], true);
+}
+
+function abrirConexaoPorNome(tipo, nome) {
+  if (!nome) return;
+  if (tipo === 'personagem') {
+    const idx = encontrarIndicePorNome(mundoAtual?.personagens, nome);
+    if (idx === -1) return toast(`Personagem "${nome}" não encontrado.`, 'error');
+    navegarParaConexao('personagem', [idx]);
+  } else if (tipo === 'local') {
+    const idx = encontrarIndicePorNome(mundoAtual?.locais, nome);
+    if (idx === -1) return toast(`Local "${nome}" não encontrado.`, 'error');
+    navegarParaConexao('local', [idx]);
+  } else if (tipo === 'faccao') {
+    const idx = encontrarIndicePorNome(mundoAtual?.faccoes, nome);
+    if (idx === -1) return toast(`Facção "${nome}" não encontrada.`, 'error');
+    navegarParaConexao('faccao', [idx]);
+  } else if (tipo === 'lenda') {
+    const idx = encontrarIndicePorNome(mundoAtual?.lendas, nome);
+    if (idx === -1) return toast(`Lenda "${nome}" não encontrada.`, 'error');
+    navegarParaConexao('lenda', [idx]);
+  } else if (tipo === 'arco') {
+    const idx = encontrarIndicePorNome(campanhaAtual?.arcos, nome);
+    if (idx === -1) return toast(`Arco "${nome}" não encontrado.`, 'error');
+    navegarParaConexao('arco', [idx]);
+  } else if (tipo === 'quest') {
+    const arcos = campanhaAtual?.arcos || [];
+    for (let ai = 0; ai < arcos.length; ai++) {
+      const qi = encontrarIndicePorNome(arcos[ai].quests, nome);
+      if (qi !== -1) return navegarParaConexao('quest', [ai, qi]);
+    }
+    toast(`Quest "${nome}" não encontrada.`, 'error');
+  } else if (tipo === 'sessao') {
+    const arcos = campanhaAtual?.arcos || [];
+    for (let ai = 0; ai < arcos.length; ai++) {
+      const si = encontrarIndicePorNome(arcos[ai].sessoes, nome);
+      if (si !== -1) return navegarParaConexao('sessao', [ai, si]);
+    }
+    toast(`Sessão "${nome}" não encontrada.`, 'error');
+  }
+}
+
 // --- NAVEGAÇÃO GLOBAL ---
 function navGlobal(view) {
   const views = ['taverna', 'mundos', 'tabelas'];
@@ -336,8 +476,11 @@ window.atualizarListaLocais = function () {
   const container = document.getElementById('lista-locais-container');
   if (container) container.innerHTML = gerarHTMLListaLocais();
 };
-function abrirVisualLocal(index) {
+
+function abrirVisualLocal(index, fromStack = false) {
+  if (!fromStack) window._modalNavStack = [];
   const l = mundoAtual.locais[index];
+  if (!l) return;
   localIndexAtual = index;
 
   const vlImg = document.getElementById('vl-img');
@@ -353,21 +496,24 @@ function abrirVisualLocal(index) {
   if (l.tipo === 'principal') {
     const pois = mundoAtual.locais.filter(poi =>
       poi.tipo === 'interesse' &&
-      (poi.principal_id === l.id || (poi.local_principal_nome && poi.local_principal_nome === l.nome))
-    ); if (pois.length > 0) {
+      (
+        poi.principal_id === l.id ||
+        (poi.local_principal_nome && poi.local_principal_nome === l.nome)
+      )
+    );
+    if (pois.length > 0) {
       htmlPOIs = `
         <div class="mt-6 border-t border-white/10 pt-4">
           <h3 class="text-sm font-serif text-blue-400 mb-3">Pontos de Interesse</h3>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            ${pois.map(poi => {
-        const poiIndex = mundoAtual.locais.findIndex(orig => orig.id === poi.id);
-        return `
-                <div class="bg-black/30 p-3 rounded-lg border border-white/5 hover:border-blue-500/50 cursor-pointer transition" onclick="fecharVisualLocal(); abrirVisualLocal(${poiIndex})">
-                  <h5 class="text-sm font-medium text-white">${poi.nome}</h5>
-                  <p class="text-xs text-[#94a3b8] line-clamp-1 mt-1">${poi.descricao || 'Sem descrição'}</p>
+            ${pois.map(poi => `
+                <div class="bg-black/30 p-3 rounded-lg border border-white/5 hover:border-blue-500/50 cursor-pointer transition"
+                     data-nome="${escapeHtml(poi.nome)}"
+                     onclick="abrirConexaoPorNome('local', this.dataset.nome)">
+                  <h5 class="text-sm font-medium text-white">${escapeHtml(poi.nome)}</h5>
+                  <p class="text-xs text-[#94a3b8] line-clamp-1 mt-1">${escapeHtml(poi.descricao || 'Sem descrição')}</p>
                 </div>
-              `;
-      }).join('')}
+            `).join('')}
           </div>
         </div>
       `;
@@ -377,38 +523,45 @@ function abrirVisualLocal(index) {
       p.id === l.principal_id ||
       (l.local_principal_nome && p.nome === l.local_principal_nome)
     );
+    const principalHtml = principal
+      ? renderLinkBadge('local', principal.nome, 'text-xs')
+      : 'Desconhecido';
     htmlPOIs = `
       <div class="mt-4 bg-blue-900/20 p-3 rounded-lg border border-blue-500/30">
-        <p class="text-xs text-blue-300"><strong>Local Principal:</strong> ${principal ? principal.nome : 'Desconhecido'}</p>
+        <p class="text-xs text-blue-300"><strong>Local Principal:</strong> ${principalHtml}</p>
       </div>
     `;
   }
 
-  document.getElementById('vl-lista-eventos').innerHTML = (l.eventos || []).map(ev => `
+  const eventosHtml = (l.eventos || []).map(ev => `
     <div class="bg-black/30 p-3 rounded border border-white/5">
       <h5 class="text-sm font-medium text-blue-400 mb-1">${ev.nome || ev}</h5>
       <p class="text-xs text-[#94a3b8]">${ev.detalhes || ''}</p>
     </div>
-  `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>' + htmlPOIs;
+  `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum evento registrado.</span>';
 
-  const renderLinks = (arr) => arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${nome}</span>`).join('');
+  document.getElementById('vl-lista-eventos').innerHTML = eventosHtml + htmlPOIs;
 
-  document.getElementById('vl-links-personagens').innerHTML = renderLinks(l.personagens || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum personagem.</span>';
-  document.getElementById('vl-links-locais').innerHTML = renderLinks(l.locaisInteresse || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum local.</span>';
-  document.getElementById('vl-links-faccoes').innerHTML = renderLinks(l.faccoes || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhuma facção.</span>';
-  document.getElementById('vl-links-lendas').innerHTML = renderLinks(l.lendas || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhuma lenda.</span>';
+  const renderLinks = (arr, tipo, fallback) => (arr || []).map(nome => renderLinkBadge(tipo, nome, 'text-xs')).join('') || `<span class="text-xs text-[#94a3b8] italic">${fallback}</span>`;
+
+  document.getElementById('vl-links-personagens').innerHTML = renderLinks(l.personagens, 'personagem', 'Nenhum personagem.');
+  document.getElementById('vl-links-locais').innerHTML = renderLinks(l.locaisInteresse, 'local', 'Nenhum local.');
+  document.getElementById('vl-links-faccoes').innerHTML = renderLinks(l.faccoes, 'faccao', 'Nenhuma facção.');
+  document.getElementById('vl-links-lendas').innerHTML = renderLinks(l.lendas, 'lenda', 'Nenhuma lenda.');
 
   document.getElementById('modal-view-local').classList.remove('hidden');
   document.getElementById('modal-view-local').classList.add('flex');
 }
 
-function fecharVisualLocal() {
-  document.getElementById('modal-view-local').classList.add('hidden');
-  document.getElementById('modal-view-local').classList.remove('flex');
+function fecharVisualLocal(skipBack = false) {
+  const el = document.getElementById('modal-view-local');
+  if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+  if (!skipBack && typeof tentarVoltarModalAnterior === 'function') tentarVoltarModalAnterior();
 }
 
 function mudarParaEdicaoLocal() {
-  fecharVisualLocal();
+  window._modalNavStack = [];
+  fecharVisualLocal(true);
   editarLocal(localIndexAtual);
 }
 
@@ -682,9 +835,12 @@ window.atualizarListaFaccoes = function () {
   if (container) container.innerHTML = gerarHTMLListaFaccoes();
 };
 
-function abrirVisualFaccao(index) {
+function abrirVisualFaccao(index, fromStack = false) {
+  if (!fromStack) window._modalNavStack = [];
   const f = mundoAtual.faccoes[index];
+  if (!f) return;
   faccaoIndexAtual = index;
+
   const vfImg = document.getElementById('vf-img');
   if (vfImg) vfImg.style.display = 'none';
 
@@ -697,22 +853,24 @@ function abrirVisualFaccao(index) {
     </div>
   `).join('') || '<span class="text-xs text-[#94a3b8] italic">Nenhum objetivo traçado.</span>';
 
-  const renderLinks = (arr) => arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${nome}</span>`).join('');
+  const renderLinks = (arr, tipo, fallback) => (arr || []).map(nome => renderLinkBadge(tipo, nome, 'text-xs')).join('') || `<span class="text-xs text-[#94a3b8] italic">${fallback}</span>`;
 
-  document.getElementById('vf-links-membros').innerHTML = renderLinks(f.membros || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum membro.</span>';
-  document.getElementById('vf-links-locais').innerHTML = renderLinks(f.locais || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum local.</span>';
+  document.getElementById('vf-links-membros').innerHTML = renderLinks(f.membros, 'personagem', 'Nenhum membro.');
+  document.getElementById('vf-links-locais').innerHTML = renderLinks(f.locais, 'local', 'Nenhum local.');
 
   document.getElementById('modal-view-faccao').classList.remove('hidden');
   document.getElementById('modal-view-faccao').classList.add('flex');
 }
 
-function fecharVisualFaccao() {
-  document.getElementById('modal-view-faccao').classList.add('hidden');
-  document.getElementById('modal-view-faccao').classList.remove('flex');
+function fecharVisualFaccao(skipBack = false) {
+  const el = document.getElementById('modal-view-faccao');
+  if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+  if (!skipBack && typeof tentarVoltarModalAnterior === 'function') tentarVoltarModalAnterior();
 }
 
 function mudarParaEdicaoFaccao() {
-  fecharVisualFaccao();
+  window._modalNavStack = [];
+  fecharVisualFaccao(true);
   editarFaccao(faccaoIndexAtual);
 }
 
@@ -917,29 +1075,34 @@ window.atualizarListaLendas = function () {
   if (container) container.innerHTML = gerarHTMLListaLendas();
 };
 
-function abrirVisualLenda(index) {
+function abrirVisualLenda(index, fromStack = false) {
+  if (!fromStack) window._modalNavStack = [];
   const l = mundoAtual.lendas[index];
+  if (!l) return;
   lendaIndexAtual = index;
+
   const vlendImg = document.getElementById('vlend-img');
   if (vlendImg) vlendImg.style.display = 'none';
 
   document.getElementById('vlend-nome').textContent = l.nome;
   document.getElementById('vlend-desc').textContent = l.descricao || 'Nenhuma descrição registrada.';
 
-  const renderLinks = (arr) => arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-xs text-white border border-white/20">${nome}</span>`).join('');
-  document.getElementById('vlend-links-locais').innerHTML = renderLinks(l.locais || []) || '<span class="text-xs text-[#94a3b8] italic">Nenhum local.</span>';
+  const renderLinks = (arr, tipo, fallback) => (arr || []).map(nome => renderLinkBadge(tipo, nome, 'text-xs')).join('') || `<span class="text-xs text-[#94a3b8] italic">${fallback}</span>`;
+  document.getElementById('vlend-links-locais').innerHTML = renderLinks(l.locais, 'local', 'Nenhum local.');
 
   document.getElementById('modal-view-lenda').classList.remove('hidden');
   document.getElementById('modal-view-lenda').classList.add('flex');
 }
 
-function fecharVisualLenda() {
-  document.getElementById('modal-view-lenda').classList.add('hidden');
-  document.getElementById('modal-view-lenda').classList.remove('flex');
+function fecharVisualLenda(skipBack = false) {
+  const el = document.getElementById('modal-view-lenda');
+  if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+  if (!skipBack && typeof tentarVoltarModalAnterior === 'function') tentarVoltarModalAnterior();
 }
 
 function mudarParaEdicaoLenda() {
-  fecharVisualLenda();
+  window._modalNavStack = [];
+  fecharVisualLenda(true);
   editarLenda(lendaIndexAtual);
 }
 
