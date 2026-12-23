@@ -318,9 +318,17 @@ function mudarAbaMundo(aba) {
 
 async function salvarMundo() {
   try {
-    const res = await fetch(`/admin/worlds/${mundoAtual.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(mundoAtual) });
-    if (res.ok) toast('Salvo com sucesso!', 'success');
-    else toast('Erro ao salvar. Verifique o console.', 'error');
+    const res = await fetch(`/admin/worlds/${mundoAtual.id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(mundoAtual)
+    });
+    if (res.ok) {
+      toast('Salvo com sucesso!', 'success');
+    } else {
+      const err = await res.json().catch(() => ({}));
+      toast('Erro ao salvar: ' + (err.detalhes || err.error || res.status), 'error');
+    }
   } catch (e) {
     toast('Erro de conexão ao salvar.', 'error');
   }

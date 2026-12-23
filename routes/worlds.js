@@ -171,7 +171,7 @@ router.put('/:id', async (req, res) => {
     console.error('❌ ERRO AO ATUALIZAR MUNDO NO BANCO:', error);
     res.status(500).json({ 
       error: 'Erro interno ao salvar o mundo.',
-      detalhes: error.message 
+      detalhes: error.message
     });
   }
 });
