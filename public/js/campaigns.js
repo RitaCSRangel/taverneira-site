@@ -1559,29 +1559,119 @@ function _gerarDadosQuest(arIndex) {
   };
 }
 
+function ensureSessaoQuestLinksBlock() {
+  if (document.getElementById('vs-links-quests')) return;
+  const lendasEl = document.getElementById('vs-links-lendas');
+  if (!lendasEl) return;
+
+  const card = lendasEl.parentElement?.parentElement;
+  if (card && card.parentElement) {
+    const newBlock = document.createElement('div');
+    newBlock.className = card.className || 'bg-black/20 border border-white/5 p-3 rounded-xl flex flex-col gap-2';
+    newBlock.innerHTML = `
+      <h4 class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold mb-1">QUESTS</h4>
+      <div id="vs-links-quests" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
+    `;
+    card.parentElement.appendChild(newBlock);
+  }
+}
+
+function abrirVisualSessao(arIndex, sIndex, fromStack = false) {
+  if (!fromStack && typeof window !== 'undefined' && window._modalNavStack) window._modalNavStack = [];
+
+  const ar = campanhaAtual.arcos[arIndex];
+  if (!ar || !ar.sessoes || !ar.sessoes[sIndex]) return;
+
+  const s = ar.sessoes[sIndex];
+  arcoIndexAtual = arIndex;
+  sessaoIndexAtual = sIndex;
+
+  document.getElementById('vs-nome').textContent = s.nome;
+
+  const dataFormatada = s.data ? s.data.split('-').reverse().join('/') : 'Data não registrada';
+  const dataEl = document.getElementById('vs-data');
+  if (dataEl) {
+    const arcoLink = (typeof renderLinkBadge === 'function')
+      ? renderLinkBadge('arco', ar.nome, 'text-[10px] ml-2')
+      : `<span class="text-[10px] text-blue-300 ml-2">Arco: ${(typeof escapeHtml === 'function' ? escapeHtml(ar.nome) : ar.nome)}</span>`;
+
+    dataEl.innerHTML = `<span>${dataFormatada}${s.dias ? ` · Dias: ${s.dias}` : ''}</span> ${arcoLink}`;
+  }
+
+  document.getElementById('vs-anotacoes').innerHTML = s.anotacoes || '<span class="italic text-[#94a3b8]">Nenhuma anotação registrada.</span>';
+
+  ensureSessaoQuestLinksBlock();
+
+  const renderBadges = (arr, tipo) => {
+    if (!arr || !arr.length) return '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+    if (typeof renderLinkBadge === 'function') {
+      return arr.map(nome => renderLinkBadge(tipo, nome, 'text-[10px]')).join('');
+    }
+    return arr.map(nome => `<span class="bg-white/10 px-2 py-1 rounded-md text-[10px] text-white border border-white/20 whitespace-nowrap">${nome}</span>`).join('');
+  };
+
+  if (s.conexoes) {
+    document.getElementById('vs-links-personagens').innerHTML = renderBadges(s.conexoes.personagens, 'personagem');
+    document.getElementById('vs-links-locais').innerHTML = renderBadges(s.conexoes.locais, 'local');
+    document.getElementById('vs-links-faccoes').innerHTML = renderBadges(s.conexoes.faccoes, 'faccao');
+    document.getElementById('vs-links-lendas').innerHTML = renderBadges(s.conexoes.lendas, 'lenda');
+    const qEl = document.getElementById('vs-links-quests');
+    if (qEl) qEl.innerHTML = renderBadges(s.conexoes.quests, 'quest');
+  } else {
+    document.getElementById('vs-links-personagens').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+    document.getElementById('vs-links-locais').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+    document.getElementById('vs-links-faccoes').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+    document.getElementById('vs-links-lendas').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+    const qEl = document.getElementById('vs-links-quests');
+    if (qEl) qEl.innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+  }
+
+  document.getElementById('modal-view-sessao').classList.remove('hidden');
+  document.getElementById('modal-view-sessao').classList.add('flex');
+}
+
 function editarSessao(arIndex, sIndex = -1) {
   const isNovo = sIndex === -1;
   const ar = campanhaAtual.arcos[arIndex];
+  if (!ar) return;
 
   const s = isNovo
-    ? { nome: '', data: new Date().toISOString().split('T')[0], dias: '', anotacoes: '', conexoes: { personagens: [], locais: [], faccoes: [], lendas: [] } }
+    ? { nome: '', data: new Date().toISOString().split('T')[0], dias: '', anotacoes: '', conexoes: { personagens: [], locais: [], faccoes: [], lendas: [], quests: [] } }
     : JSON.parse(JSON.stringify(ar.sessoes[sIndex]));
 
-  if (!s.conexoes) s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [] };
+  if (!s.conexoes) s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [], quests: [] };
+  if (!s.conexoes.quests) s.conexoes.quests = [];
+
+  // Lista todos os arcos para o select
+  const arcosOptions = (campanhaAtual.arcos || []).map((a, i) =>
+    `<option value="${i}" ${i === arIndex ? 'selected' : ''}>${(typeof escapeHtml === 'function' ? escapeHtml(a.nome) : a.nome)}</option>`
+  ).join('');
+
+  // Lista todas as quests da campanha para vincular como conexão
+  const todasQuests = (campanhaAtual.arcos || []).flatMap(a =>
+    (a.quests || []).map(q => ({ nome: q.nome }))
+  );
 
   const html = `
-      <div class="flex flex-col md:flex-row gap-4">
-        <div class="flex-1">
+    <div class="space-y-4">
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="md:col-span-1">
           <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Nome da Sessão</label>
-          <input type="text" id="s-nome" value="${s.nome}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+          <input type="text" id="s-nome" value="${s.nome || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
         </div>
-        <div class="w-44">
+        <div>
           <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Data</label>
           <input type="date" id="s-data" value="${s.data || ''}" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
         </div>
-        <div class="w-56">
+        <div>
           <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Dias (ex: 1, 2-3)</label>
           <input type="text" id="s-dias" value="${s.dias || ''}" placeholder="1, 2-3" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+        </div>
+        <div>
+          <label class="block text-xs text-[#94a3b8] mb-1 uppercase tracking-widest">Arco Pertence</label>
+          <select id="s-arco" class="w-full bg-black/30 border border-white/10 rounded-lg px-3 py-2 text-white">
+            ${arcosOptions}
+          </select>
         </div>
       </div>
 
@@ -1605,11 +1695,16 @@ function editarSessao(arIndex, sIndex = -1) {
           ${renderBadgeSelect('s-conn-locais', 'Locais de Interesse', mundoAtual.locais, s.conexoes.locais)}
           ${renderBadgeSelect('s-conn-faccoes', 'Facções', mundoAtual.faccoes, s.conexoes.faccoes)}
           ${renderBadgeSelect('s-conn-lendas', 'Lendas', mundoAtual.lendas, s.conexoes.lendas)}
+          ${renderBadgeSelect('s-conn-quests', 'Quests', todasQuests, s.conexoes.quests)}
         </div>
       </div>
     </div>`;
 
   abrirModal(isNovo ? 'Nova Sessão' : 'Editar Sessão', html, () => {
+    const novoArcoIndex = parseInt(document.getElementById('s-arco').value, 10);
+    const destino = campanhaAtual.arcos[novoArcoIndex];
+    if (!destino) return toast('Arco de destino não encontrado.', 'error');
+
     const novaSessao = {
       nome: document.getElementById('s-nome').value,
       data: document.getElementById('s-data').value,
@@ -1619,64 +1714,52 @@ function editarSessao(arIndex, sIndex = -1) {
         personagens: getSelectedValues('s-conn-personagens'),
         locais: getSelectedValues('s-conn-locais'),
         faccoes: getSelectedValues('s-conn-faccoes'),
-        lendas: getSelectedValues('s-conn-lendas')
+        lendas: getSelectedValues('s-conn-lendas'),
+        quests: getSelectedValues('s-conn-quests')
       }
     };
 
-    if (!ar.sessoes) ar.sessoes = [];
-    if (isNovo) ar.sessoes.push(novaSessao);
-    else ar.sessoes[sIndex] = novaSessao;
+    let targetIndex = sIndex;
 
-    salvarMundo(); fecharModal();
-    if (document.getElementById('modal-view-sessao') && document.getElementById('modal-view-sessao').classList.contains('flex')) {
-      abrirVisualSessao(arIndex, isNovo ? ar.sessoes.length - 1 : sIndex);
+    if (novoArcoIndex === arIndex) {
+      if (!ar.sessoes) ar.sessoes = [];
+      if (isNovo) {
+        ar.sessoes.push(novaSessao);
+        targetIndex = ar.sessoes.length - 1;
+      } else {
+        ar.sessoes[sIndex] = novaSessao;
+      }
+    } else {
+      if (!isNovo) ar.sessoes.splice(sIndex, 1);
+      if (!destino.sessoes) destino.sessoes = [];
+      destino.sessoes.push(novaSessao);
+      targetIndex = destino.sessoes.length - 1;
+      toast(`Sessão movida para o arco "${destino.nome}".`, 'success');
+    }
+
+    salvarMundo();
+    fecharModal();
+
+    if (window._sessaoEditandoDoModal) {
+      window._sessaoEditandoDoModal = false;
+      abrirVisualSessao(novoArcoIndex, targetIndex, true);
     } else {
       renderizarAbaMundo();
     }
   });
 }
 
-function abrirVisualSessao(arIndex, sIndex) {
-  const ar = campanhaAtual.arcos[arIndex];
-  const s = ar.sessoes[sIndex];
-  arcoIndexAtual = arIndex;
-  sessaoIndexAtual = sIndex;
-
-  document.getElementById('vs-nome').textContent = s.nome;
-
-  const dataFormatada = s.data ? s.data.split('-').reverse().join('/') : 'Data não registrada';
-  document.getElementById('vs-data').textContent = s.dias ? `${dataFormatada} · Dias: ${s.dias}` : dataFormatada;
-
-  document.getElementById('vs-anotacoes').innerHTML = s.anotacoes || '<span class="italic text-[#94a3b8]">Nenhuma anotação registrada.</span>';
-
-  const renderBadges = (arr, tipo) => (arr || []).map(nome => renderLinkBadge(tipo, nome, 'text-[10px]')).join('') || '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-  
-  if (s.conexoes) {
-    document.getElementById('vs-links-personagens').innerHTML = renderBadges(s.conexoes.personagens, 'personagem');
-    document.getElementById('vs-links-locais').innerHTML = renderBadges(s.conexoes.locais, 'local');
-    document.getElementById('vs-links-faccoes').innerHTML = renderBadges(s.conexoes.faccoes, 'faccao');
-    document.getElementById('vs-links-lendas').innerHTML = renderBadges(s.conexoes.lendas, 'lenda');
-  } else {
-    document.getElementById('vs-links-personagens').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-    document.getElementById('vs-links-locais').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-    document.getElementById('vs-links-faccoes').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-    document.getElementById('vs-links-lendas').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
-  }
-
-  document.getElementById('modal-view-sessao').classList.remove('hidden');
-  document.getElementById('modal-view-sessao').classList.add('flex');
+function mudarParaEdicaoSessao() {
+  window._sessaoEditandoDoModal = true;
+  if (window._modalNavStack) window._modalNavStack = [];
+  fecharVisualSessao(true);
+  editarSessao(arcoIndexAtual, sessaoIndexAtual);
 }
 
 function fecharVisualSessao(skipBack = false) {
   const el = document.getElementById('modal-view-sessao');
   if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
   if (!skipBack && typeof tentarVoltarModalAnterior === 'function') tentarVoltarModalAnterior();
-}
-
-function mudarParaEdicaoSessao() {
-  window._modalNavStack = [];
-  fecharVisualSessao(true);
-  editarSessao(arcoIndexAtual, sessaoIndexAtual);
 }
 
 function removerSessao(arIndex, sIndex) {
