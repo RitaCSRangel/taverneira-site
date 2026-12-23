@@ -254,18 +254,18 @@ const db = {
         const [sessoes] = await pool.execute('SELECT * FROM sessoes WHERE arco_id = ?', [arco.id]);
         arco.sessoes = [];
 
-      for (let s of (sessoes || [])) {
-        s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [], quests: [] };
+        for (let s of (sessoes || [])) {
+          s.conexoes = { personagens: [], locais: [], faccoes: [], lendas: [], quests: [] };
 
-        const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM sessoes_conexoes WHERE sessao_id = ?', [s.id]);
-        for (let c of (conns || [])) {
-          if (s.conexoes[c.tipo] && Array.isArray(s.conexoes[c.tipo]) && c.nome_entidade) {
-            s.conexoes[c.tipo].push(c.nome_entidade);
+          const [conns] = await pool.execute('SELECT tipo, nome_entidade FROM sessoes_conexoes WHERE sessao_id = ?', [s.id]);
+          for (let c of (conns || [])) {
+            if (s.conexoes[c.tipo] && Array.isArray(s.conexoes[c.tipo]) && c.nome_entidade) {
+              s.conexoes[c.tipo].push(c.nome_entidade);
+            }
           }
+          arco.sessoes.push(s);
         }
-        arco.sessoes.push(s);
-      }
-      
+
         camp.arcos.push(arco);
       }
       mundo.campanhas.push(camp);
