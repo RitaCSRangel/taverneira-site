@@ -1561,19 +1561,30 @@ function _gerarDadosQuest(arIndex) {
 
 function ensureSessaoQuestLinksBlock() {
   if (document.getElementById('vs-links-quests')) return;
+
   const lendasEl = document.getElementById('vs-links-lendas');
   if (!lendasEl) return;
 
-  const card = lendasEl.parentElement?.parentElement;
-  if (card && card.parentElement) {
-    const newBlock = document.createElement('div');
-    newBlock.className = card.className || 'bg-black/20 border border-white/5 p-3 rounded-xl flex flex-col gap-2';
-    newBlock.innerHTML = `
-      <h4 class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold mb-1">QUESTS</h4>
-      <div id="vs-links-quests" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
-    `;
-    card.parentElement.appendChild(newBlock);
+  // Encontra o card que envolve o bloco de Lendas
+  const lendasCard = lendasEl.closest('.bg-black\\/20, .glass, [class*="rounded-xl"], [class*="border"]') || lendasEl.parentElement;
+  if (!lendasCard || !lendasCard.parentElement) return;
+
+  // Clona o card de Lendas para manter o mesmo visual e posição no grid
+  const questCard = lendasCard.cloneNode(true);
+  const cloneLinks = questCard.querySelector('#vs-links-lendas');
+  if (cloneLinks) {
+    cloneLinks.id = 'vs-links-quests';
+    cloneLinks.innerHTML = '';
   }
+
+  // Troca o título "LENDAS" por "QUESTS"
+  questCard.querySelectorAll('*').forEach(el => {
+    if (el.children.length === 0 && el.textContent.trim().toUpperCase() === 'LENDAS') {
+      el.textContent = 'QUESTS';
+    }
+  });
+
+  lendasCard.parentElement.appendChild(questCard);
 }
 
 function abrirVisualSessao(arIndex, sIndex, fromStack = false) {
@@ -1600,6 +1611,7 @@ function abrirVisualSessao(arIndex, sIndex, fromStack = false) {
 
   document.getElementById('vs-anotacoes').innerHTML = s.anotacoes || '<span class="italic text-[#94a3b8]">Nenhuma anotação registrada.</span>';
 
+  // Garante o card de QUESTS dentro do grid com o mesmo estilo dos demais
   ensureSessaoQuestLinksBlock();
 
   const renderBadges = (arr, tipo) => {
@@ -1615,6 +1627,7 @@ function abrirVisualSessao(arIndex, sIndex, fromStack = false) {
     document.getElementById('vs-links-locais').innerHTML = renderBadges(s.conexoes.locais, 'local');
     document.getElementById('vs-links-faccoes').innerHTML = renderBadges(s.conexoes.faccoes, 'faccao');
     document.getElementById('vs-links-lendas').innerHTML = renderBadges(s.conexoes.lendas, 'lenda');
+
     const qEl = document.getElementById('vs-links-quests');
     if (qEl) qEl.innerHTML = renderBadges(s.conexoes.quests, 'quest');
   } else {
@@ -1622,6 +1635,7 @@ function abrirVisualSessao(arIndex, sIndex, fromStack = false) {
     document.getElementById('vs-links-locais').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
     document.getElementById('vs-links-faccoes').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
     document.getElementById('vs-links-lendas').innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
+
     const qEl = document.getElementById('vs-links-quests');
     if (qEl) qEl.innerHTML = '<span class="text-[10px] text-[#94a3b8] italic">Nenhum(a).</span>';
   }

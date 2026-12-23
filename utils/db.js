@@ -484,7 +484,10 @@ const db = {
               // Inclui 'quests' nas conexões da sessão
               for (let tipo of ['personagens', 'locais', 'faccoes', 'lendas', 'quests']) {
                 for (let nomeEnt of (s.conexoes[tipo] || [])) {
-                  if (nomeEnt) await conn.execute('INSERT IGNORE INTO sessoes_conexoes (sessao_id, tipo, nome_entidade) VALUES (?,?,?)', [sessaoId, tipo, nomeEnt]);
+                  if (nomeEnt) await conn.execute(
+                    'INSERT IGNORE INTO sessoes_conexoes (sessao_id, tipo, nome_entidade) VALUES (?,?,?)',
+                    [sessaoId, tipo, nomeEnt]
+                  );
                 }
               }
             }
