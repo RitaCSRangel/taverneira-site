@@ -319,22 +319,21 @@ const db = {
 
       await conn.execute('DELETE FROM personagens WHERE mundo_id = ?', [mundoId]);
 
-      // Salva mapa de IDs antigos -> Nome antes de deletar os locais
       const [oldLocais] = await conn.execute('SELECT id, nome FROM locais WHERE mundo_id = ?', [mundoId]);
       const oldIdToNome = {};
       oldLocais.forEach(l => { oldIdToNome[l.id] = l.nome; });
 
-      // Desvincula POIs antes de deletar locais (evita FK)
-      await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => { });
+      await conn.execute('UPDATE locais SET principal_id = NULL WHERE mundo_id = ?', [mundoId]).catch(() => {});
       await conn.execute('DELETE FROM locais WHERE mundo_id = ?', [mundoId]);
 
       await conn.execute('DELETE FROM faccoes WHERE mundo_id = ?', [mundoId]);
       await conn.execute('DELETE FROM lendas WHERE mundo_id = ?', [mundoId]);
 
+      // PERSONAGENS: 26 colunas / 26 placeholders / 26 valores
       for (let p of (mundoData.personagens || [])) {
         if (!p || !p.nome) continue;
         await conn.execute(
-          'INSERT INTO personagens (mundo_id, nome, is_jogador, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, timer, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
+          'INSERT INTO personagens (mundo_id, nome, is_jogador, funcao, genero, raca, idade, objetivo, defeito, pais, membros_familia, memorias_infancia, estilo_vida, gostos, desgostos, segredo, historia, notas, imagem, timer, relacoes, projetos, dividas, eventos_marcantes, tracos_positivos, tracos_negativos) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',
           [
             mundoId,
             p.nome,
@@ -365,12 +364,9 @@ const db = {
           ]
         );
       }
-      // ==========================================
-      // LOCAIS E POIs (preservando vínculo por nome)
-      // ==========================================
-      const locaisArr = mundoData.locais || [];
 
-      // Mapa de IDs temporários/atuais do payload -> Nome
+      // LOCAIS
+      const locaisArr = mundoData.locais || [];
       const incomingIdToNome = {};
       locaisArr.forEach(l => {
         if (l && (l.tipo || 'principal') === 'principal' && l.id != null) {
@@ -378,10 +374,11 @@ const db = {
         }
       });
 
-      const mapaIdsLocais = {}; // nome -> novo id no banco
+      const mapaIdsLocais = {};
 
       for (let l of locaisArr.filter(x => (x.tipo || 'principal') === 'principal')) {
         if (!l || !l.nome) continue;
+        // 6 colunas / 6 placeholders / 6 valores
         const [res] = await conn.execute(
           'INSERT INTO locais (mundo_id, nome, regiao, tipo, descricao, eventos) VALUES (?,?,?,?,?,?)',
           [mundoId, l.nome, l.regiao || null, 'principal', l.descricao || '', JSON.stringify(l.eventos || [])]
@@ -393,7 +390,6 @@ const db = {
 
       for (let l of locaisArr.filter(x => x.tipo === 'interesse')) {
         if (!l || !l.nome) continue;
-
         const principalNome =
           (l.local_principal_nome && mapaIdsLocais[l.local_principal_nome] ? l.local_principal_nome : null) ||
           oldIdToNome[l.principal_id] ||
@@ -403,16 +399,17 @@ const db = {
 
         const pid = principalNome ? (mapaIdsLocais[principalNome] || null) : null;
 
+        // 8 colunas / 8 placeholders / 8 valores
         const [res] = await conn.execute(
           'INSERT INTO locais (mundo_id, nome, regiao, tipo, principal_id, local_principal_nome, descricao, eventos) VALUES (?,?,?,?,?,?,?,?)',
           [mundoId, l.nome, l.regiao || null, 'interesse', pid, principalNome, l.descricao || '', JSON.stringify(l.eventos || [])]
         );
-
         l.id = res.insertId;
         l.principal_id = pid;
         l.local_principal_nome = principalNome;
       }
-      
+
+      // FACÇÕES: 4 colunas / 4 placeholders / 4 valores
       for (let f of (mundoData.faccoes || [])) {
         if (!f || !f.nome) continue;
         await conn.execute(
@@ -421,6 +418,7 @@ const db = {
         );
       }
 
+      // LENDAS: 3 colunas / 3 placeholders / 3 valores
       for (let le of (mundoData.lendas || [])) {
         if (!le || !le.nome) continue;
         await conn.execute(
@@ -429,8 +427,10 @@ const db = {
         );
       }
 
+      // CAMPANHAS / ARCOS / QUESTS / SESSÕES
       for (let c of (mundoData.campanhas || [])) {
         if (!c || !c.nome) continue;
+        // 7 colunas / 7 placeholders / 7 valores
         const [campRes] = await conn.execute(
           'INSERT INTO campanhas (mundo_id, nome, descricao, capa, tem_nivel, nivel, data_inicio) VALUES (?,?,?,?,?,?,?)',
           [mundoId, c.nome, c.descricao || '', c.capa || c.imagem || null, c.temNivel ? 1 : 0, toIntOrNull(c.nivel) || 1, toDateOrNull(c.dataInicio)]
@@ -439,6 +439,7 @@ const db = {
 
         for (let a of (c.arcos || [])) {
           if (!a || !a.nome) continue;
+          // 9 colunas / 9 placeholders / 9 valores
           const [arcoRes] = await conn.execute(
             'INSERT INTO arcos (campanha_id, nome, objetivo_geral, premissa, conflito, conclusao, status, nivel_min, nivel_max) VALUES (?,?,?,?,?,?,?,?,?)',
             [campId, a.nome, a.objetivoGeral || '', a.premissa || '', a.conflito || '', a.conclusao || '', a.status || 'em andamento', toIntOrNull(a.nivelMin), toIntOrNull(a.nivelMax)]
@@ -452,6 +453,7 @@ const db = {
             let q = arrQuests[i];
             if (!q || !q.nome) continue;
 
+            // 11 colunas / 11 placeholders / 11 valores
             const [questRes] = await conn.execute(
               'INSERT INTO quests (arco_id, nome, tipo, status, prioridade, nivel, data_prevista, objetivo_geral, premissa, conflito, ordem) VALUES (?,?,?,?,?,?,?,?,?,?,?)',
               [arcoId, q.nome, q.tipo || 'individual', q.status || 'ativa', q.prioridade || 'media', toIntOrNull(q.nivel), toDateOrNull(q.dataPrevista), q.objetivoGeral || '', q.premissa || '', q.conflito || '', ordemCount++]
@@ -468,6 +470,7 @@ const db = {
             }
           }
 
+          // SESSÕES: 5 colunas (arco_id, nome, data, dias, anotacoes) / 5 placeholders / 5 valores
           for (let s of (a.sessoes || [])) {
             if (!s || !s.nome) continue;
             const [sessaoRes] = await conn.execute(
@@ -478,6 +481,7 @@ const db = {
             s.id = sessaoId;
 
             if (s.conexoes) {
+              // Inclui 'quests' nas conexões da sessão
               for (let tipo of ['personagens', 'locais', 'faccoes', 'lendas', 'quests']) {
                 for (let nomeEnt of (s.conexoes[tipo] || [])) {
                   if (nomeEnt) await conn.execute('INSERT IGNORE INTO sessoes_conexoes (sessao_id, tipo, nome_entidade) VALUES (?,?,?)', [sessaoId, tipo, nomeEnt]);
