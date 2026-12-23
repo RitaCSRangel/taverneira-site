@@ -1565,26 +1565,24 @@ function ensureSessaoQuestLinksBlock() {
   const lendasEl = document.getElementById('vs-links-lendas');
   if (!lendasEl) return;
 
-  // Encontra o card que envolve o bloco de Lendas
-  const lendasCard = lendasEl.closest('.bg-black\\/20, .glass, [class*="rounded-xl"], [class*="border"]') || lendasEl.parentElement;
-  if (!lendasCard || !lendasCard.parentElement) return;
+  // Wrapper da coluna "LENDAS" (pai direto do container de badges)
+  const lendasWrapper = lendasEl.parentElement;
+  if (!lendasWrapper || !lendasWrapper.parentElement) return;
 
-  // Clona o card de Lendas para manter o mesmo visual e posição no grid
-  const questCard = lendasCard.cloneNode(true);
-  const cloneLinks = questCard.querySelector('#vs-links-lendas');
-  if (cloneLinks) {
-    cloneLinks.id = 'vs-links-quests';
-    cloneLinks.innerHTML = '';
-  }
+  // Evita duplicar caso já exista uma coluna marcada como quests
+  if (lendasWrapper.parentElement.querySelector('[data-quests-col="true"]')) return;
 
-  // Troca o título "LENDAS" por "QUESTS"
-  questCard.querySelectorAll('*').forEach(el => {
-    if (el.children.length === 0 && el.textContent.trim().toUpperCase() === 'LENDAS') {
-      el.textContent = 'QUESTS';
-    }
-  });
+  // Cria uma nova coluna simples com o mesmo alinhamento dos outros cards
+  const questWrapper = document.createElement('div');
+  questWrapper.setAttribute('data-quests-col', 'true');
+  questWrapper.className = lendasWrapper.className || 'flex flex-col gap-2';
+  questWrapper.innerHTML = `
+    <h4 class="text-[10px] uppercase text-[#94a3b8] tracking-widest font-bold mb-1">QUESTS</h4>
+    <div id="vs-links-quests" class="flex flex-wrap gap-1.5 min-h-[28px]"></div>
+  `;
 
-  lendasCard.parentElement.appendChild(questCard);
+  // Insere logo após a coluna de Lendas (mesmo grid)
+  lendasWrapper.parentElement.appendChild(questWrapper);
 }
 
 function abrirVisualSessao(arIndex, sIndex, fromStack = false) {
@@ -1611,7 +1609,6 @@ function abrirVisualSessao(arIndex, sIndex, fromStack = false) {
 
   document.getElementById('vs-anotacoes').innerHTML = s.anotacoes || '<span class="italic text-[#94a3b8]">Nenhuma anotação registrada.</span>';
 
-  // Garante o card de QUESTS dentro do grid com o mesmo estilo dos demais
   ensureSessaoQuestLinksBlock();
 
   const renderBadges = (arr, tipo) => {
@@ -1643,7 +1640,6 @@ function abrirVisualSessao(arIndex, sIndex, fromStack = false) {
   document.getElementById('modal-view-sessao').classList.remove('hidden');
   document.getElementById('modal-view-sessao').classList.add('flex');
 }
-
 function editarSessao(arIndex, sIndex = -1) {
   const isNovo = sIndex === -1;
   const ar = campanhaAtual.arcos[arIndex];
