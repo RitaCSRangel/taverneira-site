@@ -140,8 +140,36 @@ const db = {
     await pool.execute('INSERT INTO mochila (jogador_id, item_id) VALUES (?, ?)', [jogadorId, itemId]);
   },
   removeItemMochilaPorNome: async (jogadorId, itemNome) => {
-    const [rows] = await pool.execute('SELECT m.id FROM mochila m JOIN itens i ON m.item_id = i.id WHERE m.jogador_id = ? AND i.nome = ? LIMIT 1', [jogadorId, itemNome]);
-    if (rows.length > 0) await pool.execute('DELETE FROM mochila WHERE id = ?', [rows[0].id]);
+    const conn = await pool.getConnection();
+    await conn.beginTransaction();
+    try {
+      const [rows] = await conn.execute(
+        'SELECT m.id, i.nome, i.preco FROM mochila m JOIN itens i ON m.item_id = i.id WHERE m.jogador_id = ? AND i.nome = ? LIMIT 1',
+        [jogadorId, itemNome]
+      );
+      if (rows.length === 0) {
+        await conn.rollback();
+        return false;
+      }
+
+      await conn.execute('DELETE FROM mochila WHERE id = ?', [rows[0].id]);
+
+      const [jRows] = await conn.execute('SELECT bolsinha FROM jogadores WHERE id = ?', [jogadorId]);
+      const saldo = jRows[0] ? jRows[0].bolsinha : 0;
+
+      await conn.execute(
+        'INSERT INTO historico_itens (jogador_id, acao, item, preco, saldo_rp) VALUES (?, ?, ?, ?, ?)',
+        [jogadorId, 'uso', rows[0].nome, 0, saldo]
+      );
+
+      await conn.commit();
+      return true;
+    } catch (e) {
+      await conn.rollback();
+      throw e;
+    } finally {
+      conn.release();
+    }
   },
   contarItensJogador: async (jogadorId, itemId) => {
     const [rows] = await pool.execute('SELECT COUNT(*) as qtd FROM mochila WHERE jogador_id = ? AND item_id = ?', [jogadorId, itemId]);
