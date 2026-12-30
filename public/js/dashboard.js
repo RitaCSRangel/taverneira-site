@@ -180,6 +180,7 @@ async function comprar(id) {
 
 async function loadHistorico() {
   const { rps, itens } = await api('/historico?limit=25');
+
   document.getElementById('hist-rp').innerHTML = rps.map(t => `
     <div class="border-b border-white/5 pb-3">
       <div class="flex justify-between">
@@ -188,17 +189,26 @@ async function loadHistorico() {
       </div>
       <p class="text-[#cbd5e1] mt-1 text-sm">${t.descricao}</p>
       <p class="text-[10px] text-[#94a3b8] mt-1">Saldo: ${t.saldo} RP</p>
-    </div>`).join('') || '<p class="text-[#94a3b8] italic text-xs">Nenhuma transação.</p>';
+    </div>`).join('') || '<p class="text-[#94a3b8] italic text-xs">Nenhuma movimentação de RP.</p>';
 
-  document.getElementById('hist-itens').innerHTML = itens.map(t => `
+  document.getElementById('hist-itens').innerHTML = itens.map(t => {
+    const isUso = String(t.acao || '').toLowerCase() === 'uso';
+    const badgeColor = isUso
+      ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20'
+      : 'bg-white/5 text-[#94a3b8]';
+
+    return `
     <div class="border-b border-white/5 pb-3">
       <div class="flex justify-between">
         <span class="text-[#94a3b8] text-xs">${new Date(t.data).toLocaleString('pt-BR')}</span>
-        <span class="text-[10px] px-2 py-0.5 rounded bg-white/5 text-[#94a3b8] uppercase tracking-wider">${t.acao}</span>
+        <span class="text-[10px] px-2 py-0.5 rounded uppercase tracking-wider ${badgeColor}">${isUso ? 'Uso' : t.acao}</span>
       </div>
-      <p class="text-white mt-1 text-sm">${t.item}</p>
-      ${t.preco ? `<p class="text-[10px] text-[#94a3b8] mt-1">Gasto: ${t.preco} RP | Saldo: ${t.saldo_rp} RP</p>` : ''}
-    </div>`).join('') || '<p class="text-[#94a3b8] italic text-xs">Nenhum item.</p>';
+      <p class="text-white mt-1 text-sm">${isUso ? `Usou: ${t.item}` : t.item}</p>
+      <p class="text-[10px] text-[#94a3b8] mt-1">
+        ${t.preco ? `Gasto: ${t.preco} RP · ` : ''}Saldo: ${t.saldo_rp ?? 0} RP
+      </p>
+    </div>`;
+  }).join('') || '<p class="text-[#94a3b8] italic text-xs">Nenhum item registrado.</p>';
 }
 
 async function loadMinigames() {
